@@ -760,6 +760,7 @@
 <!-- Schutzcheck: Bewertung der Vorsichtsstufe. Bringt sein eigenes Styling mit
      und lädt die Regeltabelle (regeln.json) selbst nach. Muss vor dem
      Hauptskript stehen, damit window.Schutzcheck dort verfügbar ist. -->
+<script src="gs1.js"></script>
 <script src="schutzcheck.js"></script>
 
 <script type="module">
@@ -776,7 +777,10 @@
   // Kamera-Stream wird bewusst selbst verwaltet und das <video>-Element bei
   // jedem Öffnen neu erzeugt – sonst blockiert iOS nach ein paar Durchläufen.
   // ---------------------------------------------------------------------
-  const BARCODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf'];
+  // Strichcodes wie bisher, dazu die zweidimensionalen Codes: darin koennen
+  // Charge und Haltbarkeitsdatum direkt mitgeliefert werden.
+  const BARCODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf',
+                           'qr_code', 'data_matrix'];
 
   let currentStream = null;
   let scanning = false;
@@ -892,12 +896,39 @@
   }
 
   function onScanSuccess(decodedText) {
-    document.getElementById('input-barcode').value = decodedText;
-    // Bezeichnung des vorherigen Produkts nicht stehen lassen – sie würde
-    // sonst fälschlich auf den neuen Barcode angewendet.
-    document.getElementById('input-name').value = '';
+    const roh = String(decodedText || '');
+    const gs1 = (window.GS1 && window.GS1.lies) ? window.GS1.lies(roh) : null;
+
+    const fBarcode = document.getElementById('input-barcode');
+    const fName    = document.getElementById('input-name');
+    const fMhd     = document.getElementById('input-mhd');
+    const fCharge  = document.getElementById('input-charge');
+
+    // Nichts vom vorherigen Produkt stehen lassen – es wuerde sonst
+    // faelschlich auf den neuen Barcode angewendet.
+    fName.value = '';
+    fMhd.value = '';
+    fCharge.value = '';
+
+    fBarcode.value = gs1 ? gs1.ean : roh;
     closeScanner();
-    document.getElementById('input-charge').focus();
+
+    if (gs1) {
+      // Ein GS1-Code traegt Haltbarkeit und Charge in sich: beides ist
+      // damit erfasst, ohne dass jemand die Packung absuchen muss.
+      const datum = gs1.mhd || gs1.verbrauch || '';
+      if (datum) fMhd.value = datum;
+      if (gs1.charge) fCharge.value = gs1.charge;
+
+      if (datum || gs1.charge) {
+        const was = [datum && 'Haltbarkeit', gs1.charge && 'Charge'].filter(Boolean).join(' und ');
+        showBanner(was + ' kamen direkt aus dem Code auf der Packung.');
+        fName.focus();
+        return;
+      }
+    }
+
+    fMhd.focus();
   }
 
   function releaseCamera() {
