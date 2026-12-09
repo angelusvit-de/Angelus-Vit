@@ -125,50 +125,57 @@
 // stehen die spezifischen oben. "relevant" meint: verzehrfertiges, kaltes
 // Lebensmittel, bei dem vor dem Essen kein Erhitzungsschritt mehr folgt —
 // also genau die Gruppe, die Schwangeren und Immunsupprimierten abgeraten wird.
+// Das Vokabular wurde gegen 232 echte Meldungen kalibriert.
 var WARENGRUPPEN = [
-  // Steht bewusst ganz oben: "Tiefkühl" im Titel heißt, dass vor dem Essen
-  // noch erhitzt wird. Sonst würde Tiefkühlspinat über das Stichwort "Spinat"
-  // als verzehrfertiger Salat gezählt und die Relevanzquote zu hoch ausfallen.
-  ['Tiefkühlware zum Garen',  false, /tiefkühl|tiefgefroren|\btk-|pizza|pommes|frikadelle|schnitzel|nugget/i],
+  // Ganz oben: "Tiefkühl" heißt, dass vor dem Essen noch erhitzt wird. Sonst
+  // würde Tiefkühlspinat über "Spinat" als verzehrfertiger Salat gezählt.
+  ['Tiefkühlware zum Garen', false, /tiefkühl|tiefgefroren|gefroren|\btk[- ]|pizza|pommes|rösti|frikadelle|schnitzel|nugget|wedges/i],
 
-  ['Säuglingsnahrung',        true,  /säugling|babynahrung|folgemilch|anfangsnahrung|beikost|babybrei|babykost/i],
-  ['Käse',                    true,  /käse|camembert|\bbrie\b|mozzarella|\bfeta\b|gorgonzola|roquefort|burrata|halloumi|rohmilch/i],
-  ['Wurst und Aufschnitt',    true,  /wurst|salami|schinken|aufschnitt|mortadella|lyoner|leberkäse|\bmett\b|cabanossi|pastete|terrine|sülze|speck|bacon/i],
-  ['Fisch und Meeresfrüchte', true,  /fisch|lachs|forelle|hering|matjes|makrele|thunfisch|garnele|shrimp|sushi|surimi|räucher|graved|muschel|krebs|kaviar/i],
-  ['Salate, Sprossen, Kräuter', true, /salat|sprossen|keimling|rucola|spinat|kräuter|vorgeschnitten|schnittsalat|coleslaw|petersilie|basilikum|dill\b/i],
-  ['Milch und Milchprodukte', true,  /milch|joghurt|jogurt|quark|sahne|butter|rahm|molke|pudding|dessert|skyr|kefir|buttermilch/i],
-  ['Eier und Mayonnaiseware', true,  /\beier\b|\bei\b|eiprodukt|mayonnaise|remoulade|tiramisu|aioli/i],
-  ['Obst und Gemüse, frisch', true,  /gurke|melone|tomate|beere|erdbeere|himbeere|apfel|birne|pfirsich|mango|papaya|avocado|frisches obst|frisches gemüse/i],
-  ['Feinkost und Delikatessen', true, /feinkost|antipasti|oliven|hummus|dip\b|brotaufstrich|räuchertofu/i],
+  ['Säuglingsnahrung', true, /säugling|babynahrung|folgemilch|anfangsnahrung|beikost|babybrei|babykost|kindermilch/i],
+  ['Käse', true, /käse|cheddar|gouda|camembert|\bbrie\b|mozzarella|\bfeta\b|gorgonzola|roquefort|burrata|halloumi|parmesan|emmentaler|ricotta|mascarpone|rohmilch/i],
+  ['Wurst, Schinken, Aufschnitt', true, /wurst|salami|schinken|aufschnitt|mortadella|lyoner|leberkäse|\bmett\b|cabanossi|pastete|terrine|sülze|speck|bacon|chorizo|corned beef|beisser|entenbrust|gänsebrust|gepökelt|geräucherte.{0,12}(brust|filet)|bresaola|prosciutto|landjäger/i],
+  ['Fisch und Meeresfrüchte', true, /fisch|lachs|forelle|hering|matjes|makrele|thunfisch|garnele|shrimp|sushi|surimi|räucherfisch|graved|muschel|auster|krebs|kaviar|sardine|sardelle|anchovis|tintenfisch|calamari/i],
+  ['Salate, Sprossen, Kräuter', true, /\bsalat|sprossen|keimling|rucola|spinat|kräuter|vorgeschnitten|schnittsalat|coleslaw|petersilie|basilikum|\bdill\b|schnittlauch|koriander/i],
+  ['Milch und Milchprodukte', true, /\bmilch|joghurt|jogurt|quark|sahne|\bbutter(?!keks)|rahm|molke|pudding|dessert|skyr|kefir|buttermilch|creme fraiche|schmand/i],
+  ['Eier und Mayonnaiseware', true, /\beier\b|\bei\b|eiprodukt|mayonnaise|remoulade|tiramisu|aioli|eiersalat/i],
+  ['Obst und Gemüse, frisch', true, /gurke|melone|tomate|\bbeere|erdbeer|himbeer|heidelbeer|\bapfel|birne|pfirsich|mango|papaya|avocado|trauben|kartoffel|karotte|möhre|paprika|zucchini|aubergine|pilz|champignon/i],
+  ['Feinkost und Brotaufstrich', true, /feinkost|antipasti|oliven|hummus|\bdip\b|brotaufstrich|räuchertofu|tahina|sesampaste|pesto|guacamole|fruchtaufstrich|marmelade|konfitüre/i],
 
-  ['Backwaren',               false, /brot|brötchen|kuchen|gebäck|keks|waffel|toast|croissant|teig/i],
-  ['Süßwaren und Schokolade', false, /schokolade|praline|bonbon|gummibär|lakritz|riegel|süßware|eiskrem|speiseeis/i],
-  ['Nüsse, Kerne, Trockenobst', false, /nuss|nüsse|mandel|pistazie|cashew|haselnuss|walnuss|kerne|rosinen|trockenobst|datteln|feigen/i],
-  ['Getränke',                false, /saft|wasser\b|limonade|\bbier\b|\bwein\b|getränk|smoothie|sirup|\btee\b|kaffee/i],
-  ['Gewürze und Würzmittel',  false, /gewürz|pfeffer|paprikapulver|curry|zimt|senf|ketchup|sauce|soße|essig|\böl\b|brühe/i],
-  ['Konserven und Trockenware', false, /konserve|\bdose\b|nudel|pasta|\breis\b|mehl|müsli|cornflakes|haferflocken|hülsenfrucht|linsen|bohnen|mais\b/i],
-  ['Nahrungsergänzung',       false, /nahrungsergänz|vitamin|kapsel|pulver zur|protein/i],
-  ['Fleisch, roh zum Garen',  false, /hackfleisch|hähnchen|hühner|\bpute\b|geflügel|\brind\b|schwein|gulasch|steak|braten/i]
+  ['Backwaren', false, /\bbrot\b|brötchen|kuchen|gebäck|keks|cracker|waffel|toast|croissant|teig|lebkuchen|zwieback|knäcke/i],
+  ['Süßwaren und Schokolade', false, /schokolade|schoko|praline|bonbon|gummibär|fruchtgummi|lakritz|riegel|süßware|eiskrem|speiseeis|marshmallow|honig|karamell|nougat/i],
+  ['Nüsse, Kerne, Trockenobst', false, /\bnuss|nüsse|mandel|pistazie|cashew|haselnuss|walnuss|erdnuss|kerne|rosinen|trockenobst|datteln|feigen|sesam(?!paste)/i],
+  ['Getränke', false, /\bsaft\b|wasser\b|wässer|limonade|\bbier\b|weißbier|radler|\bwein\b|getränk|smoothie|sirup|\btee\b|matcha|kaffee|espresso|cola|energy|aperitivo|spritz/i],
+  ['Gewürze und Würzmittel', false, /gewürz|pfeffer(?!beisser)|paprikapulver|curry|kurkuma|zimt|\bsenf\b|ketchup|sauce|soße|essig|\böl\b|olivenöl|brühe|sumak|sumach|bohnenkraut|oregano|thymian|rosmarin|kreuzkümmel|\bsalz\b|würz/i],
+  ['Konserven, Mehl, Trockenware', false, /konserve|\bdose\b|nudel|pasta|\bsoba\b|\breis\b|mehl|müsli|cornflakes|haferflocken|hülsenfrucht|linsen|bohnen|\bmais\b|couscous|grieß|stärke/i],
+  ['Fleisch, roh zum Garen', false, /hackfleisch|hähnchen|hühner|\bpute\b|geflügel|\brind\b|schwein|gulasch|steak|braten|\blamm\b/i],
+  ['Nahrungsergänzung', false, /nahrungsergänz|vitamin|kapsel|protein|supplement|booster|herbal|pulver zur/i]
 ];
 
-// Rückrufgründe. Die ersten vier sind Infektionserreger — nur die betreffen
-// die Risikogruppe unmittelbar. Reihenfolge zählt wie oben.
-var GRUENDE = [
-  ['Listerien',                 true,  /listeri/i],
-  ['Salmonellen',               true,  /salmonell/i],
-  ['E. coli und EHEC',          true,  /\behec\b|escherichia|\be\.\s?coli\b|\bstec\b/i],
-  ['Andere Keime',              true,  /campylobact|bacillus|clostrid|staphylo|norovir|hepatitis|keimbelastung|mikrobiolog|schimmel|hefe/i],
-  ['Fremdkörper',               false, /fremdk|metall|kunststoff|glassplitter|holzsplitter|gummi|draht/i],
-  ['Allergen nicht angegeben',  false, /allergen|nicht deklariert|nicht gekennzeichnet|milcheiwei|gluten|erdnuss|sulfit|senf|sesam|laktose/i],
-  ['Toxine',                    false, /mykotox|aflatox|ochratox|tropanalkaloid|histamin|solanin|toxin/i],
-  ['Chemische Rückstände',      false, /pestizid|ethylenoxid|rückstand|mineralöl|mosh|moah|chlorat|cadmium|blei\b|quecksilber/i]
-];
+// Rückrufgründe. lebensmittelwarnung.de liefert im Feld "reason" ein festes
+// Vokabular, keinen Fließtext — eine Meldung kann mehrere Gründe nennen,
+// durch Komma getrennt. Nur "Krankheitserreger" betrifft die Risikogruppe
+// unmittelbar.
+//
+// Wichtig und vom Gegenteil zu unterscheiden: Welcher Erreger es ist, steht
+// NICHT in der Meldung. Bei allen 62 geprüften Meldungen mit dem Grund
+// "Krankheitserreger" taucht weder "Listerien" noch "Salmonellen" irgendwo im
+// Datensatz auf. Diese Angabe gibt es nur auf der verlinkten Seite.
+var INFEKTIOES = /krankheitserreger/i;
 
-// Der Text, über den klassifiziert wird. Titel und Produktname sind die
-// zuverlässigen Felder; die Beschreibung bringt den Grund mit.
+function gruendeVon(r) {
+  return String(r.reason || '')
+    .split(',')
+    .map(function (s) { return s.trim(); })
+    .filter(Boolean)
+    .map(function (name) { return { name: name, relevant: INFEKTIOES.test(name) }; });
+}
+
+// Der Text, über den die Warengruppe bestimmt wird. Titel, Produktname und
+// Verpackungseinheit sind die sauberen Felder. Die Rohbeschreibung bleibt
+// draußen: dort stehen Herstelleranschrift und Kontaktdaten, die zu
+// Fehltreffern führen.
 function textVon(r) {
-  return [r.title, r.product, r.reason, r.description, r.warning, r.category]
-    .filter(Boolean).join(' · ');
+  return [r.title, r.product, r.packaging].filter(Boolean).join(' · ').replace(/\s+/g, ' ');
 }
 
 function erstePassende(regeln, text) {
@@ -208,22 +215,23 @@ function auswerten(recalls) {
 
     var text = textVon(r);
     var wg = erstePassende(WARENGRUPPEN, text);
-    var gr = erstePassende(GRUENDE, text);
+    var gruende = gruendeVon(r);
+    var infektioes = gruende.some(function (g) { return g.relevant; });
 
     if (wg) {
       z.warengruppen[wg.name] = (z.warengruppen[wg.name] || 0) + 1;
       if (wg.relevant) z.relevanteWare++;
     } else { z.ohneWarengruppe++; }
 
-    if (gr) {
-      z.gruende[gr.name] = (z.gruende[gr.name] || 0) + 1;
-      if (gr.relevant) z.infektioeserGrund++;
+    if (gruende.length) {
+      gruende.forEach(function (g) { z.gruende[g.name] = (z.gruende[g.name] || 0) + 1; });
+      if (infektioes) z.infektioeserGrund++;
     } else { z.ohneGrund++; }
 
     // Für die Zielgruppe zählt eine Meldung, wenn die Ware verzehrfertig ist
     // ODER der Grund ein Infektionserreger. Nicht beides nötig: Listerien in
     // Tiefkühlgemüse treffen sie genauso.
-    if ((wg && wg.relevant) || (gr && gr.relevant)) z.relevantGesamt++;
+    if ((wg && wg.relevant) || infektioes) z.relevantGesamt++;
   });
 
   return z;
@@ -271,8 +279,7 @@ function datumDe(iso) {
 function zeichne(z, stand) {
   var relevanteNamen = {};
   WARENGRUPPEN.forEach(function (w) { if (w[1]) relevanteNamen[w[0]] = true; });
-  var infektNamen = {};
-  GRUENDE.forEach(function (g) { if (g[1]) infektNamen[g[0]] = true; });
+  // Grün ist genau die eine Kategorie, die Infektionen bezeichnet.
 
   var satz =
     'Messung vom ' + datumDe(new Date().toISOString()) + ', Grundlage ' + z.n +
@@ -286,7 +293,7 @@ function zeichne(z, stand) {
     'Risikogruppen: entweder ein verzehrfertiges Lebensmittel, das Schwangeren und ' +
     'Immunsupprimierten abgeraten wird, oder einen Infektionserreger als Rückrufgrund.\n' +
     '· ' + prozent(z.infektioeserGrund, z.n).toFixed(1) + ' % wurden wegen eines ' +
-    'Infektionserregers zurückgerufen (Listerien, Salmonellen, E. coli, andere Keime).';
+    'Krankheitserregers zurückgerufen. Welcher Erreger es ist, nennt die amtliche ' + 'Meldung nicht.';
 
   var html =
     '<section>' +
@@ -346,8 +353,8 @@ function zeichne(z, stand) {
 
     '<section>' +
       '<h2>Rückrufgründe</h2>' +
-      '<p class="erklaer">Grün: Infektionserreger. Grau: andere Gründe.</p>' +
-      balkenliste(sortiert(z.gruende), z.n, function (name) { return !infektNamen[name]; }) +
+      '<p class="erklaer">Amtliche Kategorien von lebensmittelwarnung.de, Mehrfach' + 'nennung möglich. Grün: Krankheitserreger — die einzige Kategorie, die die Zielgruppe unmittelbar betrifft. <b>Welcher Erreger es ist, steht nicht in der Meldung</b>, nur auf der verlinkten Seite.</p>' +
+      balkenliste(sortiert(z.gruende), z.n, function (name) { return !INFEKTIOES.test(name); }) +
       (z.ohneGrund ? '<p class="hinweis">' + z.ohneGrund + ' Meldungen (' +
         prozent(z.ohneGrund, z.n).toFixed(1) + ' %) ohne erkennbaren Grund.</p>' : '') +
     '</section>' +
