@@ -682,6 +682,34 @@
         <div id="schutzcheck-einstellung"></div>
       </div>
 
+      <!-- Was gespeichert wird, in Worten, die auch stimmen. Der frühere Satz
+           "Angelus Vit weiß nicht, was Sie gekauft haben" war falsch: Genau das
+           muss der Server wissen, sonst kann er bei einem Rückruf nicht warnen,
+           während die App geschlossen ist. Richtig ist, dass er die Erkrankung
+           nie erfährt. -->
+      <div class="guide-section" style="padding:14px 16px;">
+        <strong style="display:block;margin-bottom:2px;">Deine Daten</strong>
+        <p class="section-sub" style="margin:0 0 7px;">
+          Auf dem Server liegen die erfassten Produkte &ndash; Barcode, Bezeichnung,
+          Haltbarkeitsdatum, Charge &ndash; unter einer zufällig erzeugten Gerätekennung.
+          Nur deshalb kann dich eine Warnung auch dann erreichen, wenn die App
+          geschlossen ist.
+        </p>
+        <p class="section-sub" style="margin:0 0 7px;">
+          Nicht dort liegen: dein Name, deine Adresse und deine Einstellung zur
+          Empfindlichkeit. Die bleibt auf diesem Gerät, damit aus ihr kein
+          Rückschluss auf deine Gesundheit möglich ist.
+        </p>
+        <p class="section-sub" style="margin:0 0 11px;">
+          Abgelaufene Einkäufe werden automatisch entfernt, zwei Monate nach dem
+          Mindesthaltbarkeitsdatum.
+        </p>
+        <button class="primary" id="btn-daten-loeschen"
+                style="background:var(--danger, #a8431f);"
+                onclick="datenLoeschen()">Alle meine Daten löschen</button>
+        <div id="loesch-status" class="backend-status" style="margin-top:9px;" hidden></div>
+      </div>
+
       <details class="guide-section" open>
         <summary>Warum gelten für dich andere Regeln?</summary>
         <div class="guide-body">
@@ -1120,6 +1148,64 @@
     }
   }
 
+  // Alles löschen, was der Server über dieses Gerät gespeichert hat.
+  // Zwei Schritte statt eines Dialogfensters: Ein versehentlicher Tipper
+  // soll nicht genügen, und ein Browserdialog ist in einer installierten
+  // App nicht überall verlässlich.
+  let loeschBereit = false;
+  let loeschTimer = null;
+
+  function loeschKnopfZuruecksetzen() {
+    loeschBereit = false;
+    const knopf = document.getElementById('btn-daten-loeschen');
+    if (knopf) knopf.textContent = 'Alle meine Daten löschen';
+  }
+
+  async function datenLoeschen() {
+    const knopf  = document.getElementById('btn-daten-loeschen');
+    const status = document.getElementById('loesch-status');
+    status.hidden = false;
+
+    if (!loeschBereit) {
+      loeschBereit = true;
+      knopf.textContent = 'Wirklich löschen – noch einmal tippen';
+      status.className = 'backend-status pending';
+      status.textContent = 'Entfernt alle erfassten Produkte und die Anmeldung für Warnungen. Das lässt sich nicht rückgängig machen.';
+      clearTimeout(loeschTimer);
+      loeschTimer = setTimeout(() => {
+        loeschKnopfZuruecksetzen();
+        status.hidden = true;
+      }, 10000);
+      return;
+    }
+
+    clearTimeout(loeschTimer);
+    loeschKnopfZuruecksetzen();
+    status.className = 'backend-status pending';
+    status.textContent = 'Wird gelöscht …';
+
+    try {
+      const res = await fetch(`${apiBase}/api/purchases/forget`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Server lehnte ab');
+
+      products = [];
+      renderProducts();
+
+      status.className = 'backend-status ok';
+      status.textContent = data.geloescht === 1
+        ? 'Gelöscht: 1 Eintrag. Die Anmeldung für Warnungen wurde ebenfalls entfernt.'
+        : `Gelöscht: ${data.geloescht} Einträge. Die Anmeldung für Warnungen wurde ebenfalls entfernt.`;
+    } catch (err) {
+      status.className = 'backend-status error';
+      status.textContent = 'Löschen fehlgeschlagen: ' + (err?.message || 'Fehler') + '. Bitte später erneut versuchen.';
+    }
+  }
+
   // Test: gespeichertes Produkt zum Rückruf erklären und Push auslösen
   const TEST_VERZOEGERUNG_SEK = 30;
 
@@ -1291,7 +1377,7 @@
     } else if (data.status === 'charge_weicht_ab') {
       listenStatus = 'safe';
       html = `<div class="result safe">
-        <div class="result-head">Diese Packung ist nicht betroffen</div>
+        <div class="result-head">Keine passende Meldung gefunden</div>
         <p><strong>${name}</strong>${merkmal ? ', ' + merkmal : ''}</p>
         <p>Es gibt Meldungen zu einem ähnlichen Produkt, aber keine nennt dieses Datum oder diese Charge. Vergleiche die Angaben unten noch einmal mit deiner Verpackung, wenn du unsicher bist.</p>
         <div class="kandidaten-block">
