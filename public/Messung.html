@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Angelus Vit — Messung</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f1a18">
+<style>
+  /* Messinstrument, nicht Dashboard: eine Datenreihe je Diagramm, eine
+     Hausfarbe, Ziffern mit fester Breite. Kein kategoriales Farbschema,
+     damit auch keine Farbfehlsichtigkeits-Konflikte. */
+  :root{
+    color-scheme: light;
+    --plan:#f3f6f4; --flaeche:#ffffff; --tinte:#15201e; --tinte-zwei:#5d6f6b;
+    --linie:#e4eae7; --achse:#c3cfcb; --reihe:#1f5c56; --reihe-zart:#dbe9e5;
+    --warnung:#fbb315; --rand:rgba(11,11,11,.10);
+    --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --plan:#0a1211; --flaeche:#101816; --tinte:#e8efed; --tinte-zwei:#93a7a2;
+      --linie:#1f2c29; --achse:#3b4a46; --reihe:#6fb3a6; --reihe-zart:#17302b;
+      --rand:rgba(255,255,255,.10);
+    }
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  body{
+    background:var(--plan); color:var(--tinte);
+    font-family:var(--sans); font-size:16px; line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+            calc(48px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  }
+  .bahn{ max-width:820px; margin:0 auto; }
+
+  header{ padding:24px 0 20px; border-bottom:1px solid var(--linie); }
+  .ueber{ font-size:12px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--reihe); font-weight:700; margin:0 0 10px; }
+  h1{ font-size:clamp(1.7rem,5vw,2.3rem); line-height:1.12; margin:0 0 10px;
+    letter-spacing:-.02em; font-weight:700; }
+  .stand{ font-size:14px; color:var(--tinte-zwei); margin:0;
+    font-variant-numeric:tabular-nums; }
+
+  section{ margin-top:34px; }
+  h2{ font-size:1.18rem; margin:0 0 4px; font-weight:700; letter-spacing:-.01em; }
+  .erklaer{ font-size:14.5px; color:var(--tinte-zwei); margin:0 0 16px; max-width:64ch; }
+
+  /* Kennzahl gross */
+  .held{ background:var(--flaeche); border:1px solid var(--linie); border-radius:14px;
+    padding:22px 22px 20px; }
+  .held .zahl{ font-size:clamp(3rem,13vw,4.6rem); line-height:1; font-weight:700;
+    letter-spacing:-.03em; font-variant-numeric:tabular-nums; color:var(--reihe); }
+  .held .was{ font-size:15px; color:var(--tinte-zwei); margin-top:8px; }
+  .held .roh{ font-size:13.5px; color:var(--tinte-zwei); margin-top:4px;
+    font-variant-numeric:tabular-nums; }
+
+  .kacheln{ display:grid; gap:10px; margin-top:12px;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
+  .kachel{ background:var(--flaeche); border:1px solid var(--linie);
+    border-radius:12px; padding:14px 15px; }
+  .kachel .k-zahl{ font-size:1.75rem; font-weight:700; line-height:1.1;
+    font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+  .kachel .k-was{ font-size:13.5px; color:var(--tinte-zwei); margin-top:3px; }
+
+  /* Balkenliste */
+  .balkenliste{ background:var(--flaeche); border:1px solid var(--linie);
+    border-radius:12px; padding:16px 16px 10px; }
+  .zeile{ margin-bottom:12px; }
+  .zeile:last-child{ margin-bottom:6px; }
+  .zeile-kopf{ display:flex; justify-content:space-between; gap:12px;
+    font-size:14px; margin-bottom:5px; }
+  .zeile-kopf .wert{ color:var(--tinte-zwei); font-variant-numeric:tabular-nums;
+    white-space:nowrap; }
+  .spur{ height:9px; background:var(--reihe-zart); border-radius:5px; overflow:hidden; }
+  .spur i{ display:block; height:100%; background:var(--reihe); border-radius:5px; }
+  .zeile.schwach .spur i{ background:var(--achse); }
+
+  /* Satz zum Mitnehmen */
+  .mitnehmen{ background:var(--flaeche); border:1px solid var(--linie);
+    border-radius:12px; padding:16px 17px; }
+  .mitnehmen textarea{ width:100%; min-height:132px; resize:vertical;
+    border:1px solid var(--linie); border-radius:8px; padding:11px 12px;
+    font-family:var(--sans); font-size:14.5px; line-height:1.55;
+    background:var(--plan); color:var(--tinte); }
+  button{ margin-top:10px; font:inherit; font-size:14.5px; font-weight:600;
+    background:var(--reihe); color:#fff; border:0; border-radius:8px;
+    padding:9px 16px; cursor:pointer; }
+  button:active{ transform:translateY(1px); }
+  .kopiert{ font-size:13.5px; color:var(--reihe); margin-left:10px; }
+
+  .hinweis{ font-size:13.5px; color:var(--tinte-zwei); margin-top:12px;
+    padding-left:14px; border-left:2px solid var(--achse); max-width:64ch; }
+  .fehler{ background:var(--flaeche); border:1px solid var(--warnung);
+    border-radius:12px; padding:16px; font-size:15px; }
+  footer{ margin-top:38px; padding-top:18px; border-top:1px solid var(--linie);
+    font-size:13.5px; color:var(--tinte-zwei); }
+  .laedt{ color:var(--tinte-zwei); font-size:15px; padding:30px 0; }
+</style>
+</head>
+<body>
+<div class="bahn">
+
+  <header>
+    <p class="ueber">Angelus Vit · intern</p>
+    <h1>Messung</h1>
+    <p class="stand" id="stand">wird geladen …</p>
+  </header>
+
+  <div id="inhalt"><p class="laedt">Meldungen werden ausgewertet …</p></div>
+
+  <footer>
+    <p id="methode"></p>
+    <p>Diese Seite rechnet im Browser, direkt aus <code>/api/recalls</code>.
+       Kein Serverbestandteil, keine gespeicherten Daten.</p>
+  </footer>
+</div>
+
+<script>
+/* ===== MESSLOGIK ANFANG (wird vom Test geladen) ===== */
+
+// Warengruppen. Reihenfolge zählt: die erste passende Regel gewinnt, deshalb
+// stehen die spezifischen oben. "relevant" meint: verzehrfertiges, kaltes
+// Lebensmittel, bei dem vor dem Essen kein Erhitzungsschritt mehr folgt —
+// also genau die Gruppe, die Schwangeren und Immunsupprimierten abgeraten wird.
+var WARENGRUPPEN = [
+  // Steht bewusst ganz oben: "Tiefkühl" im Titel heißt, dass vor dem Essen
+  // noch erhitzt wird. Sonst würde Tiefkühlspinat über das Stichwort "Spinat"
+  // als verzehrfertiger Salat gezählt und die Relevanzquote zu hoch ausfallen.
+  ['Tiefkühlware zum Garen',  false, /tiefkühl|tiefgefroren|\btk-|pizza|pommes|frikadelle|schnitzel|nugget/i],
+
+  ['Säuglingsnahrung',        true,  /säugling|babynahrung|folgemilch|anfangsnahrung|beikost|babybrei|babykost/i],
+  ['Käse',                    true,  /käse|camembert|\bbrie\b|mozzarella|\bfeta\b|gorgonzola|roquefort|burrata|halloumi|rohmilch/i],
+  ['Wurst und Aufschnitt',    true,  /wurst|salami|schinken|aufschnitt|mortadella|lyoner|leberkäse|\bmett\b|cabanossi|pastete|terrine|sülze|speck|bacon/i],
+  ['Fisch und Meeresfrüchte', true,  /fisch|lachs|forelle|hering|matjes|makrele|thunfisch|garnele|shrimp|sushi|surimi|räucher|graved|muschel|krebs|kaviar/i],
+  ['Salate, Sprossen, Kräuter', true, /salat|sprossen|keimling|rucola|spinat|kräuter|vorgeschnitten|schnittsalat|coleslaw|petersilie|basilikum|dill\b/i],
+  ['Milch und Milchprodukte', true,  /milch|joghurt|jogurt|quark|sahne|butter|rahm|molke|pudding|dessert|skyr|kefir|buttermilch/i],
+  ['Eier und Mayonnaiseware', true,  /\beier\b|\bei\b|eiprodukt|mayonnaise|remoulade|tiramisu|aioli/i],
+  ['Obst und Gemüse, frisch', true,  /gurke|melone|tomate|beere|erdbeere|himbeere|apfel|birne|pfirsich|mango|papaya|avocado|frisches obst|frisches gemüse/i],
+  ['Feinkost und Delikatessen', true, /feinkost|antipasti|oliven|hummus|dip\b|brotaufstrich|räuchertofu/i],
+
+  ['Backwaren',               false, /brot|brötchen|kuchen|gebäck|keks|waffel|toast|croissant|teig/i],
+  ['Süßwaren und Schokolade', false, /schokolade|praline|bonbon|gummibär|lakritz|riegel|süßware|eiskrem|speiseeis/i],
+  ['Nüsse, Kerne, Trockenobst', false, /nuss|nüsse|mandel|pistazie|cashew|haselnuss|walnuss|kerne|rosinen|trockenobst|datteln|feigen/i],
+  ['Getränke',                false, /saft|wasser\b|limonade|\bbier\b|\bwein\b|getränk|smoothie|sirup|\btee\b|kaffee/i],
+  ['Gewürze und Würzmittel',  false, /gewürz|pfeffer|paprikapulver|curry|zimt|senf|ketchup|sauce|soße|essig|\böl\b|brühe/i],
+  ['Konserven und Trockenware', false, /konserve|\bdose\b|nudel|pasta|\breis\b|mehl|müsli|cornflakes|haferflocken|hülsenfrucht|linsen|bohnen|mais\b/i],
+  ['Nahrungsergänzung',       false, /nahrungsergänz|vitamin|kapsel|pulver zur|protein/i],
+  ['Fleisch, roh zum Garen',  false, /hackfleisch|hähnchen|hühner|\bpute\b|geflügel|\brind\b|schwein|gulasch|steak|braten/i]
+];
+
+// Rückrufgründe. Die ersten vier sind Infektionserreger — nur die betreffen
+// die Risikogruppe unmittelbar. Reihenfolge zählt wie oben.
+var GRUENDE = [
+  ['Listerien',                 true,  /listeri/i],
+  ['Salmonellen',               true,  /salmonell/i],
+  ['E. coli und EHEC',          true,  /\behec\b|escherichia|\be\.\s?coli\b|\bstec\b/i],
+  ['Andere Keime',              true,  /campylobact|bacillus|clostrid|staphylo|norovir|hepatitis|keimbelastung|mikrobiolog|schimmel|hefe/i],
+  ['Fremdkörper',               false, /fremdk|metall|kunststoff|glassplitter|holzsplitter|gummi|draht/i],
+  ['Allergen nicht angegeben',  false, /allergen|nicht deklariert|nicht gekennzeichnet|milcheiwei|gluten|erdnuss|sulfit|senf|sesam|laktose/i],
+  ['Toxine',                    false, /mykotox|aflatox|ochratox|tropanalkaloid|histamin|solanin|toxin/i],
+  ['Chemische Rückstände',      false, /pestizid|ethylenoxid|rückstand|mineralöl|mosh|moah|chlorat|cadmium|blei\b|quecksilber/i]
+];
+
+// Der Text, über den klassifiziert wird. Titel und Produktname sind die
+// zuverlässigen Felder; die Beschreibung bringt den Grund mit.
+function textVon(r) {
+  return [r.title, r.product, r.reason, r.description, r.warning, r.category]
+    .filter(Boolean).join(' · ');
+}
+
+function erstePassende(regeln, text) {
+  for (var i = 0; i < regeln.length; i++) {
+    if (regeln[i][2].test(text)) return { name: regeln[i][0], relevant: regeln[i][1] };
+  }
+  return null;
+}
+
+// Grenzt die Meldung die betroffene Ware ein? Gleiche Logik wie im Server:
+// eine Charge oder ein Mindesthaltbarkeitsdatum genügt.
+function merkmale(r) {
+  var charge = String(r.lotNumbers || '').trim();
+  var mhd = String(r.bestBefore || '').trim();
+  return { charge: !!charge, mhd: !!mhd };
+}
+
+function auswerten(recalls) {
+  var n = recalls.length;
+  var z = {
+    n: n,
+    mhd: 0, charge: 0, beides: 0, nurMhd: 0, nurCharge: 0, keins: 0, eingrenzbar: 0,
+    warengruppen: {}, gruende: {},
+    relevanteWare: 0, infektioeserGrund: 0, relevantGesamt: 0,
+    ohneWarengruppe: 0, ohneGrund: 0
+  };
+
+  recalls.forEach(function (r) {
+    var m = merkmale(r);
+    if (m.mhd) z.mhd++;
+    if (m.charge) z.charge++;
+    if (m.mhd && m.charge) z.beides++;
+    else if (m.mhd) z.nurMhd++;
+    else if (m.charge) z.nurCharge++;
+    else z.keins++;
+    if (m.mhd || m.charge) z.eingrenzbar++;
+
+    var text = textVon(r);
+    var wg = erstePassende(WARENGRUPPEN, text);
+    var gr = erstePassende(GRUENDE, text);
+
+    if (wg) {
+      z.warengruppen[wg.name] = (z.warengruppen[wg.name] || 0) + 1;
+      if (wg.relevant) z.relevanteWare++;
+    } else { z.ohneWarengruppe++; }
+
+    if (gr) {
+      z.gruende[gr.name] = (z.gruende[gr.name] || 0) + 1;
+      if (gr.relevant) z.infektioeserGrund++;
+    } else { z.ohneGrund++; }
+
+    // Für die Zielgruppe zählt eine Meldung, wenn die Ware verzehrfertig ist
+    // ODER der Grund ein Infektionserreger. Nicht beides nötig: Listerien in
+    // Tiefkühlgemüse treffen sie genauso.
+    if ((wg && wg.relevant) || (gr && gr.relevant)) z.relevantGesamt++;
+  });
+
+  return z;
+}
+
+function prozent(teil, ganz) {
+  if (!ganz) return 0;
+  return Math.round(teil / ganz * 1000) / 10;
+}
+
+function sortiert(obj) {
+  return Object.keys(obj).map(function (k) { return { name: k, anzahl: obj[k] }; })
+    .sort(function (a, b) { return b.anzahl - a.anzahl; });
+}
+
+/* ===== MESSLOGIK ENDE ===== */
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+  });
+}
+
+function balkenliste(eintraege, gesamt, schwachWenn) {
+  if (!eintraege.length) return '<p class="erklaer">Keine Zuordnung möglich.</p>';
+  var max = eintraege[0].anzahl;
+  return '<div class="balkenliste">' + eintraege.map(function (e) {
+    var breite = max ? Math.round(e.anzahl / max * 100) : 0;
+    var schwach = schwachWenn && schwachWenn(e.name) ? ' schwach' : '';
+    return '<div class="zeile' + schwach + '">' +
+      '<div class="zeile-kopf"><span>' + esc(e.name) + '</span>' +
+      '<span class="wert">' + e.anzahl + ' · ' + prozent(e.anzahl, gesamt).toFixed(1) + ' %</span></div>' +
+      '<div class="spur"><i style="width:' + breite + '%"></i></div></div>';
+  }).join('') + '</div>';
+}
+
+function datumDe(iso) {
+  if (!iso) return '—';
+  var d = new Date(iso);
+  if (isNaN(d)) return '—';
+  return String(d.getDate()).padStart(2, '0') + '.' +
+         String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
+}
+
+function zeichne(z, stand) {
+  var relevanteNamen = {};
+  WARENGRUPPEN.forEach(function (w) { if (w[1]) relevanteNamen[w[0]] = true; });
+  var infektNamen = {};
+  GRUENDE.forEach(function (g) { if (g[1]) infektNamen[g[0]] = true; });
+
+  var satz =
+    'Messung vom ' + datumDe(new Date().toISOString()) + ', Grundlage ' + z.n +
+    ' amtliche Rückrufmeldungen von lebensmittelwarnung.de.\n\n' +
+    '· Bei ' + prozent(z.eingrenzbar, z.n).toFixed(1) + ' % der Meldungen (' +
+    z.eingrenzbar + ' von ' + z.n + ') lässt sich die betroffene Ware auf eine ' +
+    'konkrete Charge oder ein Mindesthaltbarkeitsdatum eingrenzen.\n' +
+    '· ' + prozent(z.mhd, z.n).toFixed(1) + ' % nennen ein Mindesthaltbarkeitsdatum, ' +
+    prozent(z.charge, z.n).toFixed(1) + ' % eine Chargennummer.\n' +
+    '· ' + prozent(z.relevantGesamt, z.n).toFixed(1) + ' % der Meldungen betreffen ' +
+    'Risikogruppen: entweder ein verzehrfertiges Lebensmittel, das Schwangeren und ' +
+    'Immunsupprimierten abgeraten wird, oder einen Infektionserreger als Rückrufgrund.\n' +
+    '· ' + prozent(z.infektioeserGrund, z.n).toFixed(1) + ' % wurden wegen eines ' +
+    'Infektionserregers zurückgerufen (Listerien, Salmonellen, E. coli, andere Keime).';
+
+  var html =
+    '<section>' +
+      '<h2>Felddeckung</h2>' +
+      '<p class="erklaer">Die Frage, die in jedem ersten Gespräch kommt: Bei welchem ' +
+      'Anteil der Rückrufe kann die App eine konkrete Packung überhaupt eingrenzen? ' +
+      'Eine Charge oder ein Mindesthaltbarkeitsdatum genügt.</p>' +
+      '<div class="held">' +
+        '<div class="zahl">' + prozent(z.eingrenzbar, z.n).toFixed(1) + ' %</div>' +
+        '<div class="was">der Meldungen lassen sich auf eine konkrete Packung eingrenzen</div>' +
+        '<div class="roh">' + z.eingrenzbar + ' von ' + z.n + ' Meldungen</div>' +
+      '</div>' +
+      '<div class="kacheln">' +
+        '<div class="kachel"><div class="k-zahl">' + prozent(z.mhd, z.n).toFixed(1) + ' %</div>' +
+          '<div class="k-was">nennen ein MHD<br>' + z.mhd + ' Meldungen</div></div>' +
+        '<div class="kachel"><div class="k-zahl">' + prozent(z.charge, z.n).toFixed(1) + ' %</div>' +
+          '<div class="k-was">nennen eine Charge<br>' + z.charge + ' Meldungen</div></div>' +
+        '<div class="kachel"><div class="k-zahl">' + prozent(z.beides, z.n).toFixed(1) + ' %</div>' +
+          '<div class="k-was">nennen beides<br>' + z.beides + ' Meldungen</div></div>' +
+        '<div class="kachel"><div class="k-zahl">' + prozent(z.keins, z.n).toFixed(1) + ' %</div>' +
+          '<div class="k-was">nennen keins von beiden<br>' + z.keins + ' Meldungen</div></div>' +
+      '</div>' +
+      (z.keins ? '<p class="hinweis">Nennt eine Meldung weder Charge noch MHD, ist ' +
+        'meist die gesamte Produktion betroffen — dort genügt der Namenstreffer für ' +
+        'eine echte Warnung. Diese ' + z.keins + ' Meldungen sind also kein Ausfall, ' +
+        'sondern ein anderer Fall.</p>' : '') +
+    '</section>' +
+
+    '<section>' +
+      '<h2>Relevanz für die Zielgruppe</h2>' +
+      '<p class="erklaer">Eine Meldung zählt, wenn das Produkt verzehrfertig ist und ' +
+      'Schwangeren oder Immunsupprimierten abgeraten wird — <em>oder</em> wenn der ' +
+      'Rückrufgrund ein Infektionserreger ist. Nicht beides nötig: Listerien in ' +
+      'Tiefkühlgemüse treffen die Gruppe genauso.</p>' +
+      '<div class="held">' +
+        '<div class="zahl">' + prozent(z.relevantGesamt, z.n).toFixed(1) + ' %</div>' +
+        '<div class="was">der Meldungen betreffen Risikogruppen</div>' +
+        '<div class="roh">' + z.relevantGesamt + ' von ' + z.n + ' Meldungen</div>' +
+      '</div>' +
+      '<div class="kacheln">' +
+        '<div class="kachel"><div class="k-zahl">' + prozent(z.relevanteWare, z.n).toFixed(1) + ' %</div>' +
+          '<div class="k-was">verzehrfertige Warengruppe<br>' + z.relevanteWare + ' Meldungen</div></div>' +
+        '<div class="kachel"><div class="k-zahl">' + prozent(z.infektioeserGrund, z.n).toFixed(1) + ' %</div>' +
+          '<div class="k-was">Infektionserreger als Grund<br>' + z.infektioeserGrund + ' Meldungen</div></div>' +
+      '</div>' +
+    '</section>' +
+
+    '<section>' +
+      '<h2>Warengruppen</h2>' +
+      '<p class="erklaer">Grün: verzehrfertig, für die Zielgruppe einschlägig. ' +
+      'Grau: nicht einschlägig.</p>' +
+      balkenliste(sortiert(z.warengruppen), z.n, function (name) { return !relevanteNamen[name]; }) +
+      (z.ohneWarengruppe ? '<p class="hinweis">' + z.ohneWarengruppe + ' Meldungen (' +
+        prozent(z.ohneWarengruppe, z.n).toFixed(1) + ' %) ließen sich keiner Warengruppe ' +
+        'zuordnen. Das ist die Fehlertoleranz dieser Messung — nenne sie im Gespräch mit.</p>' : '') +
+    '</section>' +
+
+    '<section>' +
+      '<h2>Rückrufgründe</h2>' +
+      '<p class="erklaer">Grün: Infektionserreger. Grau: andere Gründe.</p>' +
+      balkenliste(sortiert(z.gruende), z.n, function (name) { return !infektNamen[name]; }) +
+      (z.ohneGrund ? '<p class="hinweis">' + z.ohneGrund + ' Meldungen (' +
+        prozent(z.ohneGrund, z.n).toFixed(1) + ' %) ohne erkennbaren Grund.</p>' : '') +
+    '</section>' +
+
+    '<section>' +
+      '<h2>Zum Mitnehmen</h2>' +
+      '<p class="erklaer">Dieser Block gehört in jedes Angebot und jede Vorlage. ' +
+      'Mit Datum und Grundgesamtheit — eine Zahl ohne Nenner ist keine Zahl.</p>' +
+      '<div class="mitnehmen">' +
+        '<textarea id="satz" readonly>' + esc(satz) + '</textarea>' +
+        '<button id="kopieren" type="button">Kopieren</button>' +
+        '<span class="kopiert" id="kopiert" hidden>kopiert</span>' +
+      '</div>' +
+    '</section>';
+
+  document.getElementById('inhalt').innerHTML = html;
+  document.getElementById('stand').textContent =
+    z.n + ' Meldungen ausgewertet · Datenstand ' + datumDe(stand);
+  document.getElementById('methode').textContent =
+    'Warengruppe und Grund werden über Stichwörter aus Titel, Produktname und ' +
+    'Beschreibung bestimmt. Das ist eine Näherung: ' + z.ohneWarengruppe +
+    ' Meldungen ohne Warengruppe, ' + z.ohneGrund + ' ohne Grund. ' +
+    'Die Felddeckung dagegen ist exakt — sie liest nur, ob die Felder Charge und ' +
+    'Mindesthaltbarkeitsdatum gefüllt sind.';
+
+  var knopf = document.getElementById('kopieren');
+  if (knopf) {
+    knopf.addEventListener('click', function () {
+      var feld = document.getElementById('satz');
+      feld.select();
+      try {
+        navigator.clipboard ? navigator.clipboard.writeText(feld.value)
+                            : document.execCommand('copy');
+        var m = document.getElementById('kopiert');
+        m.hidden = false;
+        setTimeout(function () { m.hidden = true; }, 2000);
+      } catch (e) { /* dann eben von Hand markieren */ }
+    });
+  }
+}
+
+fetch('/api/recalls')
+  .then(function (r) {
+    if (!r.ok) throw new Error('Server antwortet mit ' + r.status);
+    return r.json();
+  })
+  .then(function (d) {
+    var liste = d.recalls || [];
+    if (!liste.length) {
+      document.getElementById('inhalt').innerHTML =
+        '<div class="fehler">Der Server liefert gerade keine Meldungen. ' +
+        'Nach einem Neustart dauert der erste Abruf einen Moment — in ein paar ' +
+        'Minuten nochmal laden.</div>';
+      document.getElementById('stand').textContent = 'keine Daten';
+      return;
+    }
+    zeichne(auswerten(liste), d.updated);
+  })
+  .catch(function (e) {
+    document.getElementById('inhalt').innerHTML =
+      '<div class="fehler">Die Meldungen konnten nicht geladen werden: ' +
+      esc(e.message) + '</div>';
+    document.getElementById('stand').textContent = 'Fehler';
+  });
+</script>
+</body>
+</html>
