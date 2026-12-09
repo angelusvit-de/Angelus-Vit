@@ -193,21 +193,39 @@ app.get('/api/recalls', (req, res) => {
 // eine Charge oder ein Datum eingrenzen, und woran scheitern Produkte.
 // ---------------------------------------------------------------------------
 
-const GRUND_MUSTER = [
-  ['Listerien',            /listeri/i],
-  ['Salmonellen',          /salmonell/i],
-  ['E. coli und EHEC',     /\behec\b|escherichia|\be\.\s?coli\b|\bstec\b/i],
-  ['Fremdkörper',          /fremdk|metall|kunststoff|glassplitter|holzsplitter|gummi/i],
-  ['Allergen nicht angegeben', /allergen|nicht deklariert|nicht gekennzeichnet|milcheiwei|gluten|erdnuss|sulfit|senf|sesam/i],
-  ['Schimmel und Toxine',  /schimmel|mykotox|aflatox|ochratox|tropanalkaloid/i],
-  ['Chemische Rückstände', /pestizid|ethylenoxid|rückstand|mineralöl|mosh|moah|chlorat|cadmium|blei\b/i],
-  ['Andere Keime',         /campylobact|bacillus|clostrid|staphylo|norovir|hepatitis|keimbelastung|mikrobiolog/i]
-];
+// ---------------------------------------------------------------------------
+// Rückrufgründe.
+//
+// lebensmittelwarnung.de liefert im Feld "reason" ein festes Vokabular, keinen
+// Fließtext: "Krankheitserreger", "Fremdkörper", "Allergene", "Rückstände und
+// Kontaminanten", "Gesundheitsschädliche Substanz", "Sonstige Gründe",
+// "Irreführung und Täuschung". Eine Meldung kann mehrere nennen, durch Komma
+// getrennt.
+//
+// Hier stand vorher eine Stichwortsuche nach Erregernamen ("Listerien",
+// "Salmonellen"). Das war falsch: Am 9.12.2026 über 232 Meldungen geprüft —
+// bei allen 62 Meldungen mit dem Grund "Krankheitserreger" taucht nirgends im
+// Datensatz ein Erregername auf, auch nicht in der Rohbeschreibung. Den
+// konkreten Erreger nennt nur die verlinkte Seite. Die Folge war, dass die
+// größte Kategorie unter "Sonstiges" verschwand.
+//
+// Nur "Krankheitserreger" betrifft die Risikogruppe unmittelbar.
+// ---------------------------------------------------------------------------
+const INFEKTIOESER_GRUND = /krankheitserreger/i;
 
-function grundGruppe(text) {
-  const t = String(text || '');
-  for (const [name, muster] of GRUND_MUSTER) if (muster.test(t)) return name;
-  return 'Sonstiges';
+function gruendeAus(reason) {
+  return String(reason || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+// Ein Grund je Meldung, für die Listendarstellung. Krankheitserreger hat
+// Vorrang, weil es die Kategorie mit Versorgungsrelevanz ist.
+function hauptGrund(reason) {
+  const alle = gruendeAus(reason);
+  if (!alle.length) return 'Ohne Angabe';
+  return alle.find(g => INFEKTIOESER_GRUND.test(g)) || alle[0];
 }
 
 const EAN_IM_TEXT = /\b\d{8}\b|\b\d{13}\b/;
@@ -244,8 +262,9 @@ app.get('/api/cockpit', (req, res) => {
     else if (charge) eingrenzung.nurCharge++;
     else eingrenzung.keins++;
 
-    const g = grundGruppe(r.reason);
-    gruende[g] = (gruende[g] || 0) + 1;
+    const gs = gruendeAus(r.reason);
+    if (gs.length) for (const g of gs) gruende[g] = (gruende[g] || 0) + 1;
+    else gruende['Ohne Angabe'] = (gruende['Ohne Angabe'] || 0) + 1;
 
     if (EAN_IM_TEXT.test(JSON.stringify(r))) mitEan++;
 
@@ -273,7 +292,7 @@ app.get('/api/cockpit', (req, res) => {
     .map(r => ({
       titel: r.title || 'Ohne Titel',
       hersteller: ersteZeile(r.manufacturer),
-      grund: grundGruppe(r.reason),
+      grund: hauptGrund(r.reason),
       gemeldet: r.published || null,
       eingegrenzt: !!(String(r.lotNumbers || '').trim() || String(r.bestBefore || '').trim())
     }));
