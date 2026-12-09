@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Angelus Vit — Cockpit</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f1a18">
+<style>
+  /* Instrumententafel: eine Datenreihe je Diagramm, eine Hausfarbe, Ziffern
+     mit fester Breite. Kein kategoriales Farbschema nötig, damit auch keine
+     Farbfehlsichtigkeits-Konflikte. */
+  :root{
+    color-scheme: light;
+    --plan:#f3f6f4;
+    --flaeche:#ffffff;
+    --tinte:#15201e;
+    --tinte-zwei:#5d6f6b;
+    --linie:#e4eae7;
+    --achse:#c3cfcb;
+    --reihe:#1f5c56;
+    --reihe-zart:#dbe9e5;
+    --gut:#0aac23;
+    --warnung:#fbb315;
+    --ernst:#f18a59;
+    --kritisch:#dc3c3d;
+    --rand:rgba(11,11,11,.10);
+    --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --plan:#0a1211;
+      --flaeche:#101816;
+      --tinte:#e8efed;
+      --tinte-zwei:#93a7a2;
+      --linie:#1f2c29;
+      --achse:#3b4a46;
+      --reihe:#6fb3a6;
+      --reihe-zart:#17302b;
+      --rand:rgba(255,255,255,.10);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --plan:#0a1211;
+    --flaeche:#101816;
+    --tinte:#e8efed;
+    --tinte-zwei:#93a7a2;
+    --linie:#1f2c29;
+    --achse:#3b4a46;
+    --reihe:#6fb3a6;
+    --reihe-zart:#17302b;
+    --rand:rgba(255,255,255,.10);
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  body{
+    background:var(--plan); color:var(--tinte);
+    font-family:var(--sans); font-size:15px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .bahn{
+    max-width:1120px; margin:0 auto;
+    padding-left:max(16px, env(safe-area-inset-left, 0px));
+    padding-right:max(16px, env(safe-area-inset-right, 0px));
+    padding-block:0 56px;
+  }
+
+  /* ---------------------------------------------------------- Kopf */
+  header{
+    display:flex; flex-wrap:wrap; gap:12px 20px;
+    align-items:baseline; justify-content:space-between;
+    padding-block:26px 20px;
+  }
+  h1{ margin:0; font-size:19px; font-weight:650; letter-spacing:-.01em; }
+  h1 span{ color:var(--tinte-zwei); font-weight:400; }
+  .stand{ font-size:13px; color:var(--tinte-zwei); display:flex; align-items:center; gap:10px; }
+  .punkt{ width:7px; height:7px; border-radius:50%; background:var(--achse); flex:0 0 auto; }
+  .punkt.frisch{ background:var(--gut); }
+  .punkt.alt{ background:var(--warnung); }
+  button.neu{
+    font:inherit; font-size:13px; cursor:pointer;
+    border:1px solid var(--rand); background:var(--flaeche); color:var(--tinte);
+    border-radius:7px; padding:5px 11px;
+  }
+  button.neu:disabled{ opacity:.5; cursor:default; }
+
+  /* ------------------------------------------------------- Kacheln */
+  .kacheln{
+    display:grid; gap:12px; margin-bottom:12px;
+    grid-template-columns:repeat(auto-fit, minmax(168px, 1fr));
+  }
+  .kachel{
+    background:var(--flaeche); border:1px solid var(--linie);
+    border-radius:12px; padding:15px 16px 14px; min-width:0;
+  }
+  .kachel .marke{
+    font-size:11.5px; letter-spacing:.07em; text-transform:uppercase;
+    color:var(--tinte-zwei); font-weight:600; margin-bottom:9px;
+  }
+  .kachel .wert{ font-size:35px; line-height:1; font-weight:650; letter-spacing:-.02em; }
+  .kachel .wert small{ font-size:17px; font-weight:500; color:var(--tinte-zwei); margin-left:2px; }
+  .kachel .dazu{ font-size:12.5px; color:var(--tinte-zwei); margin-top:7px; }
+
+  /* -------------------------------------------------------- Tafeln */
+  .reihe{ display:grid; gap:12px; margin-bottom:12px; }
+  @media (min-width:860px){ .reihe.zwei{ grid-template-columns:1fr 1fr; } }
+  .tafel{
+    background:var(--flaeche); border:1px solid var(--linie);
+    border-radius:12px; padding:16px 17px 14px; min-width:0;
+  }
+  .tafel h2{
+    margin:0 0 2px; font-size:14.5px; font-weight:650; letter-spacing:-.005em;
+  }
+  .tafel p.unter{ margin:0 0 15px; font-size:12.5px; color:var(--tinte-zwei); }
+
+  svg{ display:block; width:100%; overflow:visible; }
+  .gitter{ stroke:var(--linie); stroke-width:1; }
+  .achse{ stroke:var(--achse); stroke-width:1; }
+  .tick{ fill:var(--tinte-zwei); font-size:11px; font-variant-numeric:tabular-nums; }
+  .linie{ fill:none; stroke:var(--reihe); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+  .flaechefuell{ fill:var(--reihe); opacity:.09; }
+  .punktmarke{ fill:var(--reihe); stroke:var(--flaeche); stroke-width:2; }
+  .fadenkreuz{ stroke:var(--achse); stroke-width:1; stroke-dasharray:3 3; }
+
+  /* ------------------------------------------------------- Balken */
+  .balkenliste{ display:flex; flex-direction:column; gap:9px; }
+  .balkenzeile{ display:grid; grid-template-columns:1fr auto; gap:4px 10px; align-items:baseline; }
+  .balkenzeile .was{ font-size:13.5px; min-width:0; overflow-wrap:anywhere; }
+  .balkenzeile .zahl{ font-size:13.5px; font-variant-numeric:tabular-nums; color:var(--tinte-zwei); }
+  .spur{
+    grid-column:1 / -1; height:9px; border-radius:5px;
+    background:var(--reihe-zart); overflow:hidden;
+  }
+  .spur i{ display:block; height:100%; border-radius:5px; background:var(--reihe); }
+  .balkenzeile.gedaempft .spur i{ background:var(--achse); }
+
+  /* ------------------------------------------------------ Meldungen */
+  ol.meldungen{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
+  ol.meldungen li{
+    padding:11px 0; border-top:1px solid var(--linie);
+    display:grid; grid-template-columns:1fr auto; gap:3px 14px; align-items:start;
+  }
+  ol.meldungen li:first-child{ border-top:none; padding-top:2px; }
+  .mtitel{ font-size:14px; font-weight:550; min-width:0; overflow-wrap:anywhere; }
+  .mdazu{ grid-column:1; font-size:12.5px; color:var(--tinte-zwei); }
+  .mrecht{ text-align:right; font-size:12px; color:var(--tinte-zwei); white-space:nowrap;
+           font-variant-numeric:tabular-nums; }
+  .marke-eng{
+    display:inline-flex; align-items:center; gap:4px;
+    font-size:11.5px; font-weight:600; padding:1px 7px; border-radius:20px;
+    border:1px solid var(--rand);
+  }
+  .marke-eng.ja{ color:var(--reihe); background:var(--reihe-zart); }
+  .marke-eng.nein{ color:var(--tinte-zwei); }
+
+  /* -------------------------------------------------------- Hinweis */
+  .leer{
+    background:var(--flaeche); border:1px solid var(--linie); border-radius:12px;
+    padding:30px 22px; text-align:center; color:var(--tinte-zwei); font-size:14px;
+  }
+  .leer strong{ display:block; color:var(--tinte); font-size:15.5px; margin-bottom:6px; font-weight:600; }
+
+  footer{
+    margin-top:22px; padding-top:16px; border-top:1px solid var(--linie);
+    font-size:12.5px; color:var(--tinte-zwei);
+    display:flex; flex-wrap:wrap; gap:6px 22px; justify-content:space-between;
+  }
+
+  /* ---------------------------------------------------------- Tipp */
+  #tipp{
+    position:fixed; z-index:30; pointer-events:none; opacity:0;
+    transform:translate(-50%, -115%); transition:opacity .09s;
+    background:var(--flaeche); color:var(--tinte);
+    border:1px solid var(--rand); border-radius:8px;
+    padding:7px 10px; font-size:12.5px; white-space:nowrap;
+    box-shadow:0 6px 22px rgba(0,0,0,.16);
+  }
+  #tipp b{ font-variant-numeric:tabular-nums; }
+
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
+</style>
+</head>
+<body>
+
+<div class="bahn">
+
+  <header>
+    <h1>Angelus&nbsp;Vit <span>· Cockpit</span></h1>
+    <div class="stand">
+      <span class="punkt" id="ampel"></span>
+      <span id="stand-text">wird geladen …</span>
+      <button class="neu" id="btn-neu">Aktualisieren</button>
+    </div>
+  </header>
+
+  <div id="inhalt" hidden>
+
+    <div class="kacheln">
+      <div class="kachel">
+        <div class="marke">Aktive Meldungen</div>
+        <div class="wert" id="k-gesamt">–</div>
+        <div class="dazu" id="k-gesamt-dazu"></div>
+      </div>
+      <div class="kachel">
+        <div class="marke">Neu, 7 Tage</div>
+        <div class="wert" id="k-neu7">–</div>
+        <div class="dazu" id="k-neu7-dazu"></div>
+      </div>
+      <div class="kachel">
+        <div class="marke">Eingrenzbar</div>
+        <div class="wert" id="k-eng">–<small>%</small></div>
+        <div class="dazu">auf Charge oder Haltbarkeitsdatum</div>
+      </div>
+      <div class="kachel">
+        <div class="marke">Mit Nummernfolge</div>
+        <div class="wert" id="k-ean">–<small>%</small></div>
+        <div class="dazu">enthalten eine EAN-artige Ziffernfolge</div>
+      </div>
+    </div>
+
+    <div class="reihe">
+      <div class="tafel">
+        <h2>Meldungen je Woche</h2>
+        <p class="unter">Die letzten zwölf Wochen, nach Veröffentlichungsdatum.</p>
+        <div id="verlauf"></div>
+      </div>
+    </div>
+
+    <div class="reihe zwei">
+      <div class="tafel">
+        <h2>Worauf sich eine Meldung eingrenzen lässt</h2>
+        <p class="unter">Entscheidet, ob die App ein Produkt bestätigen kann oder nur einen Verdacht meldet.</p>
+        <div class="balkenliste" id="eingrenzung"></div>
+      </div>
+      <div class="tafel">
+        <h2>Gründe</h2>
+        <p class="unter">Aus dem Meldungstext erschlossen, nicht amtlich klassifiziert.</p>
+        <div class="balkenliste" id="gruende"></div>
+      </div>
+    </div>
+
+    <div class="reihe zwei">
+      <div class="tafel">
+        <h2>Betroffene Bundesländer</h2>
+        <p class="unter">Mehrfachnennung möglich; viele Meldungen gelten bundesweit.</p>
+        <div class="balkenliste" id="laender"></div>
+      </div>
+      <div class="tafel">
+        <h2>Zuletzt hereingekommen</h2>
+        <p class="unter">Die acht jüngsten Meldungen.</p>
+        <ol class="meldungen" id="neueste"></ol>
+      </div>
+    </div>
+
+    <footer>
+      <span id="eigene"></span>
+      <span>Quelle: lebensmittelwarnung.de, BVL und die Bundesländer</span>
+    </footer>
+
+  </div>
+
+  <div class="leer" id="leer">
+    <strong>Noch keine Zahlen</strong>
+    Der Server wird abgefragt. Liegt er im Gratistarif und hat geschlafen,
+    dauert der erste Aufruf bis zu einer Minute.
+  </div>
+
+</div>
+
+<div id="tipp" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  var API = (location.protocol !== 'file:' && location.origin)
+    ? location.origin.replace(/\/$/, '')
+    : 'https://angelus-vit-backend.onrender.com';
+
+  var el = function(id){ return document.getElementById(id); };
+  var tipp = el('tipp');
+
+  function schuetze(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function prozent(teil, ganz){ return ganz ? Math.round(teil / ganz * 100) : 0; }
+  function tagMonat(iso){
+    var d = new Date(iso);
+    return isNaN(d) ? '–' : d.getDate() + '.' + (d.getMonth() + 1) + '.';
+  }
+
+  function zeigeTipp(x, y, html){
+    tipp.innerHTML = html;
+    tipp.style.left = x + 'px';
+    tipp.style.top = y + 'px';
+    tipp.style.opacity = '1';
+  }
+  function verbergTipp(){ tipp.style.opacity = '0'; }
+
+  // ------------------------------------------------------ Verlaufskurve
+
+  function zeichneVerlauf(wochen){
+    var ziel = el('verlauf');
+    if (!wochen || wochen.length < 2) { ziel.innerHTML = ''; return; }
+
+    var B = 760, H = 210;
+    var links = 34, rechts = 8, oben = 12, unten = 26;
+    var pb = B - links - rechts, ph = H - oben - unten;
+
+    var werte = wochen.map(function(w){ return w.anzahl; });
+    var max = Math.max.apply(null, werte);
+    var obergrenze = Math.max(4, Math.ceil(max * 1.18 / 4) * 4);
+
+    var x = function(i){ return links + (pb * i) / (wochen.length - 1); };
+    var y = function(v){ return oben + ph - (ph * v) / obergrenze; };
+
+    var linie = wochen.map(function(w, i){ return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(w.anzahl).toFixed(1); }).join(' ');
+    var flaeche = linie + ' L' + x(wochen.length - 1).toFixed(1) + ' ' + (oben + ph) +
+                  ' L' + x(0).toFixed(1) + ' ' + (oben + ph) + ' Z';
+
+    var teile = [];
+    for (var t = 0; t <= 4; t++) {
+      var wert = obergrenze * t / 4;
+      var yy = y(wert);
+      teile.push('<line class="gitter" x1="' + links + '" y1="' + yy.toFixed(1) + '" x2="' + (B - rechts) + '" y2="' + yy.toFixed(1) + '"/>');
+      teile.push('<text class="tick" x="' + (links - 8) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end">' + wert + '</text>');
+    }
+    teile.push('<path class="flaechefuell" d="' + flaeche + '"/>');
+    teile.push('<path class="linie" d="' + linie + '"/>');
+
+    // Nur jede dritte Woche beschriften, sonst überlagern sich die Ziffern.
+    wochen.forEach(function(w, i){
+      if (i % 3 === 0 || i === wochen.length - 1) {
+        teile.push('<text class="tick" x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + tagMonat(w.bis) + '</text>');
+      }
+    });
+
+    // Letzter Punkt bekommt eine Marke, die anderen erscheinen beim Zeigen.
+    var letzte = wochen.length - 1;
+    teile.push('<circle class="punktmarke" cx="' + x(letzte).toFixed(1) + '" cy="' + y(wochen[letzte].anzahl).toFixed(1) + '" r="4.5"/>');
+    teile.push('<line class="fadenkreuz" id="kreuz" x1="0" y1="' + oben + '" x2="0" y2="' + (oben + ph) + '" opacity="0"/>');
+    teile.push('<circle class="punktmarke" id="schweber" cx="0" cy="0" r="4.5" opacity="0"/>');
+    teile.push('<rect id="feld" x="' + links + '" y="' + oben + '" width="' + pb + '" height="' + ph + '" fill="transparent"/>');
+
+    ziel.innerHTML = '<svg viewBox="0 0 ' + B + ' ' + H + '" role="img" aria-label="Meldungen je Woche, letzte zwölf Wochen">' + teile.join('') + '</svg>';
+
+    var svg = ziel.querySelector('svg');
+    var feld = ziel.querySelector('#feld');
+    var kreuz = ziel.querySelector('#kreuz');
+    var schweber = ziel.querySelector('#schweber');
+
+    function amPunkt(ev){
+      var kasten = svg.getBoundingClientRect();
+      var punkt = (ev.touches ? ev.touches[0] : ev);
+      var rel = (punkt.clientX - kasten.left) / kasten.width * B;
+      var i = Math.round((rel - links) / pb * (wochen.length - 1));
+      i = Math.max(0, Math.min(wochen.length - 1, i));
+
+      var px = x(i), py = y(wochen[i].anzahl);
+      kreuz.setAttribute('x1', px); kreuz.setAttribute('x2', px); kreuz.setAttribute('opacity', '1');
+      schweber.setAttribute('cx', px); schweber.setAttribute('cy', py); schweber.setAttribute('opacity', '1');
+
+      var bild = kasten.left + (px / B) * kasten.width;
+      var hoehe = kasten.top + (py / H) * kasten.height;
+      zeigeTipp(bild, hoehe,
+        'Woche bis ' + tagMonat(wochen[i].bis) + ' · <b>' + wochen[i].anzahl + '</b> Meldungen');
+    }
+
+    feld.addEventListener('mousemove', amPunkt);
+    feld.addEventListener('touchstart', amPunkt, { passive: true });
+    feld.addEventListener('touchmove', amPunkt, { passive: true });
+    svg.addEventListener('mouseleave', function(){
+      kreuz.setAttribute('opacity', '0');
+      schweber.setAttribute('opacity', '0');
+      verbergTipp();
+    });
+  }
+
+  // ----------------------------------------------------------- Balken
+
+  function zeichneBalken(zielId, zeilen, gesamt, einheit){
+    var ziel = el(zielId);
+    if (!zeilen.length) { ziel.innerHTML = '<p class="unter" style="margin:0;">Keine Daten.</p>'; return; }
+
+    var max = Math.max.apply(null, zeilen.map(function(z){ return z.anzahl; })) || 1;
+
+    ziel.innerHTML = zeilen.map(function(z){
+      var breite = Math.max(1.5, z.anzahl / max * 100);
+      var anteil = gesamt ? ' · ' + prozent(z.anzahl, gesamt) + ' %' : '';
+      return '<div class="balkenzeile' + (z.gedaempft ? ' gedaempft' : '') + '"' +
+             ' data-was="' + schuetze(z.name) + '" data-zahl="' + z.anzahl + '" data-anteil="' + schuetze(anteil) + '">' +
+               '<span class="was">' + schuetze(z.name) + '</span>' +
+               '<span class="zahl">' + z.anzahl + (einheit || '') + '</span>' +
+               '<span class="spur"><i style="width:' + breite.toFixed(1) + '%"></i></span>' +
+             '</div>';
+    }).join('');
+
+    Array.prototype.forEach.call(ziel.querySelectorAll('.balkenzeile'), function(zeile){
+      zeile.addEventListener('mouseenter', function(ev){
+        var k = zeile.getBoundingClientRect();
+        zeigeTipp(k.left + k.width / 2, k.top + 4,
+          schuetze(zeile.dataset.was) + ' · <b>' + zeile.dataset.zahl + '</b>' + zeile.dataset.anteil);
+      });
+      zeile.addEventListener('mouseleave', verbergTipp);
+    });
+  }
+
+  // ------------------------------------------------------------ Laden
+
+  async function laden(){
+    var knopf = el('btn-neu');
+    knopf.disabled = true;
+    el('stand-text').textContent = 'wird geladen …';
+
+    try {
+      var res = await fetch(API + '/api/cockpit', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Status ' + res.status);
+      var d = await res.json();
+      zeichne(d);
+    } catch (err) {
+      el('inhalt').hidden = true;
+      el('leer').hidden = false;
+      el('leer').innerHTML = '<strong>Keine Verbindung zum Server</strong>' +
+        'Abruf fehlgeschlagen (' + schuetze(err && err.message || 'Fehler') + '). ' +
+        'Schläft der Dienst, hilft ein zweiter Versuch nach einer Minute.';
+      el('stand-text').textContent = 'nicht erreichbar';
+      el('ampel').className = 'punkt';
+    } finally {
+      knopf.disabled = false;
+    }
+  }
+
+  function zeichne(d){
+    var m = d.meldungen;
+
+    el('k-gesamt').textContent = m.gesamt;
+    el('k-gesamt-dazu').textContent = m.ohneDatum
+      ? m.ohneDatum + ' davon ohne Datumsangabe'
+      : 'alle mit Datumsangabe';
+
+    el('k-neu7').textContent = m.neu7;
+    el('k-neu7-dazu').textContent = m.neu30 + ' in 30 Tagen';
+
+    el('k-eng').innerHTML = m.eingrenzbarProzent + '<small>%</small>';
+    el('k-ean').innerHTML = prozent(m.mitEan, m.gesamt) + '<small>%</small>';
+
+    zeichneVerlauf(d.wochen);
+
+    var e = d.eingrenzung;
+    zeichneBalken('eingrenzung', [
+      { name: 'Charge und Haltbarkeitsdatum', anzahl: e.beides },
+      { name: 'nur Haltbarkeitsdatum',        anzahl: e.nurMhd },
+      { name: 'nur Chargennummer',            anzahl: e.nurCharge },
+      { name: 'weder noch — ganze Produktion', anzahl: e.keins, gedaempft: true }
+    ], m.gesamt);
+
+    zeichneBalken('gruende', d.gruende, m.gesamt);
+    zeichneBalken('laender', d.laender, 0);
+
+    el('neueste').innerHTML = (d.neueste || []).map(function(r){
+      return '<li>' +
+        '<span class="mtitel">' + schuetze(r.titel) + '</span>' +
+        '<span class="mrecht">' + (r.gemeldet ? tagMonat(r.gemeldet) : '–') + '</span>' +
+        '<span class="mdazu">' +
+          (r.hersteller ? schuetze(r.hersteller) + ' · ' : '') +
+          schuetze(r.grund) + ' · ' +
+          '<span class="marke-eng ' + (r.eingegrenzt ? 'ja' : 'nein') + '">' +
+            (r.eingegrenzt ? 'eingegrenzt' : 'ganze Produktion') +
+          '</span>' +
+        '</span>' +
+      '</li>';
+    }).join('') || '<li><span class="mdazu">Keine Meldungen.</span></li>';
+
+    var eig = d.eigene;
+    el('eigene').textContent =
+      eig.produkte + ' erfasste Produkte · ' + eig.geraete + ' Geräte · ' + eig.pushAbos + ' Push-Anmeldungen';
+
+    var alter = d.stand ? (Date.now() - Date.parse(d.stand)) / 3600000 : null;
+    el('ampel').className = 'punkt ' + (alter === null ? '' : alter < 6 ? 'frisch' : 'alt');
+    el('stand-text').textContent = d.stand
+      ? 'Stand ' + new Date(d.stand).toLocaleString('de-DE', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })
+      : 'Stand unbekannt';
+
+    el('leer').hidden = true;
+    el('inhalt').hidden = false;
+  }
+
+  el('btn-neu').addEventListener('click', laden);
+  laden();
+})();
+</script>
+
+</body>
+</html>
