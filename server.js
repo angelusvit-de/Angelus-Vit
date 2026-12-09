@@ -185,6 +185,122 @@ app.get('/api/recalls', (req, res) => {
   res.json({ updated: lastRefresh, count: alle.length, recalls: alle });
 });
 
+// ---------------------------------------------------------------------------
+// Cockpit: Kennzahlen für den Betreiber
+//
+// Nicht für Nutzer gedacht. Die Frage dahinter ist: Worauf trifft die App
+// eigentlich? Wie viele Meldungen kommen herein, wie oft lassen sie sich auf
+// eine Charge oder ein Datum eingrenzen, und woran scheitern Produkte.
+// ---------------------------------------------------------------------------
+
+const GRUND_MUSTER = [
+  ['Listerien',            /listeri/i],
+  ['Salmonellen',          /salmonell/i],
+  ['E. coli und EHEC',     /\behec\b|escherichia|\be\.\s?coli\b|\bstec\b/i],
+  ['Fremdkörper',          /fremdk|metall|kunststoff|glassplitter|holzsplitter|gummi/i],
+  ['Allergen nicht angegeben', /allergen|nicht deklariert|nicht gekennzeichnet|milcheiwei|gluten|erdnuss|sulfit|senf|sesam/i],
+  ['Schimmel und Toxine',  /schimmel|mykotox|aflatox|ochratox|tropanalkaloid/i],
+  ['Chemische Rückstände', /pestizid|ethylenoxid|rückstand|mineralöl|mosh|moah|chlorat|cadmium|blei\b/i],
+  ['Andere Keime',         /campylobact|bacillus|clostrid|staphylo|norovir|hepatitis|keimbelastung|mikrobiolog/i]
+];
+
+function grundGruppe(text) {
+  const t = String(text || '');
+  for (const [name, muster] of GRUND_MUSTER) if (muster.test(t)) return name;
+  return 'Sonstiges';
+}
+
+const EAN_IM_TEXT = /\b\d{8}\b|\b\d{13}\b/;
+const WOCHEN_ZURUECK = 12;
+
+function absteigend(zaehler, wieviele) {
+  return Object.entries(zaehler)
+    .map(([name, anzahl]) => ({ name, anzahl }))
+    .sort((a, b) => b.anzahl - a.anzahl)
+    .slice(0, wieviele);
+}
+
+app.get('/api/cockpit', (req, res) => {
+  const alle = [...testRecalls, ...recallCache];
+  const jetzt = Date.now();
+  const TAG = 86400000;
+
+  let neu7 = 0, neu30 = 0, mitEan = 0, ohneDatum = 0;
+  const eingrenzung = { beides: 0, nurMhd: 0, nurCharge: 0, keins: 0 };
+  const gruende = {};
+  const laender = {};
+
+  const wochen = [];
+  for (let i = WOCHEN_ZURUECK - 1; i >= 0; i--) {
+    const ende = new Date(jetzt - i * 7 * TAG);
+    wochen.push({ bis: ende.toISOString().slice(0, 10), anzahl: 0 });
+  }
+
+  for (const r of alle) {
+    const charge = String(r.lotNumbers || '').trim();
+    const mhd = String(r.bestBefore || '').trim();
+    if (charge && mhd) eingrenzung.beides++;
+    else if (mhd) eingrenzung.nurMhd++;
+    else if (charge) eingrenzung.nurCharge++;
+    else eingrenzung.keins++;
+
+    const g = grundGruppe(r.reason);
+    gruende[g] = (gruende[g] || 0) + 1;
+
+    if (EAN_IM_TEXT.test(JSON.stringify(r))) mitEan++;
+
+    const states = Array.isArray(r.affectedStates) ? r.affectedStates : [];
+    for (const l of states) {
+      const name = String(l).trim();
+      if (name) laender[name] = (laender[name] || 0) + 1;
+    }
+
+    const t = Date.parse(r.published || '');
+    if (!Number.isFinite(t)) { ohneDatum++; continue; }
+    const tage = (jetzt - t) / TAG;
+    if (tage <= 7) neu7++;
+    if (tage <= 30) neu30++;
+    const idx = WOCHEN_ZURUECK - 1 - Math.floor(tage / 7);
+    if (idx >= 0 && idx < WOCHEN_ZURUECK) wochen[idx].anzahl++;
+  }
+
+  const eingrenzbar = alle.length ? Math.round((alle.length - eingrenzung.keins) / alle.length * 100) : 0;
+
+  const neueste = alle
+    .slice()
+    .sort((a, b) => (Date.parse(b.published || '') || 0) - (Date.parse(a.published || '') || 0))
+    .slice(0, 8)
+    .map(r => ({
+      titel: r.title || 'Ohne Titel',
+      hersteller: ersteZeile(r.manufacturer),
+      grund: grundGruppe(r.reason),
+      gemeldet: r.published || null,
+      eingegrenzt: !!(String(r.lotNumbers || '').trim() || String(r.bestBefore || '').trim())
+    }));
+
+  const geraete = new Set(purchases.map(p => p.deviceId));
+
+  res.json({
+    stand: lastRefresh,
+    meldungen: {
+      gesamt: alle.length,
+      neu7, neu30, ohneDatum,
+      mitEan,
+      eingrenzbarProzent: eingrenzbar
+    },
+    wochen,
+    eingrenzung,
+    gruende: absteigend(gruende, 8),
+    laender: absteigend(laender, 8),
+    neueste,
+    eigene: {
+      produkte: purchases.length,
+      geraete: geraete.size,
+      pushAbos: Object.keys(subscriptions).length
+    }
+  });
+});
+
 // Diagnose: zeigt die Rohdaten der ersten Meldungen inkl. aller Feldnamen.
 // Hilft zu prüfen, in welchem Feld die Chargennummer tatsächlich steht.
 app.get('/api/debug', (req, res) => {
@@ -655,6 +771,62 @@ app.post('/api/purchases/delete', (req, res) => {
   res.json({ ok: true });
 });
 
+// Alles zu einem Gerät löschen: Einkäufe und das Push-Abo. Art. 17 DSGVO
+// verlangt das, und eine Klinik fragt im Zweifel als Erstes danach.
+app.post('/api/purchases/forget', (req, res) => {
+  const { deviceId } = req.body || {};
+  if (!deviceId) return res.status(400).json({ error: 'deviceId fehlt' });
+
+  const vorher = purchases.length;
+  for (let i = purchases.length - 1; i >= 0; i--) {
+    if (purchases[i].deviceId === deviceId) purchases.splice(i, 1);
+  }
+  const hatteAbo = Object.prototype.hasOwnProperty.call(subscriptions, deviceId);
+  delete subscriptions[deviceId];
+
+  const weg = vorher - purchases.length;
+  console.log(`[loeschen] Gerät ${deviceId}: ${weg} Einkäufe entfernt, Abo ${hatteAbo ? 'gelöscht' : 'war keins da'}`);
+  res.json({ ok: true, geloescht: weg, aboGeloescht: hatteAbo });
+});
+
+// ---------------------------------------------------------------------------
+// Automatisches Verfallen
+//
+// Ein Einkauf wird nur so lange gebraucht, wie das Produkt verzehrt werden
+// kann. Danach ist er ein Datensatz ohne Zweck - und je weniger davon
+// herumliegt, desto weniger kann verlorengehen.
+// ---------------------------------------------------------------------------
+
+const AUFBEWAHRUNG_NACH_MHD_TAGE = 60;
+const AUFBEWAHRUNG_OHNE_MHD_TAGE = 180;
+const TAG_MS = 24 * 60 * 60 * 1000;
+
+function alsDatum(text) {
+  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(text || '').trim());
+  if (!m) return null;
+  const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  if (d.getFullYear() !== Number(m[3]) || d.getMonth() !== Number(m[2]) - 1) return null;
+  return d;
+}
+
+function raeumeAlteEinkaeufe() {
+  const jetzt = Date.now();
+  const vorher = purchases.length;
+
+  for (let i = purchases.length - 1; i >= 0; i--) {
+    const p = purchases[i];
+    const mhd = alsDatum(p.mhd);
+    const grenze = mhd
+      ? mhd.getTime() + AUFBEWAHRUNG_NACH_MHD_TAGE * TAG_MS
+      : Date.parse(p.date) + AUFBEWAHRUNG_OHNE_MHD_TAGE * TAG_MS;
+    if (Number.isFinite(grenze) && jetzt > grenze) purchases.splice(i, 1);
+  }
+
+  const weg = vorher - purchases.length;
+  if (weg) console.log(`[aufraeumen] ${weg} abgelaufene Einkäufe gelöscht`);
+  return weg;
+}
+
 // ---------------------------------------------------------------------------
 // TEST-FUNKTION (nur für den Prototyp!)
 // Erklärt ein bereits gespeichertes Produkt zum Rückruf und löst damit
@@ -765,5 +937,7 @@ async function matchPurchasesAgainstRecalls(newRecalls) {
 app.listen(PORT, async () => {
   console.log(`Angelus-Vit-Backend läuft auf http://localhost:${PORT}`);
   await refreshRecalls();
+  raeumeAlteEinkaeufe();
   setInterval(refreshRecalls, RECALL_REFRESH_MS);
+  setInterval(raeumeAlteEinkaeufe, RECALL_REFRESH_MS);
 });
