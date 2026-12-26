@@ -2,18 +2,19 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<script src="basis.js"></script>
 <title>Einkauf erfassen – Angelus Vit</title>
-<meta name="theme-color" content="#F2F4F8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0B1020" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F4F7FB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0F1C" media="(prefers-color-scheme: dark)">
 <style>
   /* Geführter Durchlauf: ein Schritt, eine Anweisung, ein Handgriff.
      Trägt die Packung einen GS1-Code, entfällt der zweite Schritt – dann
      stehen Charge und Haltbarkeitsdatum schon im Code. */
   :root{
-    --grund:#F2F4F8; --karte:#fff; --tinte:#0F1B2D; --weich:#3f4b60;
+    --grund:#F4F7FB; --karte:#fff; --tinte:#0F1B2D; --weich:#3f4b60;
     --leise:#5A6678; --linie:#E2E7EF; --linie-stark:#C9D1DE;
-    --gruen:#1E3A6E; --gruen-tief:#142850; --gruen-zart:#E7EDF8; --link:#1E3A6E;
+    --gruen:#1B4F8F; --gruen-tief:#133A6B; --gruen-zart:#E5EEF9; --link:#1B4F8F;
     --signal:#B3261E; --gelb:#9A6A0B;
     --schatten:0 1px 2px rgba(15,27,45,.05), 0 4px 16px rgba(15,27,45,.06);
     color-scheme: light;
@@ -29,7 +30,9 @@
     }
   }
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html{ -webkit-text-size-adjust:100%; }
+  html{ -webkit-text-size-adjust:100%; touch-action:manipulation; }
+  html[data-textgroesse="gross"] body{ zoom:1.12; }
+  html[data-textgroesse="sehr-gross"] body{ zoom:1.25; }
   body{
     margin:0; background:var(--grund); color:var(--tinte);
     font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -579,9 +582,26 @@
     neuesProdukt();
   });
 
-  async function speichern(barcode, name, mhd, charge){
+  // In dieselbe Produktliste schreiben, die die App unter "Produkte" zeigt.
+  function lokalMerken(eintrag){
     try {
-      await fetch(API + '/api/purchases', {
+      var liste = JSON.parse(localStorage.getItem('angelus-products')) || [];
+      if (!Array.isArray(liste)) liste = [];
+      var maxId = liste.reduce(function(m, p){ return Math.max(m, Number(p.id) || 0); }, 0);
+      eintrag.id = maxId + 1;
+      liste.unshift(eintrag);
+      localStorage.setItem('angelus-products', JSON.stringify(liste));
+    } catch (e) {}
+  }
+
+  async function speichern(barcode, name, mhd, charge){
+    var eintrag = {
+      barcode: barcode || '–', name: name || 'Unbekanntes Produkt',
+      charge: charge || '–', mhd: mhd || '–', status: 'ungeprueft',
+      date: new Date().toLocaleDateString('de-DE'), serverId: null
+    };
+    try {
+      var res = await fetch(API + '/api/purchases', {
         method:'POST', headers:{ 'Content-Type':'application/json' },
         body: JSON.stringify({
           deviceId: geraetId(), barcode: barcode,
@@ -589,7 +609,10 @@
           mhd: mhd, charge: charge, status: 'unklar'
         })
       });
-    } catch (e) { /* offline – der Eintrag bleibt wenigstens in der Liste */ }
+      var data = await res.json();
+      if (data && data.purchase) eintrag.serverId = data.purchase.id;
+    } catch (e) { /* offline – der Eintrag bleibt wenigstens auf dem Gerät */ }
+    lokalMerken(eintrag);
   }
 
   function zeichne(){
