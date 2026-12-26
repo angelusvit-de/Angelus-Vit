@@ -2,788 +2,803 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Angelus Vit – Prototyp</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Angelus Vit</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Angelus Vit">
-<meta name="theme-color" content="#1F5C56">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#F2F4F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B1020" media="(prefers-color-scheme: dark)">
 <style>
+  /* ===================================================================
+     Designsystem
+     Orientierung an iOS (Human Interface Guidelines) und Material 3:
+     Systemschrift, 17 px Grundtext, Tippflächen ab 48 px, große Titel,
+     ruhige Flächen, eine Hausfarbe (Dunkelblau) und Signalfarben nur
+     für Status (Rot = Rückruf, Gelb = unklar, Grün = unbedenklich).
+     Eingabefelder mit mind. 16 px, sonst zoomt iOS beim Antippen.
+     =================================================================== */
   :root {
-    --bg: #F4F7F6;
+    color-scheme: light;
+    --bg: #F2F4F8;
     --surface: #FFFFFF;
-    --ink: #16262B;
-    --muted: #5B6B6E;
-    --line: #DCE4E2;
-    --primary: #1F5C56;
-    --primary-dark: #143F3A;
-    --warn-bg: #FBEAE4;
+    --card: #FFFFFF;
+    --ink: #0F1B2D;
+    --muted: #5A6678;
+    --line: #E2E7EF;
+    --line-strong: #C9D1DE;
+    --primary: #1E3A6E;
+    --primary-dark: #142850;
+    --primary-soft: #E7EDF8;
+    --link: #1E3A6E;
+    --on-primary: #FFFFFF;
+
+    --warn-bg: #FDEDE8;
     --warn-border: #C1442C;
-    --warn-text: #7A2A1B;
-    --safe-bg: #E9F3EC;
-    --safe-border: #3F7D5C;
-    --safe-text: #285C3F;
-    --neutral-bg: #EFF2F1;
+    --warn-text: #8A2A17;
+    --safe-bg: #E8F4EC;
+    --safe-border: #2E7D52;
+    --safe-text: #1F5C3A;
+    --ask-bg: #FFF5E5;
+    --ask-border: #C98A1E;
+    --ask-text: #7A4A0E;
+    --neutral-bg: #EEF1F6;
+    --danger: #B3261E;
+
+    --radius-s: 10px;
+    --radius: 14px;
+    --radius-l: 20px;
+    --shadow: 0 1px 2px rgba(15, 27, 45, .05), 0 4px 16px rgba(15, 27, 45, .06);
+    --shadow-l: 0 12px 40px rgba(15, 27, 45, .18);
+
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --tap: 52px;
+    --tabbar-h: 64px;
+    --sidebar-w: 260px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #0B1020;
+      --surface: #151C2C;
+      --card: #151C2C;
+      --ink: #E8ECF4;
+      --muted: #9AA6BA;
+      --line: #26304A;
+      --line-strong: #36425F;
+      --primary: #3F6FCB;
+      --primary-dark: #335DB0;
+      --primary-soft: #1A2742;
+      --link: #8AB0F0;
+      --warn-bg: #3A1A14;
+      --warn-border: #E0705A;
+      --warn-text: #F4B4A4;
+      --safe-bg: #12291D;
+      --safe-border: #4CAF7A;
+      --safe-text: #9BDDB7;
+      --ask-bg: #33260F;
+      --ask-border: #D9A441;
+      --ask-text: #F0CE8A;
+      --neutral-bg: #1B2336;
+      --danger: #E5675E;
+      --shadow: 0 1px 2px rgba(0,0,0,.3);
+      --shadow-l: 0 12px 40px rgba(0,0,0,.5);
+    }
   }
 
-  * { box-sizing: border-box; }
-
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
     margin: 0;
-    background: #DDE5E2;
-    font-family: 'Inter', sans-serif;
-    color: var(--ink);
-    display: flex;
-    justify-content: center;
-    padding: 32px 12px;
-    min-height: 100vh;
-  }
-
-  .phone {
-    width: 390px;
-    max-width: 100%;
     background: var(--bg);
-    border-radius: 28px;
-    box-shadow: 0 20px 50px rgba(20, 40, 38, 0.18);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    min-height: 720px;
-    position: relative;
-  }
-
-  header {
-    background: var(--primary);
-    color: #fff;
-    padding: 22px 20px 18px;
-  }
-
-  header .logotype {
-    font-family: 'Lora', serif;
-    font-style: italic;
-    font-weight: 500;
-    font-size: 22px;
-    letter-spacing: 0.2px;
-  }
-
-  header .tagline {
-    margin-top: 4px;
-    font-size: 12.5px;
-    color: rgba(255,255,255,0.78);
-  }
-
-  #banner {
-    display: none;
-    background: var(--warn-text);
-    color: #fff;
-    padding: 12px 20px;
-    font-size: 13px;
-    line-height: 1.4;
-  }
-  #banner strong { display:block; margin-bottom:2px; font-size: 13.5px; }
-
-  main {
-    flex: 1;
-    padding: 20px;
-    overflow-y: auto;
-  }
-
-  .view { display: none; }
-  .view.active { display: block; }
-
-  h2.section-title {
-    font-family: 'Lora', serif;
-    font-weight: 600;
+    color: var(--ink);
+    font-family: var(--font);
     font-size: 17px;
-    margin: 0 0 4px;
+    line-height: 1.47;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    min-height: 100dvh;
   }
-  p.section-sub {
-    margin: 0 0 18px;
-    font-size: 13px;
-    color: var(--muted);
-    line-height: 1.5;
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: var(--link); }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 6px; }
+  [hidden] { display: none !important; }
+
+  /* ----------------------------------------------------- Kopfzeile (Handy) */
+  .appbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 10px max(20px, env(safe-area-inset-left), calc((100% - 640px) / 2));
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 9px; flex: 0 0 auto;
+    background: var(--primary); color: #fff;
+    display: grid; place-items: center;
+  }
+  .brand-mark svg { width: 18px; height: 18px; }
+  .brand small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+
+  /* ----------------------------------------------------------- Layout */
+  main {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 4px max(20px, env(safe-area-inset-right)) calc(var(--tabbar-h) + 32px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  }
+  .view { display: none; animation: einblenden .18s ease-out; }
+  .view.active { display: block; }
+  @keyframes einblenden { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  h1.large-title {
+    font-size: 32px; line-height: 1.15; font-weight: 750; letter-spacing: -.025em;
+    margin: 8px 0 6px;
+  }
+  p.lead { margin: 0 0 22px; font-size: 17px; color: var(--muted); }
+  h2.group-title {
+    font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); margin: 28px 4px 8px;
+  }
+  .hint { margin: -4px 4px 16px; font-size: 14px; color: var(--muted); line-height: 1.45; }
+
+  /* ----------------------------------------------------------- Karten */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius-l);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+  .card > :last-child { margin-bottom: 0; }
+
+  /* Listenzeile im iOS-Stil: Icon, Text, Pfeil */
+  .row-link {
+    display: flex; align-items: center; gap: 14px;
+    min-height: 72px; padding: 14px 16px;
+    background: var(--surface); border-radius: var(--radius-l); box-shadow: var(--shadow);
+    color: var(--ink); text-decoration: none; margin-bottom: 14px;
+    border: 0; width: 100%; text-align: left; cursor: pointer;
+  }
+  .row-link:active { background: var(--neutral-bg); }
+  .row-icon {
+    width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
+    background: var(--primary-soft); color: var(--link);
+    display: grid; place-items: center;
+  }
+  .row-icon svg { width: 24px; height: 24px; }
+  .row-text { flex: 1; min-width: 0; }
+  .row-text strong { display: block; font-size: 17px; font-weight: 600; }
+  .row-text span { display: block; font-size: 14px; color: var(--muted); margin-top: 1px; }
+  .chevron { color: var(--line-strong); flex: 0 0 auto; width: 20px; height: 20px; }
+
+  /* ----------------------------------------------------------- Buttons */
+  .btn, button.primary, .button-secondary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; min-height: var(--tap);
+    padding: 14px 20px;
+    border-radius: var(--radius);
+    font-size: 17px; font-weight: 600; letter-spacing: -.01em;
+    cursor: pointer; text-decoration: none;
+    border: 1.5px solid transparent;
+    transition: transform .08s ease, background-color .15s ease, opacity .15s;
+  }
+  .btn:active, button.primary:active, .button-secondary:active { transform: scale(.98); }
+  .btn svg, button.primary svg, .button-secondary svg { width: 22px; height: 22px; flex: 0 0 auto; }
+  button.primary, .btn-primary { background: var(--primary); color: var(--on-primary); }
+  @media (hover: hover) { button.primary:hover, .btn-primary:hover { background: var(--primary-dark); } }
+  .button-secondary, .btn-secondary { background: var(--primary-soft); color: var(--link); }
+  .btn-xl { min-height: 64px; font-size: 18px; border-radius: var(--radius-l); }
+  .btn-danger { background: transparent; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+  .btn-stack { display: grid; gap: 10px; margin-bottom: 14px; }
+  .text-btn {
+    background: none; border: 0; padding: 10px 4px; min-height: 44px;
+    color: var(--link); font-size: 15px; font-weight: 500; cursor: pointer;
   }
 
+  /* ---------------------------------------------------------- Formular */
   label {
-    display: block;
-    font-size: 12.5px;
-    color: var(--muted);
-    margin-bottom: 6px;
+    display: block; font-size: 15px; font-weight: 600; color: var(--ink);
+    margin: 0 0 8px 2px;
   }
-
+  label .opt { font-weight: 400; color: var(--muted); }
   input[type="text"] {
-    width: 100%;
-    padding: 11px 12px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
+    width: 100%; min-height: var(--tap);
+    padding: 13px 16px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--radius);
     background: var(--surface);
-    font-family: 'Inter', sans-serif;
-    font-size: 14px;
+    font-size: 17px;
     color: var(--ink);
-    margin-bottom: 14px;
-  }
-  input[type="text"]:focus {
-    outline: none;
-    border-color: var(--primary);
-  }
-
-  .demo-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
     margin-bottom: 18px;
+    transition: border-color .15s, box-shadow .15s;
   }
-  .chip {
-    font-size: 11.5px;
-    padding: 6px 10px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 20px;
-    cursor: pointer;
-    color: var(--primary-dark);
+  input[type="text"]::placeholder { color: var(--muted); opacity: .7; }
+  input[type="text"]:focus {
+    outline: none; border-color: var(--link);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--link) 18%, transparent);
   }
-  .chip:hover { border-color: var(--primary); }
+  .field-hint { margin: -12px 2px 18px; font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .input-with-btn { display: flex; gap: 10px; margin-bottom: 18px; }
+  .input-with-btn input { margin: 0; flex: 1; min-width: 0; }
+  .icon-btn {
+    width: var(--tap); height: var(--tap); flex: 0 0 auto;
+    border-radius: var(--radius); border: 0; cursor: pointer;
+    background: var(--primary-soft); color: var(--link);
+    display: grid; place-items: center;
+  }
+  .icon-btn svg { width: 24px; height: 24px; }
 
-  button.primary {
-    width: 100%;
-    padding: 12px;
-    background: var(--primary);
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    font-size: 14.5px;
-    font-weight: 500;
-    cursor: pointer;
-    font-family: 'Inter', sans-serif;
+  details.more { margin: -4px 0 18px; }
+  details.more summary {
+    list-style: none; cursor: pointer; min-height: 44px;
+    display: flex; align-items: center; gap: 6px;
+    color: var(--link); font-size: 15px; font-weight: 500;
   }
-  button.primary:hover { background: var(--primary-dark); }
+  details.more summary::-webkit-details-marker { display: none; }
+  details.more summary::before { content: '+'; font-size: 20px; width: 18px; }
+  details.more[open] summary::before { content: '–'; }
+  details.more[open] summary { margin-bottom: 8px; }
 
-  .button-secondary {
-    width: 100%;
-    padding: 11px;
-    background: #fff;
-    color: var(--primary);
-    border: 1px solid var(--primary);
-    border-radius: 8px;
-    font-size: 13.5px;
-    font-weight: 500;
-    cursor: pointer;
-    margin-bottom: 14px;
-    font-family: 'Inter', sans-serif;
-  }
-  .button-secondary:hover { background: var(--bg); }
-
-  .scanner-overlay {
-    display: none;
-    flex-direction: column;
-    position: absolute;
-    inset: 0;
-    background: #0B1716;
-    z-index: 50;
-    color: #fff;
-  }
-  .scanner-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 18px 18px 12px;
-    font-family: 'Lora', serif;
-    font-size: 15px;
-    flex-shrink: 0;
-  }
-  .scanner-close {
-    background: rgba(255,255,255,0.12);
-    border: none;
-    color: #fff;
-    font-size: 16px;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    cursor: pointer;
-  }
-  #video-container {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: hidden;
-    background: #000;
-  }
-  #video-container video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .scanner-hint {
-    text-align: center;
-    font-size: 12px;
-    color: rgba(255,255,255,0.72);
-    padding: 12px 24px 4px;
-    margin: 0;
-    flex-shrink: 0;
-  }
-  .scanner-error {
-    text-align: center;
-    font-size: 12px;
-    color: #F3B3A3;
-    padding: 4px 24px 8px;
-    min-height: 14px;
-    flex-shrink: 0;
-  }
-  .scanner-manual-btn {
-    margin: 0 24px 10px;
-    padding: 11px;
-    background: transparent;
-    border: 1px solid rgba(255,255,255,0.4);
-    color: #fff;
-    border-radius: 7px;
-    font-size: 13px;
-    cursor: pointer;
-    font-family: 'Inter', sans-serif;
-    flex-shrink: 0;
-  }
-  .scanner-manual-btn:last-of-type { margin-bottom: 22px; }
-  .pagination {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 4px;
-  }
-  .page-btn {
-    padding: 9px 14px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    font-size: 12.5px;
-    color: var(--primary-dark);
-    cursor: pointer;
-    font-family: 'Inter', sans-serif;
-  }
-  .page-btn:hover:not(:disabled) { border-color: var(--primary); }
-  .page-btn:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-  .page-indicator {
-    font-size: 12px;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  .scanner-manual-btn:hover { background: rgba(255,255,255,0.08); }
-
-  .modal-overlay {
-    display: none;
-    position: absolute;
-    inset: 0;
-    background: rgba(11, 23, 22, 0.72);
-    z-index: 80;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-  }
-  .modal-overlay.open { display: flex; }
-  .modal-box {
-    background: var(--surface);
-    border-radius: 14px;
-    padding: 22px 20px 20px;
-    width: 100%;
-    max-width: 320px;
-    box-shadow: 0 18px 40px rgba(0,0,0,0.3);
-  }
-  .modal-title {
-    font-family: 'Lora', serif;
-    font-weight: 600;
-    font-size: 16px;
-    color: var(--warn-text);
-    margin-bottom: 10px;
-  }
-  .modal-product {
-    margin: 0 0 14px;
-    font-size: 14px;
-    font-weight: 500;
-    padding: 10px 12px;
-    background: var(--warn-bg);
-    border: 1px solid var(--warn-border);
-    border-radius: 8px;
-    line-height: 1.4;
-  }
-  .modal-question {
-    margin: 0 0 16px;
-    font-size: 14px;
-    line-height: 1.5;
-  }
-  .modal-actions {
-    display: flex;
-    gap: 10px;
-  }
-  .modal-btn {
-    flex: 1;
-    padding: 12px;
-    border-radius: 8px;
-    font-size: 14.5px;
-    font-weight: 500;
-    cursor: pointer;
-    font-family: 'Inter', sans-serif;
-    border: 1px solid var(--line);
-  }
-  .modal-btn-yes {
-    background: var(--warn-border);
-    border-color: var(--warn-border);
-    color: #fff;
-  }
-  .modal-btn-no {
-    background: var(--surface);
-    color: var(--ink);
-  }
-  .modal-result {
-    margin-top: 14px;
-    font-size: 13px;
-    line-height: 1.5;
-  }
-  .modal-result .close-link {
-    display: block;
-    margin-top: 12px;
-    text-align: center;
-    font-size: 13px;
-    color: var(--muted);
-    cursor: pointer;
-    text-decoration: underline;
-  }
-
+  /* ---------------------------------------------------------- Ergebnis */
   .result {
-    margin-top: 18px;
-    border-radius: 10px;
-    padding: 16px;
-    border: 1px solid var(--line);
+    margin-top: 16px;
+    border-radius: var(--radius-l);
+    padding: 18px;
+    border: 1.5px solid var(--line);
     background: var(--neutral-bg);
+    animation: einblenden .2s ease-out;
+    scroll-margin-top: 80px;
   }
   .result.safe { background: var(--safe-bg); border-color: var(--safe-border); }
   .result.warn { background: var(--warn-bg); border-color: var(--warn-border); }
-  .result.ask  { background: #FFF6E8; border-color: #C97A3D; }
-  .result .ask-head { color: #8A4B1E; }
-
-  /* Kandidaten bewusst neutral: keine Signalfarbe, keine Hervorhebung,
-     damit niemand zu einer Auswahl hingelenkt wird. */
-  .kandidaten-block { margin-top: 12px; }
-  .kandidaten-label {
-    font-size: 12px;
-    color: var(--muted);
-    margin-bottom: 6px;
-  }
-  .kandidat {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    padding: 10px 12px;
-    margin-bottom: 7px;
-  }
-  .kandidat-titel {
-    font-size: 13.5px;
-    font-weight: 500;
-    line-height: 1.35;
-  }
-  .kandidat-meta {
-    font-size: 11.5px;
-    color: var(--muted);
-    margin-top: 3px;
-    line-height: 1.45;
-  }
-
+  .result.ask  { background: var(--ask-bg);  border-color: var(--ask-border); }
   .result-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 600;
-    font-size: 14.5px;
-    margin-bottom: 6px;
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 20px; letter-spacing: -.015em; line-height: 1.25;
+    margin-bottom: 8px;
+  }
+  .result-head::before {
+    content: ''; width: 28px; height: 28px; flex: 0 0 auto; border-radius: 50%;
+    background: var(--muted) center / 18px no-repeat;
   }
   .result.safe .result-head { color: var(--safe-text); }
+  .result.safe .result-head::before { background-color: var(--safe-border); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
   .result.warn .result-head { color: var(--warn-text); }
+  .result.warn .result-head::before { background-color: var(--warn-border); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 6v8M12 18.5v.01'/%3E%3C/svg%3E"); }
+  .result .ask-head, .result.ask .result-head { color: var(--ask-text); }
+  .result.ask .result-head::before { background-color: var(--ask-border); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M9.2 9a3 3 0 1 1 4.3 2.7c-.9.5-1.5 1.2-1.5 2.3M12 18.5v.01'/%3E%3C/svg%3E"); }
+  .result p { margin: 0 0 10px; font-size: 16px; line-height: 1.5; }
+  .result .meta { font-size: 13px; color: var(--muted); margin-top: 12px; }
 
-  .result p { margin: 0 0 8px; font-size: 13px; line-height: 1.5; }
-  .result .meta { font-size: 12px; color: var(--muted); }
+  .kandidaten-block { margin-top: 14px; }
+  .kandidaten-label { font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+  .kandidat {
+    background: var(--surface); border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 8px;
+  }
+  .kandidat-titel { font-size: 16px; font-weight: 600; line-height: 1.35; }
+  .kandidat-meta { font-size: 14px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
 
   .clinic-btn {
-    margin-top: 10px;
-    display: inline-block;
-    font-size: 12.5px;
-    padding: 8px 12px;
-    border-radius: 7px;
-    border: 1px solid var(--warn-border);
-    color: var(--warn-text);
-    text-decoration: none;
-    background: #fff;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: var(--tap); margin-top: 14px; padding: 12px 18px;
+    border-radius: var(--radius); background: var(--warn-border); color: #fff;
+    font-size: 17px; font-weight: 600; text-decoration: none;
   }
-
-  .product-card {
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 13px 14px;
-    margin-bottom: 10px;
-    background: var(--surface);
-  }
-  .product-card.warn { border-color: var(--warn-border); background: var(--warn-bg); }
-  .product-card.safe { border-color: var(--safe-border); background: var(--safe-bg); }
-
-  .product-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 10px;
-  }
-  .product-name { font-size: 14px; font-weight: 500; }
-  .product-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-
-  .badge {
-    font-size: 11px;
-    padding: 3px 9px;
-    border-radius: 20px;
-    white-space: nowrap;
-    font-weight: 500;
-  }
-  .badge.safe { background: var(--safe-border); color: #fff; }
-  .badge.warn { background: var(--warn-border); color: #fff; }
-  .badge.neutral { background: var(--muted); color: #fff; }
-
-  .empty-state {
-    text-align: center;
-    padding: 40px 10px;
-    color: var(--muted);
-    font-size: 13px;
-  }
-
-  .backend-status {
-    font-size: 11.5px;
-    margin: -8px 0 16px;
-    padding-left: 2px;
-  }
-  .backend-status.ok { color: var(--safe-border); }
-  .backend-status.error { color: var(--warn-border); }
-  .backend-status.pending { color: var(--muted); }
+  .clinic-btn::before { content: '📞'; }
 
   .loading-hint {
-    font-size: 13px;
-    color: var(--muted);
-    padding: 10px 0;
+    display: flex; align-items: center; gap: 12px;
+    font-size: 16px; color: var(--muted); padding: 18px 4px;
+  }
+  .loading-hint::before {
+    content: ''; width: 20px; height: 20px; border-radius: 50%;
+    border: 2.5px solid var(--line-strong); border-top-color: var(--link);
+    animation: dreh .7s linear infinite;
+  }
+  @keyframes dreh { to { transform: rotate(360deg); } }
+
+  /* ------------------------------------------------------ Produktkarten */
+  .product-card {
+    background: var(--surface); border-radius: var(--radius-l);
+    padding: 16px; margin-bottom: 10px; box-shadow: var(--shadow);
+    border-left: 5px solid var(--line-strong);
+  }
+  .product-card.warn { border-left-color: var(--warn-border); }
+  .product-card.safe { border-left-color: var(--safe-border); }
+  .product-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .product-top > div { min-width: 0; }
+  .product-name { font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .product-meta { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .product-card p { color: var(--ink); font-size: 15px !important; }
+  .product-card .button-secondary {
+    width: auto; min-height: 40px; padding: 8px 14px !important; margin-top: 12px !important;
+    font-size: 14px !important; font-weight: 500; border-radius: 999px;
   }
 
-  nav.tabbar {
-    display: flex;
-    border-top: 1px solid var(--line);
-    background: var(--surface);
+  .badge {
+    font-size: 13px; padding: 5px 11px; border-radius: 999px;
+    white-space: nowrap; font-weight: 600; flex: 0 0 auto;
   }
-  nav.tabbar button {
-    flex: 1;
-    padding: 12px 2px 9px;
-    background: none;
-    border: none;
-    font-family: 'Inter', sans-serif;
-    font-size: 10px;
-    color: var(--muted);
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    text-align: center;
-  }
-  nav.tabbar button.active { color: var(--primary); }
-  nav.tabbar svg { width: 18px; height: 18px; }
+  .badge.safe { background: var(--safe-bg); color: var(--safe-text); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn-text); }
+  .badge.neutral { background: var(--neutral-bg); color: var(--muted); }
+  .product-card.warn .badge.warn { background: var(--warn-border); color: #fff; }
 
-  .devtools {
-    margin-top: 26px;
-    border: 1px dashed var(--line);
-    border-radius: 10px;
-    padding: 12px 14px;
+  .empty-state {
+    text-align: center; padding: 48px 20px; color: var(--muted); font-size: 16px; line-height: 1.5;
+    background: var(--surface); border-radius: var(--radius-l); box-shadow: var(--shadow);
   }
-  .devtools p {
-    font-size: 11.5px;
-    color: var(--muted);
-    margin: 0 0 10px;
-    line-height: 1.5;
-  }
-  .devtools button {
-    width: 100%;
-    padding: 9px;
-    background: none;
-    border: 1px solid var(--muted);
-    color: var(--muted);
-    border-radius: 7px;
-    font-size: 12.5px;
-    cursor: pointer;
+  .empty-state::before {
+    content: ''; display: block; width: 56px; height: 56px; margin: 0 auto 14px;
+    border-radius: 50%; background: var(--primary-soft) center / 28px no-repeat
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235A6678' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7V5h3M20 7V5h-3M4 17v2h3M20 17v2h-3M8 9v6M12 9v6M16 9v6'/%3E%3C/svg%3E");
   }
 
+  .backend-status { font-size: 14px; margin: 0 4px 14px; line-height: 1.45; }
+  .backend-status:empty { display: none; }
+  .backend-status.ok { color: var(--safe-text); }
+  .backend-status.error { color: var(--warn-text); }
+  .backend-status.pending { color: var(--muted); }
+
+  .pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+  .page-btn {
+    min-height: 48px; padding: 10px 18px; border-radius: var(--radius);
+    background: var(--surface); border: 0; box-shadow: var(--shadow);
+    font-size: 16px; font-weight: 600; color: var(--link); cursor: pointer;
+  }
+  .page-btn:disabled { opacity: .4; cursor: default; }
+  .page-indicator { font-size: 15px; color: var(--muted); white-space: nowrap; }
+
+  /* ---------------------------------------------------------- Ratgeber */
   .guide-section {
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
-    margin-bottom: 10px;
-    overflow: hidden;
+    background: var(--surface); border-radius: var(--radius-l);
+    box-shadow: var(--shadow); margin-bottom: 10px; overflow: hidden;
   }
   .guide-section summary {
-    padding: 13px 14px;
-    font-family: 'Lora', serif;
-    font-weight: 600;
-    font-size: 14px;
-    cursor: pointer;
-    list-style: none;
-    position: relative;
-    padding-right: 30px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    min-height: 60px; padding: 14px 18px; cursor: pointer; list-style: none;
+    font-size: 17px; font-weight: 600;
   }
   .guide-section summary::-webkit-details-marker { display: none; }
   .guide-section summary::after {
-    content: '+';
-    position: absolute;
-    right: 14px;
-    top: 12px;
-    font-family: 'Inter', sans-serif;
-    font-size: 17px;
-    color: var(--primary);
+    content: ''; width: 10px; height: 10px; flex: 0 0 auto; margin-right: 4px;
+    border-right: 2.5px solid var(--muted); border-bottom: 2.5px solid var(--muted);
+    transform: rotate(45deg) translateY(-3px); transition: transform .2s;
   }
-  .guide-section[open] summary::after { content: '–'; }
-  .guide-body {
-    padding: 0 16px 15px;
-    font-size: 13px;
-    line-height: 1.55;
-    color: var(--ink);
-  }
+  .guide-section[open] summary::after { transform: rotate(-135deg) translateY(-3px); }
+  .guide-body { padding: 0 18px 18px; font-size: 16px; line-height: 1.55; }
   .guide-body p { margin: 0; }
-  .guide-body ul { margin: 0; padding-left: 18px; }
-  .guide-body li { margin-bottom: 7px; }
+  .guide-body ul { margin: 0; padding-left: 20px; }
+  .guide-body li { margin-bottom: 8px; }
+  .guide-body li::marker { color: var(--link); }
+  .setting-card { padding: 18px; }
+  .setting-card h3 { margin: 0 0 4px; font-size: 17px; font-weight: 650; }
+  .setting-card p { margin: 0 0 10px; font-size: 15px; color: var(--muted); line-height: 1.5; }
+  /* Schutzcheck-Auswahl an das System anpassen */
+  .sc-einstellung select {
+    min-height: var(--tap) !important; font-size: 17px !important;
+    border-radius: var(--radius) !important; border: 1.5px solid var(--line-strong) !important;
+    padding: 12px 14px !important;
+  }
+  .schutzcheck { border-radius: var(--radius-l) !important; border: 0 !important; box-shadow: var(--shadow); font-size: 16px; }
+
+  /* ------------------------------------------------------ Navigation */
+  nav.tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    display: flex;
+    padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-top: 1px solid var(--line);
+  }
+  nav.tabbar .nav-brand { display: none; }
+  nav.tabbar button {
+    flex: 1; min-height: 52px; min-width: 0;
+    background: none; border: none; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-size: 11.5px; font-weight: 600; color: var(--muted);
+    border-radius: 12px; padding: 4px 2px;
+  }
+  nav.tabbar button svg { width: 26px; height: 26px; }
+  nav.tabbar button.active { color: var(--link); }
+  nav.tabbar button .nav-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+  /* Tablet und größer: großzügiger */
+  @media (min-width: 600px) {
+    h1.large-title { font-size: 36px; }
+    nav.tabbar button { flex-direction: row; gap: 8px; font-size: 14px; }
+    nav.tabbar button svg { width: 24px; height: 24px; }
+  }
+  /* Desktop: Navigation wandert in eine Seitenleiste */
+  @media (min-width: 960px) {
+    .appbar { display: none; }
+    nav.tabbar {
+      top: 0; right: auto; width: var(--sidebar-w);
+      flex-direction: column; gap: 4px;
+      padding: 24px 14px;
+      border-top: 0; border-right: 1px solid var(--line);
+      background: var(--surface);
+    }
+    nav.tabbar .nav-brand { display: flex; padding: 0 10px 22px; }
+    nav.tabbar button {
+      flex: 0 0 auto; justify-content: flex-start; gap: 14px;
+      min-height: 48px; padding: 10px 14px; font-size: 16px; font-weight: 500; color: var(--ink);
+    }
+    nav.tabbar button:hover { background: var(--neutral-bg); }
+    nav.tabbar button.active { background: var(--primary-soft); color: var(--link); font-weight: 600; }
+    main { padding: 40px 40px 60px calc(var(--sidebar-w) + 40px); max-width: calc(var(--sidebar-w) + 760px); margin: 0; }
+    body { display: flex; justify-content: center; }
+    .view { max-width: 680px; }
+  }
+
+  /* ------------------------------------------------------ Hinweis-Toast */
+  #banner {
+    display: none;
+    position: fixed; z-index: 90;
+    top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    width: min(560px, calc(100% - 24px));
+    padding: 14px 18px; border-radius: var(--radius);
+    color: #fff; background: var(--warn-border);
+    font-size: 15px; line-height: 1.45; box-shadow: var(--shadow-l);
+    animation: toast .25s ease-out;
+  }
+  #banner.info { background: #2B3A55; }
+  #banner strong { display: block; margin-bottom: 2px; font-size: 16px; }
+  @keyframes toast { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+  /* ------------------------------------------------- Scanner (Vollbild) */
+  .scanner-overlay {
+    display: none; flex-direction: column;
+    position: fixed; inset: 0; z-index: 100;
+    background: #000; color: #fff;
+  }
+  .scanner-header {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 2;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(20px, env(safe-area-inset-left));
+    font-size: 17px; font-weight: 600;
+    background: linear-gradient(rgba(0,0,0,.6), transparent);
+  }
+  .scanner-close {
+    width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
+    background: rgba(255,255,255,.2); color: #fff; font-size: 18px;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .scanner-stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  #video-container { position: absolute; inset: 0; background: #000; }
+  #video-container video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .viewfinder {
+    position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
+    width: min(78vw, 420px); aspect-ratio: 2 / 1;
+    border-radius: 18px; pointer-events: none;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,.45);
+  }
+  .viewfinder::before, .viewfinder::after {
+    content: ''; position: absolute; inset: 0; border-radius: 18px;
+    border: 3px solid #fff;
+    -webkit-mask: linear-gradient(#000 0 0) top/100% 22% no-repeat, linear-gradient(#000 0 0) bottom/100% 22% no-repeat;
+            mask: linear-gradient(#000 0 0) top/100% 22% no-repeat, linear-gradient(#000 0 0) bottom/100% 22% no-repeat;
+  }
+  .viewfinder::after {
+    -webkit-mask: linear-gradient(#000 0 0) left/14% 100% no-repeat, linear-gradient(#000 0 0) right/14% 100% no-repeat;
+            mask: linear-gradient(#000 0 0) left/14% 100% no-repeat, linear-gradient(#000 0 0) right/14% 100% no-repeat;
+  }
+  .scanner-panel {
+    flex: 0 0 auto;
+    padding: 16px max(20px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    background: #0B1020;
+    display: grid; gap: 10px;
+    width: 100%; max-width: 560px; margin: 0 auto;
+  }
+  .scanner-overlay .scanner-panel-wrap { background: #0B1020; }
+  .scanner-hint { text-align: center; font-size: 15px; color: rgba(255,255,255,.85); margin: 0; line-height: 1.45; }
+  .scanner-error { text-align: center; font-size: 15px; color: #FFB4A3; min-height: 1.45em; }
+  .scanner-error:empty { display: none; }
+  .scanner-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .scanner-manual-btn {
+    min-height: 52px; padding: 10px 12px; border-radius: var(--radius);
+    background: rgba(255,255,255,.12); border: 0; color: #fff;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .scanner-manual-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
+  .scanner-manual-btn.wide { grid-column: 1 / -1; background: #fff; color: #0F1B2D; }
+
+  /* ---------------------------------------------- Abfrage (Bottom Sheet) */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 110;
+    background: rgba(5, 10, 25, .55);
+    align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: var(--surface); width: 100%; max-width: 520px;
+    border-radius: 24px 24px 0 0;
+    padding: 24px max(22px, env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+    box-shadow: var(--shadow-l);
+    animation: sheet .25s ease-out;
+  }
+  @keyframes sheet { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (min-width: 600px) {
+    .modal-overlay { align-items: center; padding: 24px; }
+    .modal-box { border-radius: 24px; padding: 28px; }
+  }
+  .modal-title { font-weight: 700; font-size: 22px; letter-spacing: -.015em; color: var(--warn-text); margin-bottom: 12px; }
+  .modal-product {
+    margin: 0 0 16px; font-size: 17px; font-weight: 600;
+    padding: 14px 16px; background: var(--warn-bg); border-radius: var(--radius); line-height: 1.4;
+  }
+  .modal-question { margin: 0 0 18px; font-size: 18px; line-height: 1.45; }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-btn {
+    flex: 1; min-height: 56px; border-radius: var(--radius);
+    font-size: 18px; font-weight: 600; cursor: pointer; border: 0;
+  }
+  .modal-btn-yes { background: var(--warn-border); color: #fff; }
+  .modal-btn-no { background: var(--neutral-bg); color: var(--ink); }
+  .modal-result { margin-top: 4px; font-size: 16px; line-height: 1.5; }
+  .modal-result .close-link {
+    display: flex; align-items: center; justify-content: center; min-height: 52px;
+    margin-top: 12px; border-radius: var(--radius); background: var(--neutral-bg);
+    font-size: 17px; font-weight: 600; color: var(--ink); cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 
-<div class="phone">
-  <header>
-    <div class="logotype">Angelus Vit</div>
-    <div class="tagline">Lebensmittel-Sicherheit für Risikopatient:innen</div>
-  </header>
+<header class="appbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+    <span>Angelus Vit</span>
+  </div>
+</header>
 
-  <div id="banner"></div>
+<div id="banner" role="status" aria-live="polite"></div>
 
-  <!-- ABFRAGE NACH KLICK AUF DIE BENACHRICHTIGUNG -->
-  <div class="modal-overlay" id="consumed-modal">
-    <div class="modal-box">
-      <div class="modal-title">Rückruf betrifft dein Produkt</div>
-      <p class="modal-product" id="consumed-product">–</p>
-      <p class="modal-question">Hast du dieses Produkt verzehrt?</p>
-      <div class="modal-actions">
-        <button class="modal-btn modal-btn-yes" onclick="answerConsumed(true)">Ja</button>
-        <button class="modal-btn modal-btn-no" onclick="answerConsumed(false)">Nein</button>
+<!-- ABFRAGE NACH KLICK AUF DIE BENACHRICHTIGUNG -->
+<div class="modal-overlay" id="consumed-modal" role="dialog" aria-modal="true" aria-labelledby="consumed-title">
+  <div class="modal-box">
+    <div class="modal-title" id="consumed-title">Rückruf betrifft dein Produkt</div>
+    <p class="modal-product" id="consumed-product">–</p>
+    <p class="modal-question">Hast du dieses Produkt gegessen?</p>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-yes" onclick="answerConsumed(true)">Ja</button>
+      <button class="modal-btn modal-btn-no" onclick="answerConsumed(false)">Nein</button>
+    </div>
+    <div id="consumed-result" class="modal-result"></div>
+  </div>
+</div>
+
+<!-- SCANNER (Vollbild) -->
+<div class="scanner-overlay" id="scanner-overlay" role="dialog" aria-modal="true" aria-label="Barcode scannen">
+  <div class="scanner-header">
+    <span>Barcode scannen</span>
+    <button class="scanner-close" onclick="closeScanner()" aria-label="Scanner schließen">✕</button>
+  </div>
+  <div class="scanner-stage">
+    <div id="video-container"></div>
+    <div class="viewfinder" aria-hidden="true"></div>
+  </div>
+  <div class="scanner-panel-wrap">
+    <div class="scanner-panel">
+      <p class="scanner-hint">Barcode in den Rahmen halten – er wird automatisch erkannt.</p>
+      <div id="scanner-error" class="scanner-error"></div>
+      <input type="file" id="photo-input" accept="image/*" capture="environment" hidden onchange="decodeFromPhoto(event)">
+      <div class="scanner-actions">
+        <button class="scanner-manual-btn" onclick="document.getElementById('photo-input').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto machen</button>
+        <button class="scanner-manual-btn" onclick="restartScanner()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Neu starten</button>
+        <button class="scanner-manual-btn wide" onclick="closeScanner(); document.getElementById('input-barcode').focus();">Barcode selbst eintippen</button>
       </div>
-      <div id="consumed-result" class="modal-result"></div>
     </div>
   </div>
+</div>
 
-  <div class="scanner-overlay" id="scanner-overlay">
-    <div class="scanner-header">
-      <span>Barcode scannen</span>
-      <button class="scanner-close" onclick="closeScanner()">✕</button>
+<main>
+  <!-- PRÜFEN -->
+  <section class="view active" id="view-scan">
+    <h1 class="large-title">Produkt prüfen</h1>
+    <p class="lead">Scanne den Barcode – wir sagen dir sofort, ob es einen Rückruf gibt.</p>
+
+    <div class="btn-stack">
+      <button type="button" class="btn btn-primary btn-xl" onclick="openScanner()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
+        Barcode scannen
+      </button>
     </div>
-    <div id="video-container" style="flex:1; background:#000; display:flex;"></div>
-    <p class="scanner-hint">Barcode waagerecht und flach halten, Handy ca. 10–15 cm entfernt, gute Beleuchtung, kurz stillhalten.</p>
-    <div id="scanner-error" class="scanner-error"></div>
-    <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none;" onchange="decodeFromPhoto(event)">
-    <button class="scanner-manual-btn" onclick="restartScanner()">🔄 Kamera neu starten</button>
-    <button class="scanner-manual-btn" onclick="document.getElementById('photo-input').click()">📸 Stattdessen Foto vom Barcode machen</button>
-    <button class="scanner-manual-btn" onclick="closeScanner()">Manuell eingeben</button>
-  </div>
 
-  <main>
-    <!-- SCAN VIEW -->
-    <div class="view active" id="view-scan">
-      <h2 class="section-title">Produkt prüfen</h2>
-      <p class="section-sub">Barcode scannen und das Mindesthaltbarkeitsdatum von der Packung eintragen. Der Abgleich läuft live gegen Open Food Facts und die aktuellen Rückrufe von lebensmittelwarnung.de.</p>
+    <!-- Der geführte Durchlauf für zuhause: ganzer Einkauf am Stück. -->
+    <a class="row-link" href="erfassen.html">
+      <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14l-1.5 10.5a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg></span>
+      <span class="row-text"><strong>Ganzen Einkauf erfassen</strong><span>Produkt für Produkt, Schritt für Schritt</span></span>
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>
+    </a>
 
-      <!-- Der geführte Durchlauf für zuhause: ganzer Einkauf am Stück, die
-           Seite sagt bei jedem Produkt an, was zu scannen ist. Das Formular
-           darunter bleibt für den Einzelfall. -->
-      <button type="button" class="primary" style="margin-bottom:6px;"
-              onclick="location.href='erfassen.html'">🧺 Ganzen Einkauf erfassen</button>
-      <p class="section-sub" style="margin-top:0;">Geführter Scanner: Barcode, dann Datum, dann nächstes Produkt. Für den Einkauf, der gerade auf dem Tisch steht.</p>
-
-      <h2 class="section-title" style="margin-top:22px;">Einzelnes Produkt</h2>
-
-      <div style="display:none;">
+    <h2 class="group-title">Angaben von der Packung</h2>
+    <div class="card">
+      <div hidden>
         <label for="input-backend">Backend-Adresse</label>
         <input type="text" id="input-backend" value="http://localhost:3001" onchange="onBackendChange()">
         <div id="backend-status" class="backend-status">wird geprüft …</div>
       </div>
 
-      <label for="input-barcode">Barcode (EAN, von der Verpackung)</label>
-      <input type="text" id="input-barcode" placeholder="z. B. 4311501867658">
-      <button type="button" class="button-secondary" onclick="openScanner()">📷 Kamera zum Scannen öffnen</button>
-
-      <label for="input-name">Bezeichnung</label>
-      <input type="text" id="input-name" placeholder="z. B. Kölln Zauberfleks Schoko">
-      <p class="section-sub" style="margin-top:-8px;">Wird nach dem Scan automatisch gefüllt. Ist das Produkt unbekannt, trag den Namen von der Packung ein.</p>
+      <label for="input-barcode">Barcode</label>
+      <div class="input-with-btn">
+        <input type="text" id="input-barcode" inputmode="numeric" autocomplete="off" placeholder="z. B. 4311501867658">
+        <button type="button" class="icon-btn" onclick="openScanner()" aria-label="Mit Kamera scannen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        </button>
+      </div>
 
       <!-- MHD vor der Charge, weil es das häufigere und besser lesbare Merkmal
            ist: In den 223 amtlichen Meldungen nennen 204 ein MHD, aber nur 155
            eine Chargennummer. Nach § 2 Los-Kennzeichnungs-Verordnung darf das
-           MHD die Losnummer sogar ersetzen – auf vielen Packungen steht dann
-           gar keine Charge, und wer danach sucht, sucht vergeblich. -->
-      <label for="input-mhd">Mindesthaltbarkeitsdatum (auf der Verpackung)</label>
-      <input type="text" id="input-mhd" inputmode="numeric" placeholder="z. B. 14.11.2026">
+           MHD die Losnummer sogar ersetzen. -->
+      <label for="input-mhd">Mindesthaltbarkeitsdatum</label>
+      <input type="text" id="input-mhd" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ">
 
-      <label for="input-charge">Chargennummer, falls vorhanden</label>
-      <input type="text" id="input-charge" placeholder="z. B. L2456A">
-      <p class="section-sub" style="margin-top:-8px;">Steht meist neben dem MHD. Fehlt auf vielen Packungen – dann genügt das Datum.</p>
+      <label for="input-name">Produktname <span class="opt">– wird automatisch ergänzt</span></label>
+      <input type="text" id="input-name" autocomplete="off" placeholder="z. B. Kölln Zauberfleks Schoko">
 
-      <button class="primary" onclick="checkProduct()">Prüfen</button>
+      <details class="more" id="more-charge">
+        <summary>Chargennummer hinzufügen</summary>
+        <input type="text" id="input-charge" autocomplete="off" placeholder="z. B. L2456A">
+        <p class="field-hint">Steht meist neben dem Datum. Fehlt sie, genügt das Datum.</p>
+      </details>
 
-      <div id="result-slot"></div>
-
-      <div class="devtools">
-        <p>Hinweis: Da die Rückrufdaten jetzt echt sind, lässt sich eine nachträgliche Warnung nicht mehr künstlich auslösen. Stattdessen: Unter „Meine Produkte“ jederzeit alle gespeicherten Produkte erneut gegen den aktuellen Rückruf-Stand prüfen.</p>
-      </div>
+      <button class="primary" onclick="checkProduct()">Jetzt prüfen</button>
     </div>
 
-    <!-- PRODUCTS VIEW -->
-    <div class="view" id="view-products">
-      <h2 class="section-title">Meine Produkte</h2>
-      <p class="section-sub">Alle bisher geprüften Produkte. Ein erneuter Abgleich zeigt, ob eines davon inzwischen zurückgerufen wurde.</p>
-      <button class="primary" style="margin-bottom:10px;" onclick="enablePush()">🔔 Warnungen aktivieren</button>
+    <div id="result-slot"></div>
+  </section>
+
+  <!-- MEINE PRODUKTE -->
+  <section class="view" id="view-products">
+    <h1 class="large-title">Meine Produkte</h1>
+    <p class="lead">Alles, was du geprüft hast. Wird ein Produkt später zurückgerufen, warnen wir dich.</p>
+    <div class="btn-stack">
+      <button class="primary" onclick="enablePush()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+        Warnungen aktivieren
+      </button>
       <div id="push-status" class="backend-status"></div>
-      <button class="primary" style="margin-bottom:16px;" onclick="recheckAllProducts()">Alle erneut gegen aktuelle Rückrufe prüfen</button>
-      <div id="products-list"></div>
+      <button class="button-secondary" onclick="recheckAllProducts()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+        Alle erneut prüfen
+      </button>
+    </div>
+    <div id="products-list"></div>
+  </section>
+
+  <!-- RÜCKRUFE -->
+  <section class="view" id="view-recalls">
+    <h1 class="large-title">Rückrufe</h1>
+    <p class="lead">Aktuelle Lebensmittel-Rückrufe von lebensmittelwarnung.de.</p>
+    <div id="recalls-updated" class="backend-status"></div>
+    <div id="recalls-list"></div>
+    <div class="pagination" id="recalls-pagination" style="display:none;">
+      <button class="page-btn" id="recalls-prev" onclick="goToRecallsPage(currentRecallsPage - 1)">‹ Zurück</button>
+      <span class="page-indicator" id="recalls-page-indicator">Seite 1 von 1</span>
+      <button class="page-btn" id="recalls-next" onclick="goToRecallsPage(currentRecallsPage + 1)">Weiter ›</button>
+    </div>
+  </section>
+
+  <!-- RATGEBER -->
+  <section class="view" id="view-guide">
+    <h1 class="large-title">Ratgeber</h1>
+    <p class="lead">Sicher essen bei geschwächtem Immunsystem. Ersetzt nicht das Gespräch mit deinem Behandlungsteam.</p>
+
+    <details class="guide-section" open>
+      <summary>Warum gelten für dich andere Regeln?</summary>
+      <div class="guide-body">
+        <p>Eine Chemotherapie, eine Organtransplantation oder bestimmte Autoimmunerkrankungen können die Abwehrkräfte des Körpers deutlich schwächen. Keime, die für gesunde Menschen meist harmlos sind, können dann zu ernsthaften Infektionen führen. Die folgenden Empfehlungen senken dieses Risiko, ersetzen aber nicht das Gespräch mit deinem Behandlungsteam.</p>
+      </div>
+    </details>
+
+    <details class="guide-section">
+      <summary>Lebensmittel, die du meiden solltest</summary>
+      <div class="guide-body">
+        <ul>
+          <li>Rohes oder nicht durchgegartes Fleisch, Fisch und Meeresfrüchte (auch Sushi, Tatar, Carpaccio)</li>
+          <li>Rohmilch und Rohmilchprodukte, Weichkäse mit Schimmelrinde (z. B. Camembert, Brie)</li>
+          <li>Rohe oder weich gekochte Eier, hausgemachte Produkte mit rohem Ei (Tiramisu, manche Mayonnaisen)</li>
+          <li>Rohe Sprossen und Keimlinge (z. B. Alfalfa, Sojasprossen)</li>
+          <li>Aufgeschnittene Wurst- und Fleischwaren an der Kühltheke, wenn nicht frisch erhitzt</li>
+          <li>Speisen von Buffets, Salatbars oder Frischetheken mit langer Standzeit</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="guide-section">
+      <summary>Sichere Zubereitung zu Hause</summary>
+      <div class="guide-body">
+        <ul>
+          <li>Fleisch, Fisch und Geflügel vollständig durchgaren, Kerntemperatur beachten</li>
+          <li>Getrennte Schneidebretter und Messer für rohes Fleisch und für Gemüse verwenden</li>
+          <li>Obst und Gemüse auch bei Bio-Ware gründlich unter fließendem Wasser waschen</li>
+          <li>Hände vor dem Kochen und nach dem Kontakt mit rohem Fleisch gründlich waschen</li>
+          <li>Reste zügig kühlen und innerhalb von 24 Stunden aufbrauchen oder einfrieren</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="guide-section">
+      <summary>Einkaufen und Lagern</summary>
+      <div class="guide-body">
+        <ul>
+          <li>Mindesthaltbarkeits- und Verbrauchsdatum konsequent prüfen, auch bei bereits geöffneten Packungen</li>
+          <li>Kühlkette einhalten: gekühlte und tiefgekühlte Ware als Letztes einkaufen und zügig nach Hause bringen</li>
+          <li>Dosen mit Beulen, Rost oder aufgewölbtem Deckel nicht verwenden</li>
+          <li>Kühlschrank regelmäßig reinigen, Temperatur unter 5 °C halten</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="guide-section">
+      <summary>Wann du dich sofort melden solltest</summary>
+      <div class="guide-body">
+        <p>Kontaktiere dein Behandlungsteam zeitnah bei Fieber, Schüttelfrost, anhaltendem Durchfall, Erbrechen oder starkem Unwohlsein nach dem Essen – insbesondere, wenn ein verzehrtes Produkt in dieser App als zurückgerufen markiert wurde. Warte im Zweifel nicht ab, sondern rufe vorher an.</p>
+      </div>
+    </details>
+
+    <h2 class="group-title">Einstellungen</h2>
+
+    <!-- Schutzcheck: Empfindlichkeit.
+         Bewusst ohne Diagnoseabfrage. Die Auswahl bleibt in localStorage und
+         wird nicht an den Server geschickt – sonst wäre sie ein Rückschluss
+         auf den Gesundheitszustand und damit ein Gesundheitsdatum. -->
+    <div class="card setting-card">
+      <h3>Schutzcheck</h3>
+      <p>Wie streng Produkte beim Scannen bewertet werden. Es wird kein Grund und keine Diagnose abgefragt.</p>
+      <div id="schutzcheck-einstellung"></div>
     </div>
 
-    <!-- RECALLS VIEW -->
-    <div class="view" id="view-recalls">
-      <h2 class="section-title">Alle Rückrufe</h2>
-      <p class="section-sub">Live geladen von lebensmittelwarnung.de (offizielle Rückruf-Feeds von Bund und Ländern).</p>
-      <div id="recalls-updated" class="backend-status"></div>
-      <div id="recalls-list"></div>
-      <div class="pagination" id="recalls-pagination" style="display:none;">
-        <button class="page-btn" id="recalls-prev" onclick="goToRecallsPage(currentRecallsPage - 1)">‹ Zurück</button>
-        <span class="page-indicator" id="recalls-page-indicator">Seite 1 von 1</span>
-        <button class="page-btn" id="recalls-next" onclick="goToRecallsPage(currentRecallsPage + 1)">Weiter ›</button>
-      </div>
+    <!-- Was gespeichert wird, in Worten, die auch stimmen: Der Server muss die
+         Produkte kennen, sonst kann er bei einem Rückruf nicht warnen, während
+         die App geschlossen ist. Die Erkrankung erfährt er nie. -->
+    <div class="card setting-card">
+      <h3>Deine Daten</h3>
+      <p>Auf dem Server liegen nur die erfassten Produkte (Barcode, Name, Haltbarkeitsdatum, Charge) unter einer zufälligen Gerätekennung – damit dich eine Warnung auch bei geschlossener App erreicht.</p>
+      <p>Nicht gespeichert werden dein Name, deine Adresse und deine Schutzcheck-Einstellung. Einkäufe werden zwei Monate nach dem Mindesthaltbarkeitsdatum automatisch entfernt.</p>
+      <button class="btn btn-danger" id="btn-daten-loeschen" onclick="datenLoeschen()">Alle meine Daten löschen</button>
+      <div id="loesch-status" class="backend-status" style="margin-top:12px;" hidden></div>
     </div>
+  </section>
+</main>
 
-    <!-- GUIDE VIEW -->
-    <div class="view" id="view-guide">
-      <h2 class="section-title">Ernährungsratgeber</h2>
-      <p class="section-sub">Begleitende Orientierung für die Ernährung bei geschwächtem Immunsystem. Platzhaltertext für den Prototyp – in der echten App redaktionell mit der Partnerklinik erstellt und laufend aktualisiert.</p>
-
-      <!-- Schutzcheck: Empfindlichkeit.
-           Bewusst ohne Diagnoseabfrage. Die Auswahl bleibt in localStorage und
-           wird nicht an den Server geschickt – sonst wäre sie ein Rückschluss
-           auf den Gesundheitszustand und damit ein Gesundheitsdatum. -->
-      <div class="guide-section" style="padding:14px 16px;">
-        <strong style="display:block;margin-bottom:2px;">Schutzcheck</strong>
-        <p class="section-sub" style="margin:0 0 4px;">Bestimmt, wie streng Produkte beim Scannen bewertet werden. Es wird kein Grund und keine Diagnose abgefragt.</p>
-        <div id="schutzcheck-einstellung"></div>
-      </div>
-
-      <!-- Was gespeichert wird, in Worten, die auch stimmen. Der frühere Satz
-           "Angelus Vit weiß nicht, was Sie gekauft haben" war falsch: Genau das
-           muss der Server wissen, sonst kann er bei einem Rückruf nicht warnen,
-           während die App geschlossen ist. Richtig ist, dass er die Erkrankung
-           nie erfährt. -->
-      <div class="guide-section" style="padding:14px 16px;">
-        <strong style="display:block;margin-bottom:2px;">Deine Daten</strong>
-        <p class="section-sub" style="margin:0 0 7px;">
-          Auf dem Server liegen die erfassten Produkte &ndash; Barcode, Bezeichnung,
-          Haltbarkeitsdatum, Charge &ndash; unter einer zufällig erzeugten Gerätekennung.
-          Nur deshalb kann dich eine Warnung auch dann erreichen, wenn die App
-          geschlossen ist.
-        </p>
-        <p class="section-sub" style="margin:0 0 7px;">
-          Nicht dort liegen: dein Name, deine Adresse und deine Einstellung zur
-          Empfindlichkeit. Die bleibt auf diesem Gerät, damit aus ihr kein
-          Rückschluss auf deine Gesundheit möglich ist.
-        </p>
-        <p class="section-sub" style="margin:0 0 11px;">
-          Abgelaufene Einkäufe werden automatisch entfernt, zwei Monate nach dem
-          Mindesthaltbarkeitsdatum.
-        </p>
-        <button class="primary" id="btn-daten-loeschen"
-                style="background:var(--danger, #a8431f);"
-                onclick="datenLoeschen()">Alle meine Daten löschen</button>
-        <div id="loesch-status" class="backend-status" style="margin-top:9px;" hidden></div>
-      </div>
-
-      <details class="guide-section" open>
-        <summary>Warum gelten für dich andere Regeln?</summary>
-        <div class="guide-body">
-          <p>Eine Chemotherapie, eine Organtransplantation oder bestimmte Autoimmunerkrankungen können die Abwehrkräfte des Körpers deutlich schwächen. Keime, die für gesunde Menschen meist harmlos sind, können dann zu ernsthaften Infektionen führen. Die folgenden Empfehlungen senken dieses Risiko, ersetzen aber nicht das Gespräch mit deinem Behandlungsteam.</p>
-        </div>
-      </details>
-
-      <details class="guide-section">
-        <summary>Lebensmittel, die du meiden solltest</summary>
-        <div class="guide-body">
-          <ul>
-            <li>Rohes oder nicht durchgegartes Fleisch, Fisch und Meeresfrüchte (auch Sushi, Tatar, Carpaccio)</li>
-            <li>Rohmilch und Rohmilchprodukte, Weichkäse mit Schimmelrinde (z. B. Camembert, Brie)</li>
-            <li>Rohe oder weich gekochte Eier, hausgemachte Produkte mit rohem Ei (Tiramisu, manche Mayonnaisen)</li>
-            <li>Rohe Sprossen und Keimlinge (z. B. Alfalfa, Sojasprossen)</li>
-            <li>Aufgeschnittene Wurst- und Fleischwaren an der Kühltheke, wenn nicht frisch erhitzt</li>
-            <li>Speisen von Buffets, Salatbars oder Frischetheken mit langer Standzeit</li>
-          </ul>
-        </div>
-      </details>
-
-      <details class="guide-section">
-        <summary>Sichere Zubereitung zu Hause</summary>
-        <div class="guide-body">
-          <ul>
-            <li>Fleisch, Fisch und Geflügel vollständig durchgaren, Kerntemperatur beachten</li>
-            <li>Getrennte Schneidebretter und Messer für rohes Fleisch und für Gemüse verwenden</li>
-            <li>Obst und Gemüse auch bei Bio-Ware gründlich unter fließendem Wasser waschen</li>
-            <li>Hände vor dem Kochen und nach dem Kontakt mit rohem Fleisch gründlich waschen</li>
-            <li>Reste zügig kühlen und innerhalb von 24 Stunden aufbrauchen oder einfrieren</li>
-          </ul>
-        </div>
-      </details>
-
-      <details class="guide-section">
-        <summary>Einkaufen und Lagern</summary>
-        <div class="guide-body">
-          <ul>
-            <li>Mindesthaltbarkeits- und Verbrauchsdatum konsequent prüfen, auch bei bereits geöffneten Packungen</li>
-            <li>Kühlkette einhalten: gekühlte und tiefgekühlte Ware als Letztes einkaufen und zügig nach Hause bringen</li>
-            <li>Dosen mit Beulen, Rost oder aufgewölbtem Deckel nicht verwenden</li>
-            <li>Kühlschrank regelmäßig reinigen, Temperatur unter 5 °C halten</li>
-          </ul>
-        </div>
-      </details>
-
-      <details class="guide-section">
-        <summary>Wann du dich sofort melden solltest</summary>
-        <div class="guide-body">
-          <p>Kontaktiere dein Behandlungsteam zeitnah bei Fieber, Schüttelfrost, anhaltendem Durchfall, Erbrechen oder starkem Unwohlsein nach dem Essen – insbesondere, wenn ein verzehrtes Produkt in dieser App als zurückgerufen markiert wurde. Warte im Zweifel nicht ab, sondern rufe vorher an.</p>
-        </div>
-      </details>
-    </div>
-  </main>
-
-  <nav class="tabbar">
-    <button class="active" id="tab-scan" onclick="switchTab('scan')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M6 9v6M9 9v6M12 9v6M16 9v6M19 9v6"/></svg>
-      Scannen
-    </button>
-    <button id="tab-products" onclick="switchTab('products')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-      Meine Produkte
-    </button>
-    <button id="tab-recalls" onclick="switchTab('recalls')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 2 20h20L12 3Z M12 9v5 M12 17h.01"/></svg>
-      Alle Rückrufe
-    </button>
-    <button id="tab-guide" onclick="switchTab('guide')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15Z"/></svg>
-      Guide
-    </button>
-  </nav>
-</div>
+<nav class="tabbar" aria-label="Hauptnavigation">
+  <div class="nav-brand brand">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+    <span>Angelus Vit<small>Lebensmittel-Sicherheit</small></span>
+  </div>
+  <button class="active" id="tab-scan" onclick="switchTab('scan')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
+    <span class="nav-label">Prüfen</span>
+  </button>
+  <button id="tab-products" onclick="switchTab('products')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14l-1.5 10.5a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg>
+    <span class="nav-label">Produkte</span>
+  </button>
+  <button id="tab-recalls" onclick="switchTab('recalls')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>
+    <span class="nav-label">Rückrufe</span>
+  </button>
+  <button id="tab-guide" onclick="switchTab('guide')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>
+    <span class="nav-label">Ratgeber</span>
+  </button>
+</nav>
 
 <!-- Schutzcheck: Bewertung der Vorsichtsstufe. Bringt sein eigenes Styling mit
      und lädt die Regeltabelle (regeln.json) selbst nach. Muss vor dem
@@ -946,7 +961,10 @@
       // damit erfasst, ohne dass jemand die Packung absuchen muss.
       const datum = gs1.mhd || gs1.verbrauch || '';
       if (datum) fMhd.value = datum;
-      if (gs1.charge) fCharge.value = gs1.charge;
+      if (gs1.charge) {
+        fCharge.value = gs1.charge;
+        document.getElementById('more-charge').open = true;
+      }
 
       if (datum || gs1.charge) {
         const was = [datum && 'Haltbarkeit', gs1.charge && 'Charge'].filter(Boolean).join(' und ');
@@ -1339,7 +1357,7 @@
     } catch (err) {
       slot.innerHTML = `<div class="result">
         <div class="result-head">Backend nicht erreichbar</div>
-        <p>Prüfe, ob der Server läuft und die Backend-Adresse oben stimmt.</p>
+        <p>Bitte prüfe deine Internetverbindung und versuche es in einem Moment erneut.</p>
       </div>`;
       return;
     }
@@ -1406,14 +1424,14 @@
         <div class="kandidaten-block">
           ${kandidatenListe(data.kandidaten)}
         </div>
-        <p style="margin-top:10px;">Trag die Bezeichnung von der Packung oben ein, damit sich das klären lässt.</p>
+        <p style="margin-top:10px;">Trag oben den Produktnamen von der Packung ein, damit sich das klären lässt.</p>
       </div>`;
 
     } else if (data.status === 'name_noetig') {
       listenStatus = 'unbekannt';
       html = `<div class="result ask">
         <div class="result-head ask-head">Produkt noch nicht bekannt</div>
-        <p>Zu diesem Barcode ist in den Produktdatenbanken nichts hinterlegt. Trag die Bezeichnung oben von der Packung ab, dann kann geprüft werden.</p>
+        <p>Zu diesem Barcode ist in den Produktdatenbanken nichts hinterlegt. Trag oben den Produktnamen von der Packung ein, dann kann geprüft werden.</p>
         <p style="font-size:12px; color:var(--muted);">Damit ist das Produkt auch für den späteren Abgleich erfasst.</p>
       </div>`;
 
@@ -1427,6 +1445,8 @@
     }
 
     slot.innerHTML = html;
+    const ergebnis = slot.querySelector('.result');
+    if (ergebnis) ergebnis.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     // Schutzcheck unter das Rückrufergebnis hängen. Die Bewertung passiert im
     // Browser – der Server liefert nur die Produktfakten und die für alle
@@ -1471,7 +1491,7 @@
   // ---------------------------------------------------------------------
   async function recheckAllProducts() {
     if (!products.length) {
-      showBanner('Noch keine Produkte gespeichert – zuerst unter „Scannen“ etwas prüfen.', true);
+      showBanner('Noch keine Produkte gespeichert – zuerst unter „Prüfen“ ein Produkt scannen.', true);
       return;
     }
     showBanner('Prüfe gespeicherte Produkte gegen den aktuellen Rückruf-Stand …', true);
@@ -1512,7 +1532,7 @@
   function renderProducts() {
     const list = document.getElementById('products-list');
     if (!products.length) {
-      list.innerHTML = '<div class="empty-state">Noch keine Produkte geprüft.<br>Wechsle zu „Scannen“, um zu starten.</div>';
+      list.innerHTML = '<div class="empty-state">Noch keine Produkte geprüft.<br>Tippe auf „Prüfen“, um zu starten.</div>';
       return;
     }
     list.innerHTML = products.map(p => `
@@ -1529,7 +1549,7 @@
         ${p.status !== 'warn' && p.serverId ? `
           <button class="button-secondary" style="margin:10px 0 0; font-size:11.5px; padding:7px;"
                   onclick="simulateRecall(${p.serverId})">
-            🧪 Testfall: Rückruf in 30 Sek. auslösen
+            Testfall: Rückruf in 30 Sek. auslösen
           </button>` : ''}
       </div>
     `).join('');
@@ -1618,7 +1638,7 @@
 
   function showBanner(text, muted) {
     const banner = document.getElementById('banner');
-    banner.style.background = muted ? '#5B6B6E' : 'var(--warn-text)';
+    banner.className = muted ? 'info' : '';
     banner.innerHTML = `<strong>${muted ? 'Hinweis' : 'Neue Warnung'}</strong>${text}`;
     banner.style.display = 'block';
     clearTimeout(window._bannerTimeout);
@@ -1635,6 +1655,7 @@
     document.getElementById('tab-recalls').classList.toggle('active', name === 'recalls');
     document.getElementById('tab-guide').classList.toggle('active', name === 'guide');
     if (name === 'recalls') loadRecalls();
+    window.scrollTo(0, 0);
 
     if (name === 'scan') {
       openScanner();

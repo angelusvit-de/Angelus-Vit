@@ -4,54 +4,67 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Einkauf erfassen – Angelus Vit</title>
-<meta name="theme-color" content="#143f3a">
+<meta name="theme-color" content="#F2F4F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B1020" media="(prefers-color-scheme: dark)">
 <style>
   /* Geführter Durchlauf: ein Schritt, eine Anweisung, ein Handgriff.
      Trägt die Packung einen GS1-Code, entfällt der zweite Schritt – dann
      stehen Charge und Haltbarkeitsdatum schon im Code. */
   :root{
-    --grund:#f4f7f6; --karte:#fff; --tinte:#13201f; --weich:#3f5553;
-    --leise:#6b807e; --linie:#dde5e3; --linie-stark:#c2d0cd;
-    --gruen:#1f5c56; --gruen-tief:#143f3a; --gruen-zart:#e6efed;
-    --signal:#a8431f; --gelb:#b4820f;
+    --grund:#F2F4F8; --karte:#fff; --tinte:#0F1B2D; --weich:#3f4b60;
+    --leise:#5A6678; --linie:#E2E7EF; --linie-stark:#C9D1DE;
+    --gruen:#1E3A6E; --gruen-tief:#142850; --gruen-zart:#E7EDF8; --link:#1E3A6E;
+    --signal:#B3261E; --gelb:#9A6A0B;
+    --schatten:0 1px 2px rgba(15,27,45,.05), 0 4px 16px rgba(15,27,45,.06);
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
-      --grund:#0c1716; --karte:#13211f; --tinte:#e7efed; --weich:#bdcecb;
-      --leise:#8ca29f; --linie:#243a37; --linie-stark:#334d49;
-      --gruen:#6fb3a6; --gruen-tief:#8fc9bc; --gruen-zart:#17302c;
-      --signal:#e08d6b; --gelb:#d9ab4a;
+      --grund:#0B1020; --karte:#151C2C; --tinte:#E8ECF4; --weich:#bdc7d6;
+      --leise:#9AA6BA; --linie:#26304A; --linie-stark:#36425F;
+      --gruen:#3F6FCB; --gruen-tief:#335DB0; --gruen-zart:#1A2742; --link:#8AB0F0;
+      --signal:#E5675E; --gelb:#D9A441;
+      --schatten:0 1px 2px rgba(0,0,0,.3);
       color-scheme: dark;
     }
   }
-  *{ box-sizing:border-box; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html{ -webkit-text-size-adjust:100%; }
   body{
     margin:0; background:var(--grund); color:var(--tinte);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-    font-size:16px; line-height:1.5; -webkit-font-smoothing:antialiased;
-    padding-left:max(0px, env(safe-area-inset-left, 0px));
-    padding-right:max(0px, env(safe-area-inset-right, 0px));
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:17px; line-height:1.47; -webkit-font-smoothing:antialiased;
   }
-  header{ background:var(--gruen-tief); color:#fff; padding:14px 20px; }
-  @media (prefers-color-scheme: dark){ header{ background:#13211f; } }
-  header h1{ margin:0; font-size:17px; font-weight:600; }
-  header a{ color:#fff; opacity:.8; font-size:13px; text-decoration:none; }
+  header{
+    position:sticky; top:0; z-index:5;
+    display:flex; align-items:center; gap:8px;
+    padding:calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+    background:color-mix(in srgb, var(--grund) 85%, transparent);
+    -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px);
+  }
+  header a{
+    display:inline-flex; align-items:center; gap:4px; min-height:44px; padding:0 8px;
+    color:var(--link); font-size:17px; text-decoration:none; font-weight:500;
+  }
+  header a svg{ width:22px; height:22px; }
+  h1{ font-size:32px; line-height:1.15; font-weight:750; letter-spacing:-.025em; margin:4px 4px 18px; }
+  @media (min-width:600px){ h1{ font-size:36px; } }
 
-  main{ max-width:600px; margin:0 auto; padding:16px; }
-  .karte{ background:var(--karte); border:1px solid var(--linie);
-          border-radius:12px; padding:16px; margin-bottom:12px; }
+  main{ max-width:640px; margin:0 auto;
+        padding:0 max(20px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+  .karte{ background:var(--karte); border-radius:20px; padding:20px;
+          margin-bottom:14px; box-shadow:var(--schatten); }
 
   .schritt{ display:flex; align-items:center; gap:11px; margin-bottom:12px; }
   .schritt-nr{
-    width:30px; height:30px; flex:0 0 auto; border-radius:50%;
+    width:36px; height:36px; flex:0 0 auto; border-radius:50%;
     background:var(--gruen); color:#fff; display:flex; align-items:center;
-    justify-content:center; font-weight:700; font-size:15px;
+    justify-content:center; font-weight:700; font-size:17px;
   }
-  .schritt-text{ font-size:19px; font-weight:600; line-height:1.25; }
-  .schritt-hilfe{ font-size:14px; color:var(--leise); margin:0 0 12px 41px; }
+  .schritt-text{ font-size:22px; font-weight:700; letter-spacing:-.015em; line-height:1.25; }
+  .schritt-hilfe{ font-size:16px; color:var(--leise); margin:0 0 16px 47px; }
 
-  #buehne{ position:relative; border-radius:10px; overflow:hidden;
+  #buehne{ position:relative; border-radius:16px; overflow:hidden;
            background:#000; display:none; }
   #buehne video{ width:100%; display:block; max-height:52vh; object-fit:cover; }
   #rahmen{
@@ -70,44 +83,46 @@
   @keyframes blitz{ from{opacity:.8} to{opacity:0} }
 
   button{
-    font:inherit; cursor:pointer; border-radius:10px; padding:13px 16px;
-    border:1px solid var(--linie-stark); background:var(--karte);
-    color:var(--tinte); width:100%;
+    font:inherit; font-size:17px; font-weight:600; cursor:pointer;
+    border-radius:14px; padding:14px 18px; min-height:52px;
+    border:0; background:var(--gruen-zart); color:var(--link); width:100%;
+    transition:transform .08s ease;
   }
-  button.haupt{ background:var(--gruen); border-color:var(--gruen);
-                color:#fff; font-weight:600; }
-  .reihe{ display:flex; gap:9px; margin-top:10px; }
+  button:active{ transform:scale(.98); }
+  button.haupt{ background:var(--gruen); color:#fff; }
+  .reihe{ display:flex; gap:10px; margin-top:12px; }
   .reihe button{ flex:1; }
 
-  label{ display:block; font-size:13px; color:var(--leise); margin-bottom:5px; }
+  label{ display:block; font-size:15px; font-weight:600; margin:0 0 8px 2px; }
   input{
-    font:inherit; width:100%; padding:13px; border-radius:10px;
-    border:1px solid var(--linie-stark); background:var(--karte);
-    color:var(--tinte); margin-bottom:12px;
+    font:inherit; font-size:17px; width:100%; min-height:52px; padding:13px 16px; border-radius:14px;
+    border:1.5px solid var(--linie-stark); background:var(--karte);
+    color:var(--tinte); margin-bottom:18px;
   }
+  input:focus{ outline:none; border-color:var(--link);
+    box-shadow:0 0 0 4px color-mix(in srgb, var(--link) 18%, transparent); }
   input.gefunden{ border-color:var(--gruen); background:var(--gruen-zart); }
 
   .herkunft{
-    display:none; font-size:13px; margin:-4px 0 12px; padding:9px 11px;
-    border-radius:9px; background:var(--gruen-zart); color:var(--gruen-tief);
-    border:1px solid var(--gruen);
+    display:none; font-size:15px; margin:0 0 16px; padding:12px 14px;
+    border-radius:14px; background:var(--gruen-zart); color:var(--link);
   }
-  .status{ font-size:14px; color:var(--leise); margin:10px 0 0; min-height:1.4em; }
+  .status{ font-size:15px; color:var(--leise); margin:10px 0 0; min-height:1.4em; }
   .status.arbeitet{ color:var(--gelb); }
   .status.fehler{ color:var(--signal); }
 
   .zaehler{ display:flex; gap:18px; align-items:baseline; }
-  .zahl{ font-size:30px; font-weight:700; color:var(--gruen); line-height:1; }
-  .zahl-label{ font-size:13px; color:var(--leise); }
+  .zahl{ font-size:34px; font-weight:750; color:var(--link); line-height:1; }
+  .zahl-label{ font-size:16px; color:var(--leise); }
   ul{ list-style:none; margin:12px 0 0; padding:0; display:flex;
       flex-direction:column; gap:7px; max-height:260px; overflow-y:auto; }
-  li{ border:1px solid var(--linie); border-radius:9px; padding:9px 11px;
-      font-size:14px; }
-  li b{ display:block; font-size:14.5px; }
-  li span{ color:var(--leise); font-size:12.5px; }
+  li{ border:1px solid var(--linie); border-radius:14px; padding:12px 14px;
+      font-size:15px; }
+  li b{ display:block; font-size:17px; font-weight:600; }
+  li span{ color:var(--leise); font-size:14px; }
 
   .quote{ margin-top:12px; padding-top:11px; border-top:1px solid var(--linie);
-          font-size:13px; color:var(--leise); }
+          font-size:14px; color:var(--leise); }
   .quote b{ color:var(--tinte); }
 
   @media (prefers-reduced-motion: reduce){ *{ animation:none !important; } }
@@ -116,11 +131,11 @@
 <body>
 
 <header>
-  <h1>Einkauf erfassen</h1>
-  <a href="index.html">← zur App</a>
+  <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</a>
 </header>
 
 <main>
+  <h1>Einkauf erfassen</h1>
 
   <div class="karte" id="arbeit">
     <div class="schritt">
