@@ -26,7 +26,12 @@
   'use strict';
 
   var TESSERACT_URL = 'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js';
+  // Schnelles Sprachpaket: 2 MB statt 11 MB. Für Ziffern genauso gut, und
+  // auf dem Handy über Mobilfunk in Sekunden statt in einer Minute geladen.
+  // Danach liegt es im Browser-Speicher und wird nicht erneut geladen.
+  var SPRACHDATEN = 'https://tessdata.projectnaptha.com/4.0.0_fast';
   var worker = null, ladend = null, fehlt = false, laeuft = false, modusZaehler = 0;
+  var zustand = 'aus';   // aus | laedt | bereit | fehlt
 
   // ------------------------------------------------------------ Laden
   function ladeSkript() {
@@ -42,18 +47,18 @@
 
   function bereit() {
     if (worker) return Promise.resolve(true);
-    if (fehlt) return Promise.resolve(false);
-    if (ladend) return ladend;
+    if (ladend) return ladend;   // nach einem Fehler wird beim nächsten Mal neu versucht
+    zustand = 'laedt';
     ladend = ladeSkript().then(function () {
-      return global.Tesseract.createWorker('eng');
+      return global.Tesseract.createWorker('eng', 1, { langPath: SPRACHDATEN });
     }).then(function (w) {
       worker = w;
       return w.setParameters({
         tessedit_char_whitelist: '0123456789./-, ',
         preserve_interword_spaces: '1'
       });
-    }).then(function () { return true; })
-      .catch(function () { fehlt = true; return false; });
+    }).then(function () { zustand = 'bereit'; fehlt = false; return true; })
+      .catch(function () { fehlt = true; zustand = 'fehlt'; ladend = null; return false; });
     return ladend;
   }
 
@@ -187,12 +192,15 @@
     var a = rahmenImVideo(video, rahmen);
     if (!a || a.b < 10 || a.h < 10) return null;
     // Zielhöhe ~ 220 px: genug für Tesseract, nicht zu langsam
-    var faktor = Math.max(1, Math.min(3, 220 / a.h));
+    return aufbereitenAus(video, a, Math.max(1, Math.min(3, 220 / a.h)), weich);
+  }
+
+  function aufbereitenAus(quelle, a, faktor, weich) {
     var c = document.createElement('canvas');
     c.width = Math.round(a.b * faktor);
     c.height = Math.round(a.h * faktor);
     var ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(video, a.x, a.y, a.b, a.h, 0, 0, c.width, c.height);
+    ctx.drawImage(quelle, a.x, a.y, a.b, a.h, 0, 0, c.width, c.height);
 
     var bild = ctx.getImageData(0, 0, c.width, c.height), d = bild.data, n = d.length / 4;
     var grau = new Uint8ClampedArray(n), hist = new Array(256).fill(0), i, g;
@@ -209,7 +217,7 @@
     var umdrehen = dunkel > n / 2;   // mehr dunkel als hell → heller Text auf dunklem Grund
     var maske = new Uint8Array(n);
     for (i = 0; i < n; i++) maske[i] = (umdrehen ? grau[i] > s : grau[i] <= s) ? 1 : 0;
-    if (weich) maske = schliessen(maske, c.width, c.height, Math.max(1, Math.round(c.height / 110)) * weich);
+    if (weich) maske = schliessen(maske, c.width, c.height, Math.max(1, Math.round(Math.min(c.height, 220) / 110)) * weich);
     for (i = 0; i < n; i++) {
       d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = maske[i] ? 0 : 255;
       d[i * 4 + 3] = 255;
@@ -233,12 +241,88 @@
       if (!c) return [];
       await worker.setParameters({ tessedit_pageseg_mode: psm });
       var r = await worker.recognize(c);
-      return ausText((r && r.data && r.data.text) || '');
+      var text = (r && r.data && r.data.text) || '';
+      var funde = ausText(text);
+      funde.text = text.replace(/\s+/g, ' ').trim();   // für die Anzeige "Gelesen: …"
+      return funde;
     } catch (e) {
       return [];
     } finally {
       laeuft = false;
     }
+  }
+
+  /* Ein Foto (aus der Kamera-App) komplett auswerten. Fotos sind schärfer
+   * als das Videobild, weil die Kamera-App scharfstellt und nah ran kann
+   * (Makro). Gelesen wird in mehreren Varianten; Ergebnis: bestes Datum
+   * oder null. */
+  async function lesenFoto(datei) {
+    if (!(await bereit())) return null;
+    while (laeuft) await new Promise(function (r) { setTimeout(r, 80); });
+    laeuft = true;
+    try {
+      var bild = await createImageBitmap(datei);
+      var b = bild.width, h = bild.height;
+      // Auf ~1600 px Breite bringen: groß genug für kleine Ziffern
+      var faktor = Math.min(1, 1600 / Math.max(b, h));
+      var a = { x: 0, y: 0, b: b, h: h };
+      var abstimmung = new Abstimmung();
+      var varianten = [[0, '11'], [1, '11'], [2, '11'], [0, '6']];
+      var ergebnis = null, texte = [];
+      for (var i = 0; i < varianten.length && !ergebnis; i++) {
+        var c = aufbereitenAus(bild, a, faktor, varianten[i][0]);
+        await worker.setParameters({ tessedit_pageseg_mode: varianten[i][1] });
+        var r = await worker.recognize(c);
+        var text = (r && r.data && r.data.text) || '';
+        texte.push(text);
+        var funde = ausText(text);
+        // Bei einem Foto genügt ein Fund mit vierstelligem Jahr oder zwei gleiche
+        funde.forEach(function (f) { f.gewicht = Math.max(f.gewicht, 1); });
+        ergebnis = abstimmung.hinzu(funde);
+        if (!ergebnis && funde.length && i === varianten.length - 1) ergebnis = funde[0].datum;
+      }
+      if (bild.close) bild.close();
+      return ergebnis;
+    } catch (e) {
+      return null;
+    } finally {
+      laeuft = false;
+    }
+  }
+
+  /* Datum beim Eintippen formatieren. Die Zahlentastatur des iPhones hat
+   * keinen Punkt – deshalb werden die Punkte selbst gesetzt:
+   * 14112027 → 14.11.2027, 141127 → 14.11.2027, 112027 → 11.2027 */
+  function feldFormatieren(feld) {
+    if (!feld || feld.dataset.mhdFormat) return;
+    feld.dataset.mhdFormat = '1';
+    feld.addEventListener('input', function (e) {
+      if (e.inputType && e.inputType.indexOf('delete') === 0) return;
+      var z = feld.value.replace(/\D/g, '').slice(0, 8);
+      var v = z.length > 4 ? z.slice(0, 2) + '.' + z.slice(2, 4) + '.' + z.slice(4)
+            : z.length > 2 ? z.slice(0, 2) + '.' + z.slice(2) : z;
+      if (v !== feld.value) feld.value = v;
+    });
+    feld.addEventListener('blur', function () {
+      var z = feld.value.replace(/\D/g, '');
+      if (!z) return;
+      var t, m, j;
+      if (z.length === 8) { t = +z.slice(0, 2); m = +z.slice(2, 4); j = +z.slice(4); }
+      else if (z.length === 6) {
+        t = +z.slice(0, 2); m = +z.slice(2, 4); j = 2000 + +z.slice(4);
+        if (m < 1 || m > 12) {
+          // MMJJJJ (nur Monat und Jahr), z. B. 112027
+          var mo = +z.slice(0, 2), jj = +z.slice(2);
+          if (mo >= 1 && mo <= 12 && jj >= 2000) { feld.value = zwei(mo) + '.' + jj; return; }
+        }
+      } else if (z.length === 4) {
+        // MMJJ, z. B. 1127 → 11.2027
+        var mo4 = +z.slice(0, 2);
+        if (mo4 >= 1 && mo4 <= 12) feld.value = zwei(mo4) + '.' + (2000 + +z.slice(2));
+        return;
+      } else return;
+      if (m >= 1 && m <= 12 && t >= 1 && t <= 31) feld.value = zwei(t) + '.' + zwei(m) + '.' + j;
+    });
   }
 
   // ------------------------------------------------------------ Abstimmung
@@ -262,6 +346,9 @@
     bereit: bereit,
     lesen: lesen,
     ausText: ausText,
+    lesenFoto: lesenFoto,
+    feldFormatieren: feldFormatieren,
+    zustand: function () { return zustand; },
     Abstimmung: Abstimmung,
     verfuegbar: function () { return !fehlt; }
   };

@@ -775,7 +775,7 @@
       <input type="file" id="photo-input" accept="image/*" capture="environment" hidden onchange="decodeFromPhoto(event)">
       <div class="scanner-actions">
         <button class="scanner-manual-btn" onclick="document.getElementById('photo-input').click()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto machen</button>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span id="scanner-foto-text">Foto machen</span></button>
         <button class="scanner-manual-btn" onclick="restartScanner()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Neu starten</button>
         <button class="scanner-manual-btn wide" id="scanner-manuell" onclick="scannerManuell()">Barcode selbst eintippen</button>
@@ -1101,12 +1101,33 @@
       ? 'Das Mindesthaltbarkeitsdatum in den Rahmen halten. Nah ran, gerade halten, gutes Licht.'
       : 'Barcode in den Rahmen halten – er wird automatisch erkannt.';
     document.getElementById('scanner-manuell').textContent = datum ? 'Datum selbst eintippen' : 'Barcode selbst eintippen';
+    document.getElementById('scanner-foto-text').textContent = datum ? 'Foto vom Datum' : 'Foto machen';
+    kameraZoom(datum ? 2 : 1);
     if (datum) {
       mhdAbstimmung = window.MHDScan ? new MHDScan.Abstimmung() : null;
-      if (window.MHDScan) MHDScan.bereit().then(ok => {
-        if (!ok) document.getElementById('scanner-error').textContent = 'Datumserkennung nicht verfügbar – bitte eintippen.';
-      });
+      if (window.MHDScan) {
+        const fehlerEl = document.getElementById('scanner-error');
+        if (MHDScan.zustand() !== 'bereit') fehlerEl.textContent = 'Datumserkennung wird vorbereitet …';
+        MHDScan.bereit().then(ok => {
+          if (scanModus !== 'mhd') return;
+          fehlerEl.textContent = ok ? ''
+            : 'Datumserkennung konnte nicht geladen werden (Internet?). Nutze „Foto vom Datum“ oder tippe es ein.';
+        });
+      }
     }
+  }
+
+  // Digitaler Zoom, wo die Kamera ihn anbietet (v. a. Android): Das Handy
+  // kann weiter weg bleiben und trotzdem scharf stellen, die kleinen
+  // Ziffern werden trotzdem groß genug.
+  function kameraZoom(stufe) {
+    try {
+      const spur = currentStream && currentStream.getVideoTracks()[0];
+      const kann = spur && spur.getCapabilities && spur.getCapabilities();
+      if (!kann || !kann.zoom) return;
+      const wert = Math.min(kann.zoom.max, Math.max(kann.zoom.min, stufe));
+      spur.applyConstraints({ advanced: [{ zoom: wert }] }).catch(() => {});
+    } catch (e) {}
   }
 
   function scannerManuell() {
@@ -1120,9 +1141,16 @@
     if (mhdLaeuft || !mhdAbstimmung || !window.MHDScan) return;
     mhdLaeuft = true;
     try {
+      // Solange die Erkennung noch lädt, nicht mitzählen
+      if (MHDScan.zustand() !== 'bereit') return;
       const funde = await MHDScan.lesen(video, document.getElementById('viewfinder'));
       if (scanModus !== 'mhd' || !mhdAbstimmung) return;
       const datum = mhdAbstimmung.hinzu(funde);
+      // Rückmeldung, dass gelesen wird – und was. So sieht man, ob näher
+      // ran, gerader oder heller nötig ist.
+      if (!datum && funde.text) {
+        document.getElementById('scanner-error').textContent = 'Gelesen: ' + funde.text.slice(0, 40);
+      }
       if (datum) {
         document.getElementById('input-mhd').value = datum;
         if (navigator.vibrate) navigator.vibrate(45);
@@ -1131,9 +1159,9 @@
         closeScanner();
         if (sofortPruefen) checkProduct();
         else showBanner('Datum erkannt: ' + datum + '. Bitte kurz mit der Packung vergleichen.', true);
-      } else if (mhdAbstimmung.versuche === 14) {
+      } else if (mhdAbstimmung.versuche >= 14 && !funde.text) {
         document.getElementById('scanner-error').textContent =
-          'Noch nichts erkannt. Näher ran und Packung gerade halten – oder unten „Datum selbst eintippen“.';
+          'Noch nichts erkannt. Etwa 15 cm Abstand, Packung gerade halten, gutes Licht – oder „Foto vom Datum“.';
       }
     } finally {
       mhdLaeuft = false;
@@ -1158,6 +1186,8 @@
     scannerStarting = true;
     if (modus !== 'mhd') pruefenNachDatum = false;
     scannerModusSetzen(modus === 'mhd' ? 'mhd' : 'barcode');
+    // Datumserkennung schon im Hintergrund laden – sie wird gleich nach dem Barcode gebraucht
+    if (window.MHDScan) MHDScan.bereit();
 
     const overlay = document.getElementById('scanner-overlay');
     const errorEl = document.getElementById('scanner-error');
@@ -1187,6 +1217,7 @@
 
       video.srcObject = currentStream;
       await video.play();
+      if (scanModus === 'mhd') kameraZoom(2);
 
       errorEl.textContent = '';
       scanning = true;
@@ -1231,6 +1262,26 @@
     if (!file) return;
     const errorEl = document.getElementById('scanner-error');
     errorEl.textContent = 'Foto wird ausgewertet …';
+
+    if (scanModus === 'mhd' && window.MHDScan) {
+      try {
+        errorEl.textContent = 'Datum wird im Foto gesucht …';
+        const datum = await MHDScan.lesenFoto(file);
+        if (datum) {
+          document.getElementById('input-mhd').value = datum;
+          const sofortPruefen = pruefenNachDatum;
+          pruefenNachDatum = false;
+          closeScanner();
+          if (sofortPruefen) checkProduct();
+          else showBanner('Datum erkannt: ' + datum + '. Bitte kurz mit der Packung vergleichen.', true);
+        } else {
+          errorEl.textContent = 'Kein Datum im Foto gefunden. Näher ran, sodass das Datum groß und scharf ist – oder eintippen.';
+        }
+      } finally {
+        event.target.value = '';
+      }
+      return;
+    }
 
     try {
       const ready = await waitForEngine();
@@ -2466,6 +2517,7 @@
 
   renderProducts();
   textgroesseAnzeigen();
+  if (window.MHDScan) MHDScan.feldFormatieren(document.getElementById('input-mhd'));
   klinikSlotsAktualisieren();
   if (onboardingNoetig() && !new URL(location.href).searchParams.get('warnung')) {
     document.getElementById('onboarding').hidden = false;

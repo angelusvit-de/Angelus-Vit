@@ -93,8 +93,8 @@
   }
   button:active{ transform:scale(.98); }
   button.haupt{ background:var(--gruen); color:#fff; }
-  .reihe{ display:flex; gap:10px; margin-top:12px; }
-  .reihe button{ flex:1; }
+  .reihe{ display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+  .reihe button{ flex:1 1 140px; }
 
   label{ display:block; font-size:15px; font-weight:600; margin:0 0 8px 2px; }
   input{
@@ -171,7 +171,9 @@
 
     <div class="reihe" id="knoepfe">
       <button class="haupt" id="btn-start">Kamera starten</button>
-      <button id="btn-ueberspringen" hidden>Datum überspringen</button>
+      <button id="btn-foto" hidden>Foto vom Datum</button>
+      <button id="btn-ueberspringen" hidden>Datum eintippen</button>
+      <input type="file" id="foto-datum" accept="image/*" capture="environment" hidden>
       <button id="btn-stop" hidden>Beenden</button>
     </div>
 
@@ -275,6 +277,7 @@
     el('btn-start').hidden         = (s !== 'aus');
     el('btn-stop').hidden          = (s === 'aus' || s === 'pruefen');
     el('btn-ueberspringen').hidden = (s !== 'mhd');
+    el('btn-foto').hidden = (s !== 'mhd');
     if (s !== 'mhd') setStatus('');
   }
 
@@ -439,6 +442,13 @@
 
   async function datumVersuchen(){
     if (ocrLaeuft || !video || !abstimmung) return;
+    if (MHDScan.zustand() !== 'bereit') {
+      setStatus(MHDScan.zustand() === 'fehlt'
+        ? 'Datumserkennung konnte nicht geladen werden (Internet?). Nutze „Foto vom Datum“ oder tippe es ein.'
+        : 'Datumserkennung wird vorbereitet …', MHDScan.zustand() === 'fehlt' ? 'fehler' : 'arbeitet');
+      if (MHDScan.zustand() === 'fehlt') MHDScan.bereit();
+      return;
+    }
     ocrLaeuft = true;
     try {
       var funde = await MHDScan.lesen(video, el('rahmen'));
@@ -449,8 +459,10 @@
         aktuell.herkunft = 'text';
         rueckmeldung();
         zeigeBestaetigung();
-      } else if (abstimmung.versuche === 14) {
-        setStatus('Noch nichts erkannt. Näher ran, Packung gerade halten, für Licht sorgen – oder „Datum überspringen“ und eintippen.', 'arbeitet');
+      } else if (funde.text) {
+        setStatus('Gelesen: ' + funde.text.slice(0, 40), 'arbeitet');
+      } else if (abstimmung.versuche >= 14) {
+        setStatus('Noch nichts erkannt. Etwa 15 cm Abstand, Packung gerade halten, gutes Licht – oder „Foto vom Datum“.', 'arbeitet');
       }
     } catch (e) { /* Einzelversuch gescheitert */ }
     finally { ocrLaeuft = false; }
@@ -484,6 +496,23 @@
   el('btn-start').addEventListener('click', kameraAn);
   el('btn-stop').addEventListener('click', kameraAus);
   el('btn-verwerfen').addEventListener('click', neuesProdukt);
+  el('btn-foto').addEventListener('click', function(){ el('foto-datum').click(); });
+  el('foto-datum').addEventListener('change', async function(e){
+    var datei = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!datei || !aktuell) return;
+    setStatus('Datum wird im Foto gesucht …', 'arbeitet');
+    var datum = await MHDScan.lesenFoto(datei);
+    if (datum && aktuell) {
+      aktuell.mhd = datum;
+      aktuell.herkunft = 'text';
+      rueckmeldung();
+      zeigeBestaetigung();
+    } else {
+      setStatus('Kein Datum im Foto gefunden. Näher ran, sodass das Datum groß und scharf ist – oder eintippen.', 'fehler');
+    }
+  });
+  MHDScan.feldFormatieren(el('feld-mhd'));
   el('btn-ueberspringen').addEventListener('click', function(){
     if (aktuell) { aktuell.herkunft = 'keine'; zeigeBestaetigung(); }
   });
