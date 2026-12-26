@@ -71,7 +71,7 @@
            background:#000; display:none; }
   #buehne video{ width:100%; display:block; max-height:52vh; object-fit:cover; }
   #rahmen{
-    position:absolute; left:12%; right:12%; top:38%; height:20%;
+    position:absolute; left:10%; right:10%; top:32%; height:30%;
     border:2.5px solid #fff; border-radius:7px; display:none;
     box-shadow:0 0 0 9999px rgba(0,0,0,.42);
   }
@@ -193,6 +193,7 @@
 </main>
 
 <script src="gs1.js"></script>
+<script src="mhd-scan.js"></script>
 
 <!-- Code-Erkennung: dieselbe Engine wie in der App -->
 <script type="module">
@@ -218,7 +219,7 @@
   var stream = null, video = null, laufend = false;
   var aktuell = null;
   var erfasst = [];
-  var ocrLaeuft = false, ocrWorker = null, ocrFehlt = false;
+  var ocrLaeuft = false;
   var kandidaten = {};
 
   var messung = lade('angelusvit.erfassung.messung',
@@ -298,6 +299,7 @@
 
   async function kameraAn(){
     if (stream) return;
+    MHDScan.bereit();   // Texterkennung schon im Hintergrund laden
     setStatus('Kamera wird gestartet …', 'arbeitet');
     try {
       if (!(await warteAufEngine())) throw new Error('Code-Erkennung nicht ladbar');
@@ -364,7 +366,7 @@
               codeErkannt(String(codes[0].rawValue));
             }
 
-          } else if (schritt === 'mhd' && !ocrLaeuft && Date.now() - letzterOcr > 650) {
+          } else if (schritt === 'mhd' && !ocrLaeuft && Date.now() - letzterOcr > 350) {
             letzterOcr = Date.now();
             datumVersuchen();   // bewusst ohne await: die Schleife läuft weiter
           }
@@ -424,105 +426,34 @@
   }
 
   // ------------------------------------------------------- Datumserkennung
+  // Die eigentliche Erkennung steckt in mhd-scan.js (gemeinsam mit der App).
+
+  var abstimmung = null;
 
   function ocrVorbereiten(){
-    if (ocrWorker || ocrFehlt) return;
-    if (!window.Tesseract) {
-      var s = document.createElement('script');
-      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js';
-      s.onload = ocrStarten;
-      s.onerror = function(){ ocrFehlt = true; setStatus('Datumserkennung nicht verfügbar – bitte eintragen.', 'fehler'); };
-      document.head.appendChild(s);
-    } else {
-      ocrStarten();
-    }
-  }
-
-  async function ocrStarten(){
-    if (ocrWorker || ocrFehlt) return;
-    try {
-      ocrWorker = await Tesseract.createWorker('eng');
-      // Nur Ziffern und Trennzeichen, als eine Zeile gelesen – ein MHD ist
-      // ein enges Ziel, das hebt die Treffsicherheit deutlich.
-      await ocrWorker.setParameters({
-        tessedit_char_whitelist: '0123456789./- ',
-        tessedit_pageseg_mode: '7'
-      });
-    } catch (e) {
-      ocrFehlt = true;
-      setStatus('Datumserkennung nicht verfügbar – bitte eintragen.', 'fehler');
-    }
-  }
-
-  function ausschnitt(){
-    var vw = video.videoWidth, vh = video.videoHeight;
-    if (!vw || !vh) return null;
-    var x = vw * 0.12, b = vw * 0.76;
-    var y = vh * 0.38, h = vh * 0.20;
-
-    var c = document.createElement('canvas');
-    c.width = Math.round(b * 2);        // hochskalieren hilft der Erkennung
-    c.height = Math.round(h * 2);
-    var ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(video, x, y, b, h, 0, 0, c.width, c.height);
-
-    var bild = ctx.getImageData(0, 0, c.width, c.height);
-    var d = bild.data;
-    for (var i = 0; i < d.length; i += 4) {
-      var grau = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
-      var stark = (grau - 128) * 1.9 + 128;
-      d[i] = d[i+1] = d[i+2] = stark < 0 ? 0 : stark > 255 ? 255 : stark;
-    }
-    ctx.putImageData(bild, 0, 0);
-    return c;
-  }
-
-  // Ein MHD liegt in der Zukunft und selten mehr als sechs Jahre voraus.
-  function datumPlausibel(t, m, j){
-    if (m < 1 || m > 12 || t < 1 || t > 31) return false;
-    var d = new Date(j, m - 1, t);
-    if (d.getFullYear() !== j || d.getMonth() !== m - 1 || d.getDate() !== t) return false;
-    var heute = new Date(); heute.setHours(0,0,0,0);
-    var grenze = new Date(); grenze.setFullYear(grenze.getFullYear() + 6);
-    return d >= new Date(heute.getTime() - 86400000 * 60) && d <= grenze;
-  }
-
-  function datumAusText(text){
-    var treffer = [];
-    var re = /(\d{1,2})\s*[.\/\-]\s*(\d{1,2})\s*[.\/\-]\s*(\d{2,4})/g, m;
-    while ((m = re.exec(text)) !== null) {
-      var t = +m[1], mo = +m[2], j = +m[3];
-      if (j < 100) j += 2000;
-      if (datumPlausibel(t, mo, j)) {
-        treffer.push(String(t).padStart(2,'0') + '.' + String(mo).padStart(2,'0') + '.' + j);
-      }
-    }
-    return treffer;
+    abstimmung = new MHDScan.Abstimmung();
+    MHDScan.bereit().then(function(ok){
+      if (!ok) setStatus('Datumserkennung nicht verfügbar – bitte eintragen.', 'fehler');
+    });
   }
 
   async function datumVersuchen(){
-    if (!ocrWorker || ocrLaeuft || !video) return;
+    if (ocrLaeuft || !video || !abstimmung) return;
     ocrLaeuft = true;
     try {
-      var c = ausschnitt();
-      if (c) {
-        var r = await ocrWorker.recognize(c);
-        var gefunden = datumAusText((r && r.data && r.data.text) || '');
-        gefunden.forEach(function(d){ kandidaten[d] = (kandidaten[d] || 0) + 1; });
-
-        // Erst wenn dasselbe Datum zweimal gelesen wurde, wird es übernommen.
-        for (var d in kandidaten) {
-          if (kandidaten[d] >= 2) {
-            aktuell.mhd = d;
-            aktuell.herkunft = 'text';
-            rueckmeldung();
-            zeigeBestaetigung();
-            break;
-          }
-        }
+      var funde = await MHDScan.lesen(video, el('rahmen'));
+      if (schritt !== 'mhd' || !aktuell) return;
+      var datum = abstimmung.hinzu(funde);
+      if (datum) {
+        aktuell.mhd = datum;
+        aktuell.herkunft = 'text';
+        rueckmeldung();
+        zeigeBestaetigung();
+      } else if (abstimmung.versuche === 14) {
+        setStatus('Noch nichts erkannt. Näher ran, Packung gerade halten, für Licht sorgen – oder „Datum überspringen“ und eintippen.', 'arbeitet');
       }
     } catch (e) { /* Einzelversuch gescheitert */ }
-    ocrLaeuft = false;
+    finally { ocrLaeuft = false; }
   }
 
   // ------------------------------------------------------- Bestätigung

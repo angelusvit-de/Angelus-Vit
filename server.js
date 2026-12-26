@@ -772,12 +772,14 @@ app.post('/api/purchases', (req, res) => {
 });
 
 app.post('/api/purchases/consumed', (req, res) => {
-  const { deviceId, purchaseId: pid, verzehrt } = req.body || {};
+  const { deviceId, purchaseId: pid, verzehrt, wann } = req.body || {};
   const purchase = purchases.find(p => p.id === pid && p.deviceId === deviceId);
   if (!purchase) return res.status(404).json({ error: 'Einkauf nicht gefunden' });
 
   purchase.verzehrt = !!verzehrt;
   purchase.verzehrtBeantwortetAm = new Date().toISOString();
+  // Zeitraum des letzten Verzehrs: heute | gestern | tage | woche
+  purchase.verzehrtWann = ['heute', 'gestern', 'tage', 'woche'].includes(wann) ? wann : null;
   console.log(`[antwort] Gerät ${deviceId}: "${purchase.name}" verzehrt = ${purchase.verzehrt}`);
 
   res.json({ ok: true, purchase });
@@ -934,6 +936,8 @@ async function matchPurchasesAgainstRecalls(newRecalls) {
 
       purchase.status = stufe === 'bestaetigt' ? 'warn' : 'verdacht';
       purchase.notified.push(recallId);
+      // Grund mitliefern, damit die App ihn auch ohne Push-Mitteilung zeigt
+      purchase.rueckrufGrund = recall.reason || '';
 
       const testVorsatz = recall.istTestfall ? 'TEST: ' : '';
       const produktText = `${purchase.name}${purchase.charge && purchase.charge !== '–' ? ' (Charge ' + purchase.charge + ')' : ''}`;

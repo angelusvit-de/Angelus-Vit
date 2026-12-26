@@ -612,6 +612,9 @@
     border-radius: 18px; pointer-events: none;
     box-shadow: 0 0 0 9999px rgba(0,0,0,.45);
   }
+  .viewfinder.datum { aspect-ratio: 3 / 1; width: min(84vw, 460px); }
+  .viewfinder.datum::before { border-style: dashed; }
+  .scan-schritt { display: inline-block; font-size: 13px; font-weight: 600; opacity: .75; margin-right: 6px; }
   .viewfinder::before, .viewfinder::after {
     content: ''; position: absolute; inset: 0; border-radius: 18px;
     border: 3px solid #fff;
@@ -651,6 +654,7 @@
   }
   .modal-overlay.open { display: flex; }
   .modal-box {
+    max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
     background: var(--surface); width: 100%; max-width: 520px;
     border-radius: 24px 24px 0 0;
     padding: 24px max(22px, env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
@@ -669,6 +673,33 @@
   }
   .modal-question { margin: 0 0 18px; font-size: 18px; line-height: 1.45; }
   .modal-actions { display: flex; gap: 10px; }
+  .modal-sub { font-size: 15px; color: var(--muted); margin: -8px 0 16px; line-height: 1.45; }
+  .wahl-liste { display: grid; gap: 10px; margin-bottom: 14px; }
+  .wahl-liste button {
+    min-height: 56px; padding: 12px 18px; border-radius: var(--radius); border: 1.5px solid var(--line-strong);
+    background: var(--surface); color: var(--ink); font-size: 17px; font-weight: 600; text-align: left; cursor: pointer;
+  }
+  .wahl-liste button:active { background: var(--neutral-bg); }
+  .rat-kopf { font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 8px; }
+  .rat-kopf.warn { color: var(--warn-text); }
+  .rat-kopf.safe { color: var(--safe-text); }
+  .rat-box { border-radius: var(--radius); padding: 14px 16px; margin: 12px 0; font-size: 16px; line-height: 1.5; }
+  .rat-box.warn { background: var(--warn-bg); }
+  .rat-box.info { background: var(--primary-soft); }
+  .rat-box p { margin: 0; }
+  .rat-box strong { display: block; margin-bottom: 4px; }
+  .schritte { list-style: none; counter-reset: s; padding: 0; margin: 12px 0; display: grid; gap: 12px; }
+  .schritte li { counter-increment: s; position: relative; padding-left: 40px; font-size: 16px; line-height: 1.45; }
+  .schritte li::before {
+    content: counter(s); position: absolute; left: 0; top: -1px; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--primary-soft); color: var(--link); font-weight: 700; font-size: 15px;
+    display: grid; place-items: center;
+  }
+  .schritte li strong { display: block; }
+  .symptome { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .symptome span { background: var(--surface); border-radius: 999px; padding: 5px 11px; font-size: 14px; font-weight: 500; }
+  .verzehr-info { margin-top: 10px; font-size: 15px; font-weight: 600; color: var(--warn-text); }
+  .text-link { display: block; width: 100%; margin-top: 10px; background: none; border: 0; min-height: 44px; color: var(--muted); font-size: 16px; cursor: pointer; }
   .modal-btn {
     flex: 1; min-height: 56px; border-radius: var(--radius);
     font-size: 18px; font-weight: 600; cursor: pointer; border: 0;
@@ -724,31 +755,22 @@
 
 <!-- ABFRAGE NACH KLICK AUF DIE BENACHRICHTIGUNG -->
 <div class="modal-overlay" id="consumed-modal" role="dialog" aria-modal="true" aria-labelledby="consumed-title">
-  <div class="modal-box">
-    <div class="modal-title" id="consumed-title">Rückruf betrifft dein Produkt</div>
-    <p class="modal-product" id="consumed-product">–</p>
-    <p class="modal-question">Hast du dieses Produkt gegessen?</p>
-    <div class="modal-actions">
-      <button class="modal-btn modal-btn-yes" onclick="answerConsumed(true)">Ja</button>
-      <button class="modal-btn modal-btn-no" onclick="answerConsumed(false)">Nein</button>
-    </div>
-    <div id="consumed-result" class="modal-result"></div>
-  </div>
+  <div class="modal-box" id="verzehr-inhalt"></div>
 </div>
 
 <!-- SCANNER (Vollbild) -->
 <div class="scanner-overlay" id="scanner-overlay" role="dialog" aria-modal="true" aria-label="Barcode scannen">
   <div class="scanner-header">
-    <span>Barcode scannen</span>
+    <span id="scanner-titel">Barcode scannen</span>
     <button class="scanner-close" onclick="closeScanner()" aria-label="Scanner schließen">✕</button>
   </div>
   <div class="scanner-stage">
     <div id="video-container"></div>
-    <div class="viewfinder" aria-hidden="true"></div>
+    <div class="viewfinder" id="viewfinder" aria-hidden="true"></div>
   </div>
   <div class="scanner-panel-wrap">
     <div class="scanner-panel">
-      <p class="scanner-hint">Barcode in den Rahmen halten – er wird automatisch erkannt.</p>
+      <p class="scanner-hint" id="scanner-hint">Barcode in den Rahmen halten – er wird automatisch erkannt.</p>
       <div id="scanner-error" class="scanner-error"></div>
       <input type="file" id="photo-input" accept="image/*" capture="environment" hidden onchange="decodeFromPhoto(event)">
       <div class="scanner-actions">
@@ -756,7 +778,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto machen</button>
         <button class="scanner-manual-btn" onclick="restartScanner()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Neu starten</button>
-        <button class="scanner-manual-btn wide" onclick="closeScanner(); document.getElementById('input-barcode').focus();">Barcode selbst eintippen</button>
+        <button class="scanner-manual-btn wide" id="scanner-manuell" onclick="scannerManuell()">Barcode selbst eintippen</button>
       </div>
     </div>
   </div>
@@ -827,7 +849,12 @@
            eine Chargennummer. Nach § 2 Los-Kennzeichnungs-Verordnung darf das
            MHD die Losnummer sogar ersetzen. -->
       <label for="input-mhd">Mindesthaltbarkeitsdatum</label>
-      <input type="text" id="input-mhd" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ">
+      <div class="input-with-btn">
+        <input type="text" id="input-mhd" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ">
+        <button type="button" class="icon-btn" onclick="openScanner('mhd')" aria-label="Datum mit Kamera lesen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
+        </button>
+      </div>
 
       <label for="input-name">Produktname <span class="opt">– wird automatisch ergänzt</span></label>
       <input type="text" id="input-name" autocomplete="off" placeholder="z. B. Kölln Zauberfleks Schoko">
@@ -1033,6 +1060,7 @@
      und lädt die Regeltabelle (regeln.json) selbst nach. Muss vor dem
      Hauptskript stehen, damit window.Schutzcheck dort verfügbar ist. -->
 <script src="gs1.js"></script>
+<script src="mhd-scan.js"></script>
 <script src="schutzcheck.js"></script>
 
 <script type="module">
@@ -1057,6 +1085,60 @@
   let currentStream = null;
   let scanning = false;
   let scannerStarting = false;
+  // 'barcode' oder 'mhd'. Nach einem Barcode ohne Datum im Code wechselt der
+  // Scanner selbst zum Datum – wie in der geführten Erfassung.
+  let scanModus = 'barcode';
+  let mhdAbstimmung = null;
+  let mhdLaeuft = false;
+  let pruefenNachDatum = false;
+
+  function scannerModusSetzen(modus) {
+    scanModus = modus;
+    const datum = modus === 'mhd';
+    document.getElementById('viewfinder').classList.toggle('datum', datum);
+    document.getElementById('scanner-titel').textContent = datum ? 'Haltbarkeitsdatum lesen' : 'Barcode scannen';
+    document.getElementById('scanner-hint').textContent = datum
+      ? 'Das Mindesthaltbarkeitsdatum in den Rahmen halten. Nah ran, gerade halten, gutes Licht.'
+      : 'Barcode in den Rahmen halten – er wird automatisch erkannt.';
+    document.getElementById('scanner-manuell').textContent = datum ? 'Datum selbst eintippen' : 'Barcode selbst eintippen';
+    if (datum) {
+      mhdAbstimmung = window.MHDScan ? new MHDScan.Abstimmung() : null;
+      if (window.MHDScan) MHDScan.bereit().then(ok => {
+        if (!ok) document.getElementById('scanner-error').textContent = 'Datumserkennung nicht verfügbar – bitte eintippen.';
+      });
+    }
+  }
+
+  function scannerManuell() {
+    const feld = scanModus === 'mhd' ? 'input-mhd' : 'input-barcode';
+    pruefenNachDatum = false;
+    closeScanner();
+    document.getElementById(feld).focus();
+  }
+
+  async function datumLesen(video) {
+    if (mhdLaeuft || !mhdAbstimmung || !window.MHDScan) return;
+    mhdLaeuft = true;
+    try {
+      const funde = await MHDScan.lesen(video, document.getElementById('viewfinder'));
+      if (scanModus !== 'mhd' || !mhdAbstimmung) return;
+      const datum = mhdAbstimmung.hinzu(funde);
+      if (datum) {
+        document.getElementById('input-mhd').value = datum;
+        if (navigator.vibrate) navigator.vibrate(45);
+        const sofortPruefen = pruefenNachDatum;
+        pruefenNachDatum = false;
+        closeScanner();
+        if (sofortPruefen) checkProduct();
+        else showBanner('Datum erkannt: ' + datum + '. Bitte kurz mit der Packung vergleichen.', true);
+      } else if (mhdAbstimmung.versuche === 14) {
+        document.getElementById('scanner-error').textContent =
+          'Noch nichts erkannt. Näher ran und Packung gerade halten – oder unten „Datum selbst eintippen“.';
+      }
+    } finally {
+      mhdLaeuft = false;
+    }
+  }
 
   function getDetectorClass() {
     return window.BarcodeDetector || window.__BarcodeDetector || null;
@@ -1071,9 +1153,11 @@
     });
   }
 
-  async function openScanner() {
+  async function openScanner(modus) {
     if (scannerStarting || currentStream) return;
     scannerStarting = true;
+    if (modus !== 'mhd') pruefenNachDatum = false;
+    scannerModusSetzen(modus === 'mhd' ? 'mhd' : 'barcode');
 
     const overlay = document.getElementById('scanner-overlay');
     const errorEl = document.getElementById('scanner-error');
@@ -1124,16 +1208,20 @@
     while (scanning && currentStream) {
       try {
         if (video.readyState >= 2) {
-          const codes = await detector.detect(video);
-          if (codes && codes.length && codes[0].rawValue) {
-            onScanSuccess(codes[0].rawValue);
-            return;
+          if (scanModus === 'barcode') {
+            const codes = await detector.detect(video);
+            if (codes && codes.length && codes[0].rawValue) {
+              onScanSuccess(codes[0].rawValue);
+              if (!currentStream) return;   // fertig, Scanner geschlossen
+            }
+          } else if (!mhdLaeuft) {
+            datumLesen(video);              // ohne await: Schleife läuft weiter
           }
         }
       } catch (e) {
         // Einzelbild nicht auswertbar – weiter versuchen
       }
-      await new Promise(r => setTimeout(r, 120));
+      await new Promise(r => setTimeout(r, scanModus === 'mhd' ? 250 : 120));
     }
   }
 
@@ -1183,6 +1271,17 @@
     fCharge.value = '';
 
     fBarcode.value = gs1 ? gs1.ean : roh;
+    if (navigator.vibrate) navigator.vibrate(45);
+
+    // Datum schon im Code? Dann fertig. Sonst bleibt die Kamera offen und
+    // liest als Nächstes das Haltbarkeitsdatum.
+    const datumImCode = gs1 && (gs1.mhd || gs1.verbrauch);
+    if (!datumImCode && currentStream) {
+      pruefenNachDatum = true;
+      scannerModusSetzen('mhd');
+      document.getElementById('scanner-error').textContent = '';
+      return;
+    }
     closeScanner();
 
     if (gs1) {
@@ -1244,6 +1343,7 @@
 
   function closeScanner() {
     document.getElementById('scanner-overlay').style.display = 'none';
+    mhdAbstimmung = null;
     releaseCamera();
   }
 
@@ -1440,24 +1540,50 @@
       const res = await fetch(`${apiBase}/api/purchases?deviceId=${encodeURIComponent(deviceId)}`);
       if (!res.ok) return;
       const data = await res.json();
-      const bekannt = new Set(products.map(p => p.serverId).filter(Boolean));
-      let neu = 0;
+      let geaendert = false;
       (data.purchases || []).forEach(sp => {
-        if (bekannt.has(sp.id)) return;
-        products.push({
-          id: nextId++,
-          barcode: sp.barcode || '–',
-          name: sp.name || 'Unbekanntes Produkt',
-          charge: sp.charge || '–',
-          mhd: sp.mhd || '–',
-          status: sp.status || 'unklar',
-          date: sp.date ? new Date(sp.date).toLocaleDateString('de-DE') : '–',
-          serverId: sp.id
-        });
-        neu++;
+        let p = products.find(x => x.serverId === sp.id);
+        if (!p) {
+          p = {
+            id: nextId++,
+            barcode: sp.barcode || '–',
+            name: sp.name || 'Unbekanntes Produkt',
+            charge: sp.charge || '–',
+            mhd: sp.mhd || '–',
+            status: sp.status || 'unklar',
+            date: sp.date ? new Date(sp.date).toLocaleDateString('de-DE') : '–',
+            serverId: sp.id
+          };
+          products.push(p);
+          geaendert = true;
+        }
+        // Der Server hat einen (neuen) Rückruf zu diesem Produkt festgestellt.
+        const serverStatus = sp.status === 'warn' ? 'warn' : sp.status === 'verdacht' ? 'unklar' : null;
+        if (serverStatus === 'warn' && p.status !== 'warn') {
+          p.status = 'warn';
+          geaendert = true;
+          if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+        } else if (serverStatus === 'unklar' && p.status === 'safe') {
+          p.status = 'unklar';
+          geaendert = true;
+        }
+        if (sp.rueckrufGrund && p.grund !== sp.rueckrufGrund) { p.grund = sp.rueckrufGrund; geaendert = true; }
+        if (typeof sp.verzehrt === 'boolean' && p.verzehrt === undefined) {
+          p.verzehrt = sp.verzehrt; p.verzehrtWann = sp.verzehrtWann || null; geaendert = true;
+        }
       });
-      if (neu) renderProducts();
+      if (geaendert) renderProducts();
+      offeneWarnungAbfragen();
     } catch (e) { /* offline – lokale Liste genügt */ }
+  }
+
+  // Gibt es einen Rückruf, zu dem noch nicht gefragt wurde, ob gegessen?
+  // Dann fragt die App selbst – nicht nur über die Push-Mitteilung.
+  function offeneWarnungAbfragen() {
+    if (document.getElementById('consumed-modal').classList.contains('open')) return;
+    if (!document.getElementById('onboarding').hidden) return;
+    const offen = products.find(p => p.status === 'warn' && p.verzehrt === undefined && !p.spaeter);
+    if (offen) zeigeVerzehrAbfrage(offen.id, null, true);
   }
 
   async function produktEntfernen(id) {
@@ -1656,14 +1782,14 @@
   }
 
   // Test: gespeichertes Produkt zum Rückruf erklären und Push auslösen
-  const TEST_VERZOEGERUNG_SEK = 30;
+  const TEST_VERZOEGERUNG_SEK = 10;
 
   async function simulateRecall(serverId) {
     if (!serverId) {
       showBanner('Dieser Eintrag ist nicht auf dem Server gespeichert.', true);
       return;
     }
-    showBanner(`Testrückruf läuft in ${TEST_VERZOEGERUNG_SEK} Sekunden – App jetzt schließen!`, true);
+    showBanner(`Testrückruf wird gestartet …`, true);
     try {
       const res = await fetch(`${apiBase}/api/test/recall`, {
         method: 'POST',
@@ -1677,8 +1803,12 @@
       const data = await res.json();
       if (data.ok) {
         showBanner(
-          `Testrückruf ist scharf gestellt. Schließe die App jetzt – in ${TEST_VERZOEGERUNG_SEK} Sekunden kommt die Benachrichtigung.`
+          `Testrückruf läuft. In ${TEST_VERZOEGERUNG_SEK} Sekunden kommt die Warnung – als Mitteilung, wenn du die App schließt, sonst direkt hier.`,
+          true
         );
+        // Bleibt die App offen, fragt sie selbst nach – unabhängig von Push.
+        [TEST_VERZOEGERUNG_SEK + 2, TEST_VERZOEGERUNG_SEK + 6, TEST_VERZOEGERUNG_SEK + 15]
+          .forEach(s => setTimeout(produkteVomServerAbgleichen, s * 1000));
       } else {
         showBanner('Simulation fehlgeschlagen: ' + (data.error || 'Fehler'), true);
       }
@@ -2029,9 +2159,13 @@
             ${p.status === 'safe' ? 'Unbedenklich' : p.status === 'warn' ? 'Rückruf' : p.status === 'unbekannt' ? 'Unbekannt' : p.status === 'ungeprueft' ? 'Wird geprüft' : 'Bitte prüfen'}
           </span>
         </div>
-        ${p.status === 'warn' ? `<p style="margin:12px 0 0;">Nicht mehr essen. Hast du davon gegessen und fühlst dich unwohl, melde dich bei deinem Behandlungsteam.</p><div class="klinik-slot">${klinikKnopf()}</div>` : ''}
+        ${p.status === 'warn' ? `
+          ${p.grund ? `<p style="margin:10px 0 0;">Grund: ${esc(p.grund)}</p>` : ''}
+          <p class="verzehr-info">${p.verzehrt === true ? 'Gegessen' + (p.verzehrtWann ? ': ' + WANN[p.verzehrtWann] : '') : p.verzehrt === false ? '' : 'Noch offen: Hast du davon gegessen?'}</p>
+          ${p.verzehrt === false ? '<p style="margin:6px 0 0;color:var(--safe-text);font-weight:600;">Nicht gegessen</p>' : ''}
+          <button class="btn ${p.verzehrt === undefined ? 'btn-primary' : 'btn-secondary'}" style="margin-top:12px;" onclick="zeigeVerzehrAbfrage(${p.id}, null, true)">${p.verzehrt === undefined ? 'Jetzt beantworten' : 'Was jetzt tun?'}</button>` : ''}
         <div class="product-actions">
-          ${p.status !== 'warn' && p.serverId ? `<button class="chip-btn" onclick="simulateRecall(${p.serverId})">Testfall: Rückruf in 30 Sek.</button>` : ''}
+          ${p.status !== 'warn' && p.serverId ? `<button class="chip-btn" onclick="simulateRecall(${p.serverId})">Testfall: Rückruf in ${TEST_VERZOEGERUNG_SEK} Sek.</button>` : ''}
           <button class="chip-btn loeschen" onclick="produktEntfernen(${p.id})" aria-label="${esc(p.name)} entfernen">Entfernen</button>
         </div>
       </div>`;
@@ -2161,48 +2295,146 @@
   // ---------------------------------------------------------------------
   // Abfrage nach Klick auf eine Rückruf-Benachrichtigung
   // ---------------------------------------------------------------------
-  let aktuelleWarnungId = null;
+  // Ablauf nach einem Rückruf:
+  //   1. Hast du davon gegessen?   Ja → 2.   Nein → Entsorgen
+  //   2. Wann zuletzt?             → Was jetzt zu tun ist
+  // Die Antworten bleiben am Produkt gespeichert, damit der Rat jederzeit
+  // wieder aufrufbar ist ("Was jetzt tun?" in der Produktliste).
+  let verzehrProdukt = null;
 
-  function zeigeVerzehrAbfrage(purchaseIdStr, produktName) {
-    const id = Number(purchaseIdStr);
-    if (!id) return;
-    aktuelleWarnungId = id;
+  const WANN = {
+    heute:   'Heute',
+    gestern: 'Gestern',
+    tage:    'Vor 2 bis 7 Tagen',
+    woche:   'Vor mehr als einer Woche'
+  };
 
-    document.getElementById('consumed-product').textContent = produktName || 'Betroffenes Produkt';
-    document.getElementById('consumed-result').innerHTML = '';
-    document.querySelector('#consumed-modal .modal-actions').style.display = 'flex';
-    document.querySelector('#consumed-modal .modal-question').style.display = 'block';
+  // id = lokale Produkt-ID. Aus einer Push-Mitteilung kommt dagegen die
+  // Server-ID (ausServer = false heißt hier: id ist eine Server-ID).
+  function zeigeVerzehrAbfrage(id, produktName, lokal) {
+    const nr = Number(id);
+    let p = lokal
+      ? products.find(x => x.id === nr)
+      : products.find(x => x.serverId === nr);
+    if (!p) {
+      // Produkt (noch) nicht in der lokalen Liste – trotzdem fragen.
+      p = { id: null, serverId: lokal ? null : nr, name: produktName || 'Betroffenes Produkt', status: 'warn' };
+    }
+    verzehrProdukt = p;
+    verzehrSchritt(p.verzehrt === true ? 'ja' : p.verzehrt === false ? 'nein' : 'frage');
     document.getElementById('consumed-modal').classList.add('open');
   }
 
   function schliesseVerzehrAbfrage() {
     document.getElementById('consumed-modal').classList.remove('open');
-    aktuelleWarnungId = null;
+    verzehrProdukt = null;
   }
 
-  async function answerConsumed(verzehrt) {
-    const resultEl = document.getElementById('consumed-result');
-    document.querySelector('#consumed-modal .modal-actions').style.display = 'none';
-    document.querySelector('#consumed-modal .modal-question').style.display = 'none';
+  function spaeterAntworten() {
+    if (verzehrProdukt && verzehrProdukt.id) {
+      verzehrProdukt.spaeter = true;   // nicht bei jedem Abgleich erneut aufdrängen
+      sichereProdukte();
+    }
+    schliesseVerzehrAbfrage();
+  }
 
-    resultEl.innerHTML = verzehrt
-      ? `<div style="color:var(--warn-text); font-weight:700; font-size:18px; margin-bottom:6px;">Bitte Klinik informieren</div>
-         <div>Melde dich zeitnah bei deinem Behandlungsteam – auch wenn du dich aktuell gut fühlst. Nicht ungeplant in die Notaufnahme fahren, sondern vorher anrufen.</div>
-         ${klinikKnopf()}
-         <span class="close-link" onclick="schliesseVerzehrAbfrage()">Schließen</span>`
-      : `<div style="color:var(--safe-text); font-weight:700; font-size:18px; margin-bottom:6px;">Gut – nicht gegessen</div>
-         <div>Entsorge das Produkt und verzehre es auf keinen Fall mehr. Eine Rückgabe im Geschäft ist in der Regel auch ohne Kassenbon möglich.</div>
-         <span class="close-link" onclick="schliesseVerzehrAbfrage()">Schließen</span>`;
+  function produktKopf(p) {
+    return `<p class="modal-product">${esc(p.name)}${p.grund ? `<span style="display:block;font-weight:400;font-size:15px;margin-top:4px;">Grund: ${esc(p.grund)}</span>` : ''}</p>`;
+  }
 
-    // Antwort auf dem Server festhalten
+  function verzehrSchritt(schritt) {
+    const p = verzehrProdukt;
+    const box = document.getElementById('verzehr-inhalt');
+    if (!p) return;
+    let html = '';
+
+    if (schritt === 'frage') {
+      html = `
+        <div class="modal-title" id="consumed-title">Rückruf für dein Produkt</div>
+        ${produktKopf(p)}
+        <p class="modal-question">Hast du davon gegessen?</p>
+        <div class="modal-actions">
+          <button class="modal-btn modal-btn-yes" onclick="verzehrSchritt('wann')">Ja</button>
+          <button class="modal-btn modal-btn-no" onclick="verzehrAntwort(false)">Nein</button>
+        </div>
+        <button class="text-link" onclick="spaeterAntworten()">Später beantworten</button>`;
+
+    } else if (schritt === 'wann') {
+      html = `
+        <div class="modal-title" id="consumed-title">Wann hast du zuletzt davon gegessen?</div>
+        <p class="modal-sub">Das hilft deinem Behandlungsteam bei der Einschätzung.</p>
+        <div class="wahl-liste">
+          ${Object.keys(WANN).map(k => `<button onclick="verzehrAntwort(true, '${k}')">${WANN[k]}</button>`).join('')}
+        </div>
+        <button class="text-link" onclick="verzehrSchritt('frage')">‹ Zurück</button>`;
+
+    } else if (schritt === 'ja') {
+      const wann = p.verzehrtWann;
+      const zeitRat = {
+        heute:   'Beschwerden können in den nächsten Stunden bis Tagen auftreten. Achte heute und in den kommenden Tagen besonders auf dich.',
+        gestern: 'Beschwerden können in den nächsten Stunden bis Tagen auftreten. Achte in den kommenden Tagen besonders auf dich.',
+        tage:    'Viele Erreger, etwa Salmonellen, machen sich nach ein bis drei Tagen bemerkbar. Manche, etwa Listerien, auch erst deutlich später.',
+        woche:   'Auch wenn du bisher nichts merkst: Manche Erreger, etwa Listerien, können noch Wochen nach dem Essen Beschwerden auslösen (bis zu etwa 70 Tage). Erwähne den Verzehr deshalb in jedem Fall.'
+      }[wann] || '';
+      html = `
+        <div class="rat-kopf warn" id="consumed-title">Bitte melde dich bei deinem Behandlungsteam</div>
+        ${produktKopf(p)}
+        ${wann ? `<p class="verzehr-info">Zuletzt gegessen: ${WANN[wann]}</p>` : ''}
+        <ol class="schritte">
+          <li><strong>Klinik anrufen – auch ohne Beschwerden.</strong>Sag, welches Produkt du wann gegessen hast. Fahr nicht ungeplant in die Notaufnahme, sondern ruf vorher an.</li>
+          <li><strong>Nichts mehr davon essen.</strong>Reste nicht wegwerfen, sondern verschlossen aufbewahren – mit Verpackung. Sie kann für Rückfragen wichtig sein.</li>
+          <li><strong>Auf dich achten.</strong>${esc(zeitRat)}</li>
+        </ol>
+        <div class="rat-box warn">
+          <strong>Sofort Klinik oder 112 anrufen bei:</strong>
+          <div class="symptome"><span>Fieber über 38 °C</span><span>Schüttelfrost</span><span>Durchfall</span><span>Erbrechen</span><span>Starke Bauchschmerzen</span><span>Kopf- oder Nackenschmerzen</span><span>Verwirrtheit</span><span>Atemnot</span></div>
+        </div>
+        <div class="klinik-slot">${klinikKnopf()}</div>
+        <a class="btn btn-notruf" href="tel:112">Notruf 112</a>
+        <button class="text-link" onclick="verzehrSchritt('frage')">Antwort ändern</button>
+        <button class="btn btn-secondary" style="margin-top:6px;" onclick="schliesseVerzehrAbfrage()">Fertig</button>`;
+
+    } else if (schritt === 'nein') {
+      html = `
+        <div class="rat-kopf safe" id="consumed-title">Gut, dass du noch nichts gegessen hast</div>
+        ${produktKopf(p)}
+        <p style="margin:0 0 4px; font-size:16px;">So wirst du das Produkt sicher los:</p>
+        <ol class="schritte">
+          <li><strong>Nicht essen – auch nicht probieren.</strong>Auch Kochen oder Erhitzen macht es nicht sicher, etwa bei Fremdkörpern oder Allergenen.</li>
+          <li><strong>Zurück in den Laden bringen.</strong>Du bekommst den Kaufpreis erstattet – in der Regel auch ohne Kassenbon.</li>
+          <li><strong>Oder sicher wegwerfen.</strong>Verschlossen in eine Tüte packen und in den Restmüll geben, nicht in Biotonne oder Kompost.</li>
+          <li><strong>Kühlschrank und Flächen reinigen.</strong>Fach, Ablage und Behälter, die das Produkt berührt haben, mit heißem Wasser und Spülmittel abwischen.</li>
+          <li><strong>Hände gründlich waschen.</strong>Mindestens 20 Sekunden mit Seife, nachdem du das Produkt angefasst hast.</li>
+          <li><strong>Mitbewohner fragen.</strong>Hat jemand anderes im Haushalt davon gegessen? Dann sollte er oder sie das wissen.</li>
+        </ol>
+        <div class="rat-box info"><p>Fühlst du dich trotzdem unwohl oder bist unsicher, ob du doch etwas davon gegessen hast, ruf deine Klinik an.</p></div>
+        <div class="klinik-slot">${klinikKnopf()}</div>
+        <button class="text-link" onclick="verzehrSchritt('frage')">Antwort ändern</button>
+        <button class="btn btn-primary" style="margin-top:6px;" onclick="schliesseVerzehrAbfrage()">Fertig</button>`;
+    }
+
+    box.innerHTML = html;
+    box.scrollTop = 0;
+  }
+
+  async function verzehrAntwort(verzehrt, wann) {
+    const p = verzehrProdukt;
+    if (!p) return;
+    p.verzehrt = verzehrt;
+    p.verzehrtWann = verzehrt ? (wann || null) : null;
+    p.spaeter = false;
+    if (p.id) renderProducts();
+    verzehrSchritt(verzehrt ? 'ja' : 'nein');
+
+    if (!p.serverId) return;
     try {
       await fetch(`${apiBase}/api/purchases/consumed`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId, purchaseId: aktuelleWarnungId, verzehrt })
+        body: JSON.stringify({ deviceId, purchaseId: p.serverId, verzehrt, wann: p.verzehrtWann })
       });
     } catch (e) {
-      // Für den Ablauf unkritisch – Hinweis wird trotzdem angezeigt
+      // Für den Ablauf unkritisch – der Rat wird trotzdem angezeigt
     }
   }
 
@@ -2213,7 +2445,9 @@
       const warnung = url.searchParams.get('warnung');
       const produkt = url.searchParams.get('produkt');
       if (warnung) {
-        zeigeVerzehrAbfrage(warnung, produkt ? decodeURIComponent(produkt) : null);
+        zeigeVerzehrAbfrage(warnung, produkt ? decodeURIComponent(produkt) : null, false);
+        // Status vom Server holen, damit das Produkt auch in der Liste als Rückruf erscheint
+        setTimeout(produkteVomServerAbgleichen, 500);
         // Parameter aus der Adresse entfernen, damit die Abfrage nicht
         // bei jedem Neuladen wieder erscheint.
         window.history.replaceState({}, '', window.location.pathname);
@@ -2246,8 +2480,10 @@
   window.addEventListener('online', () => { checkBackend(); });
   // Beim Zurückkehren in die App Status und Daten auffrischen
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) { checkBackend(); renderStatus(); }
+    if (!document.hidden) { checkBackend(); renderStatus(); produkteVomServerAbgleichen(); }
   });
+  // Solange die App offen ist, alle 20 Sekunden nach neuen Rückrufen sehen.
+  setInterval(() => { if (!document.hidden) produkteVomServerAbgleichen(); }, 20000);
 
   // Erst die Backend-Adresse festlegen, dann Daten laden – sonst würden die
   // Rückrufe noch von der falschen Adresse angefragt.
