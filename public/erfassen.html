@@ -5,25 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="basis.js"></script>
 <title>Einkauf erfassen – Angelus Vit</title>
-<meta name="theme-color" content="#F4F7FB" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0A0F1C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F7F7F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121414" media="(prefers-color-scheme: dark)">
 <style>
   /* Geführter Durchlauf: ein Schritt, eine Anweisung, ein Handgriff.
      Trägt die Packung einen GS1-Code, entfällt der zweite Schritt – dann
      stehen Charge und Haltbarkeitsdatum schon im Code. */
   :root{
-    --grund:#F4F7FB; --karte:#fff; --tinte:#0F1B2D; --weich:#3f4b60;
-    --leise:#5A6678; --linie:#E2E7EF; --linie-stark:#C9D1DE;
-    --gruen:#1B4F8F; --gruen-tief:#133A6B; --gruen-zart:#E5EEF9; --link:#1B4F8F;
+    /* Farben wie index.html, siehe CLAUDE.md (Petrol, Off-White, Anthrazit) */
+    --grund:#F7F7F5; --karte:#FFFFFF; --tinte:#1C1E1F; --weich:#3F4446;
+    --leise:#5C6166; --linie:#E3E3DF; --linie-stark:#C4C6C2;
+    --gruen:#1F5C56; --gruen-tief:#174843; --gruen-zart:#E6EFEE; --link:#1F5C56;
     --signal:#B3261E; --gelb:#9A6A0B;
-    --schatten:0 1px 2px rgba(15,27,45,.05), 0 4px 16px rgba(15,27,45,.06);
+    --schatten:0 1px 2px rgba(28,30,31,.06);
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
-      --grund:#0B1020; --karte:#151C2C; --tinte:#E8ECF4; --weich:#bdc7d6;
-      --leise:#9AA6BA; --linie:#26304A; --linie-stark:#36425F;
-      --gruen:#3F6FCB; --gruen-tief:#335DB0; --gruen-zart:#1A2742; --link:#8AB0F0;
+      --grund:#121414; --karte:#1C1F1F; --tinte:#E8EAE8; --weich:#C4C9C7;
+      --leise:#A3A9A7; --linie:#2C3130; --linie-stark:#454B4A;
+      --gruen:#2E7A71; --gruen-tief:#276A62; --gruen-zart:#1D302E; --link:#8CCBC1;
       --signal:#E5675E; --gelb:#D9A441;
       --schatten:0 1px 2px rgba(0,0,0,.3);
       color-scheme: dark;
@@ -42,8 +43,7 @@
     position:sticky; top:0; z-index:5;
     display:flex; align-items:center; gap:8px;
     padding:calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
-    background:color-mix(in srgb, var(--grund) 85%, transparent);
-    -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px);
+    background:var(--grund); border-bottom:1px solid var(--linie);
   }
   header a{
     display:inline-flex; align-items:center; gap:4px; min-height:44px; padding:0 8px;

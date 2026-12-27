@@ -11,38 +11,42 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Angelus Vit">
-<meta name="theme-color" content="#F4F7FB" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0A0F1C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F7F7F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121414" media="(prefers-color-scheme: dark)">
 <style>
   /* ===================================================================
      Designsystem
-     Orientierung an iOS (Human Interface Guidelines) und Material 3:
-     Systemschrift, 17 px Grundtext, Tippflächen ab 48 px, große Titel,
-     ruhige Flächen, eine Hausfarbe und Signalfarben nur für Status.
-     Farben nach ihrer Wirkung gewählt: Vertrauensblau (Medizin, Ruhe,
-     Verlässlichkeit) als Hausfarbe, ein ruhiges Grün für "sicher",
-     ein klares, aber nicht schrilles Rot nur für echte Rückrufe und
-     Bernstein für "bitte nachsehen". Alle Textfarben erfüllen WCAG AA.
+     Verbindlich ist CLAUDE.md im Projekt-Root (Verbote, Farbsystem,
+     Review-Checkliste). Kurz: flache Flächen, keine Verläufe, kein
+     Blur, Schatten höchstens einlagig, Petrol als einzige Hausfarbe,
+     Rot nur für echte Rückrufe, eine gefüllte Primäraktion pro Screen,
+     Tippflächen ab 44 px. Alle Textfarben erfüllen WCAG AA (geprüft).
      Eingabefelder mit mind. 16 px, sonst zoomt iOS beim Antippen.
      =================================================================== */
   :root {
     color-scheme: light;
-    --bg: #F4F7FB;
+    --bg: #F7F7F5;
     --surface: #FFFFFF;
-    --card: #FFFFFF;
-    --ink: #0E1A2B;
-    --muted: #56637A;
-    --line: #E1E8F1;
-    --line-strong: #C7D2E1;
-    --primary: #1B4F8F;
-    --primary-dark: #133A6B;
-    --primary-soft: #E5EEF9;
-    --link: #1B4F8F;
+    --surface-2: #F2F2F0;
+    --card: var(--surface);
+    --text: #1C1E1F;
+    --text-2: #5C6166;
+    --ink: var(--text);
+    --muted: var(--text-2);
+    --line: #E3E3DF;
+    --line-strong: #C4C6C2;
+    --primary: #1F5C56;
+    --primary-dark: #174843;
+    --primary-soft: #E6EFEE;
+    --link: #1F5C56;
     --on-primary: #FFFFFF;
-    --hero: linear-gradient(135deg, #1B4F8F 0%, #2766B0 100%);
+    --hero: var(--primary);
 
-    --warn-bg: #FDECEA;
+    --warn: #B3261E;
     --warn-border: #C62D23;
+    --warn-fill: #B3261E;      /* gefüllte Rot-Fläche mit weißer Schrift, hell wie dunkel 6.5:1 */
+    --warn-bg-subtle: #FBEFEE;
+    --warn-bg: var(--warn-bg-subtle);
     --warn-text: #8E1F17;
     --safe-bg: #E5F4EE;
     --safe-border: #16805A;
@@ -50,14 +54,19 @@
     --ask-bg: #FFF4E0;
     --ask-border: #B86E00;
     --ask-text: #7A4700;
-    --neutral-bg: #EEF2F7;
-    --danger: #B3261E;
+    --ask-strong: #8A5300;
+    --neutral-bg: var(--surface-2);
+    --danger: var(--warn);
+    --toast-bg: #2E3333;
+    --scanner-bg: #111414;
+    --scanner-fehler: #FFB4A3;
 
     --radius-s: 10px;
     --radius: 14px;
     --radius-l: 20px;
-    --shadow: 0 1px 2px rgba(15, 27, 45, .05), 0 4px 16px rgba(15, 27, 45, .06);
-    --shadow-l: 0 12px 40px rgba(15, 27, 45, .18);
+    /* Schatten: einlagig und kaum sichtbar (CLAUDE.md) */
+    --shadow: 0 1px 2px rgba(28, 30, 31, .06);
+    --shadow-l: 0 4px 16px rgba(28, 30, 31, .12);
 
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --tap: 52px;
@@ -67,19 +76,19 @@
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
-      --bg: #0A0F1C;
-      --surface: #141B2B;
-      --card: #141B2B;
-      --ink: #E9EEF6;
-      --muted: #9AA7BC;
-      --line: #253049;
-      --line-strong: #35425F;
-      --primary: #3A73C8;
-      --primary-dark: #2F62AE;
-      --primary-soft: #182641;
-      --link: #94BBF2;
-      --hero: linear-gradient(135deg, #1D4580 0%, #2A5DA6 100%);
-      --warn-bg: #3A1714;
+      --bg: #121414;
+      --surface: #1C1F1F;
+      --surface-2: #252929;
+      --text: #E8EAE8;
+      --text-2: #A3A9A7;
+      --line: #2C3130;
+      --line-strong: #454B4A;
+      --primary: #2E7A71;
+      --primary-dark: #276A62;
+      --primary-soft: #1D302E;
+      --link: #8CCBC1;
+      --warn: #E5675E;
+      --warn-bg-subtle: #3A1714;
       --warn-border: #EA6B5F;
       --warn-text: #F7B9B1;
       --safe-bg: #0F2A21;
@@ -88,10 +97,9 @@
       --ask-bg: #33260F;
       --ask-border: #D9A441;
       --ask-text: #F0CE8A;
-      --neutral-bg: #1B2336;
-      --danger: #E5675E;
+      --toast-bg: #3A4040;
       --shadow: 0 1px 2px rgba(0,0,0,.3);
-      --shadow-l: 0 12px 40px rgba(0,0,0,.5);
+      --shadow-l: 0 4px 16px rgba(0,0,0,.45);
     }
   }
 
@@ -117,20 +125,23 @@
   a { color: var(--link); }
   :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 6px; }
   [hidden] { display: none !important; }
+  /* Tippflächen: überall mindestens 44 px hoch (CLAUDE.md, Apple HIG) */
+  :where(button, select, textarea, summary, .btn, .page-btn,
+         input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"])) {
+    min-height: 44px;
+  }
 
   /* ----------------------------------------------------- Kopfzeile (Handy) */
   .appbar {
     position: sticky; top: 0; z-index: 20;
     display: flex; align-items: center; gap: 10px;
     padding: calc(10px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 10px max(20px, env(safe-area-inset-left), calc((100% - 640px) / 2));
-    background: color-mix(in srgb, var(--bg) 85%, transparent);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
+    background: var(--bg);
   }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
   .brand-mark {
     width: 30px; height: 30px; border-radius: 9px; flex: 0 0 auto;
-    background: var(--primary); color: #fff;
+    background: var(--primary); color: var(--on-primary);
     display: grid; place-items: center;
   }
   .brand-mark svg { width: 18px; height: 18px; }
@@ -147,10 +158,8 @@
   .status-card {
     display: flex; align-items: center; gap: 16px; width: 100%;
     padding: 20px; margin: 4px 0 12px; border: 0; border-radius: 24px;
-    background: var(--hero); color: #fff; text-align: left; cursor: pointer;
-    box-shadow: 0 10px 30px color-mix(in srgb, var(--primary) 30%, transparent);
+    background: var(--primary); color: var(--on-primary); text-align: left; cursor: pointer;
   }
-  .status-card:active { transform: scale(.99); }
   .status-icon {
     width: 52px; height: 52px; flex: 0 0 auto; border-radius: 50%;
     background: rgba(255,255,255,.18) center / 28px no-repeat
@@ -159,11 +168,12 @@
   .status-body { min-width: 0; }
   .status-title { display: block; font-size: 21px; font-weight: 700; letter-spacing: -.015em; line-height: 1.25; }
   .status-text { display: block; font-size: 15px; opacity: .9; margin-top: 3px; line-height: 1.4; }
-  .status-card.warn { background: linear-gradient(135deg, #B3261E 0%, #D2453A 100%); box-shadow: 0 10px 30px rgba(198,45,35,.3); }
+  /* Rot nur, wenn wirklich ein eigenes Produkt zurückgerufen ist */
+  .status-card.warn { background: var(--warn-fill); }
   .status-card.warn .status-icon {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 2.5 20h19L12 3.5Z'/%3E%3Cpath d='M12 10v4.5M12 17.5v.01'/%3E%3C/svg%3E");
   }
-  .status-card.hinweis { background: linear-gradient(135deg, #8A5300 0%, #B86E00 100%); box-shadow: 0 10px 30px rgba(184,110,0,.25); }
+  .status-card.hinweis { background: var(--ask-strong); }
 
   .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
   .fact {
@@ -186,8 +196,7 @@
   .onboarding-box { width: 100%; max-width: 480px; animation: einblenden .3s ease-out; }
   .onb-logo {
     width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center;
-    background: var(--hero); color: #fff; margin: 8px 0 20px;
-    box-shadow: 0 10px 30px color-mix(in srgb, var(--primary) 30%, transparent);
+    background: var(--primary); color: var(--on-primary); margin: 8px 0 20px;
   }
   .onb-logo svg { width: 40px; height: 40px; }
   .onboarding h1 { font-size: 30px; line-height: 1.15; letter-spacing: -.025em; margin: 0 0 8px; }
@@ -233,15 +242,18 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 11v6M12 7.5v.01'/%3E%3C/svg%3E"); }
   .impressum { font-size: 13px; color: var(--muted); text-align: center; margin: 24px 8px 0; line-height: 1.5; }
 
-  .btn-notruf { margin-top: 10px; background: var(--warn-border); color: #fff; }
+  /* Notruf: sicherheitskritisch, daher rot – als Outline, damit er nicht mit der Hauptaktion konkurriert */
+  .btn.btn-notruf { margin-top: 10px; background: transparent; color: var(--warn); border-color: var(--warn); }
   .klinik-slot .clinic-btn { margin-top: 16px; }
-  .clinic-btn.einrichten { background: var(--primary-soft); color: var(--link); border: 0; width: 100%; cursor: pointer; }
+  .clinic-btn.einrichten { background: transparent; color: var(--link); border: 1.5px solid var(--line-strong); width: 100%; cursor: pointer; }
   .clinic-btn.einrichten::before { content: none; }
+  /* Wo der Klinik-Anruf die Hauptaktion ist (Abfrage "gegessen"), wird er gefüllt */
+  .klinik-slot.haupt .clinic-btn:not(.einrichten) { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 
   .product-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .chip-btn {
-    min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 0; cursor: pointer;
-    background: var(--neutral-bg); color: var(--ink); font-size: 14px; font-weight: 500;
+    min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line-strong); cursor: pointer;
+    background: transparent; color: var(--ink); font-size: 14px; font-weight: 500;
   }
   .chip-btn.loeschen { color: var(--danger); }
 
@@ -249,7 +261,7 @@
   .nav-badge {
     position: absolute; top: 4px; left: calc(50% + 6px);
     min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
-    background: var(--warn-border); color: #fff; font-size: 11px; font-weight: 700;
+    background: var(--warn-fill); color: var(--on-primary); font-size: 11px; font-weight: 700;
     display: grid; place-items: center; line-height: 1;
   }
   nav.tabbar .nur-desktop { display: none; }
@@ -321,7 +333,9 @@
   .btn svg, button.primary svg, .button-secondary svg { width: 22px; height: 22px; flex: 0 0 auto; }
   button.primary, .btn-primary { background: var(--primary); color: var(--on-primary); }
   @media (hover: hover) { button.primary:hover, .btn-primary:hover { background: var(--primary-dark); } }
-  .button-secondary, .btn-secondary { background: var(--primary-soft); color: var(--link); }
+  /* Sekundäraktionen nur als Outline – gefüllt ist allein die Hauptaktion */
+  .button-secondary, .btn-secondary { background: transparent; color: var(--link); border-color: var(--line-strong); }
+  @media (hover: hover) { .button-secondary:hover, .btn-secondary:hover { background: var(--surface-2); } }
   .btn-xl { min-height: 64px; font-size: 18px; border-radius: var(--radius-l); }
   .btn-danger { background: transparent; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
   .btn-stack { display: grid; gap: 10px; margin-bottom: 14px; }
@@ -357,8 +371,8 @@
   .input-with-btn input { margin: 0; flex: 1; min-width: 0; }
   .icon-btn {
     width: var(--tap); height: var(--tap); flex: 0 0 auto;
-    border-radius: var(--radius); border: 0; cursor: pointer;
-    background: var(--primary-soft); color: var(--link);
+    border-radius: var(--radius); border: 1.5px solid var(--line-strong); cursor: pointer;
+    background: var(--surface); color: var(--link);
     display: grid; place-items: center;
   }
   .icon-btn svg { width: 24px; height: 24px; }
@@ -417,10 +431,16 @@
   .clinic-btn {
     display: flex; align-items: center; justify-content: center; gap: 8px;
     min-height: var(--tap); margin-top: 14px; padding: 12px 18px;
-    border-radius: var(--radius); background: var(--warn-border); color: #fff;
+    border-radius: var(--radius); background: transparent; color: var(--link);
+    border: 1.5px solid var(--primary);
     font-size: 17px; font-weight: 600; text-decoration: none;
   }
-  .clinic-btn::before { content: '📞'; }
+  /* Telefon als Strich-Icon (statt Emoji), Farbe folgt dem Text */
+  .clinic-btn::before {
+    content: ''; width: 20px; height: 20px; flex: 0 0 auto; background: currentColor;
+    -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E");
+            mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E");
+  }
 
   .loading-hint {
     display: flex; align-items: center; gap: 12px;
@@ -437,17 +457,25 @@
   .product-card {
     background: var(--surface); border-radius: var(--radius-l);
     padding: 16px; margin-bottom: 10px; box-shadow: var(--shadow);
-    border-left: 5px solid var(--line-strong);
+    border-left: 3px solid var(--line-strong);
   }
   .product-card.warn { border-left-color: var(--warn-border); }
   .product-card.safe { border-left-color: var(--safe-border); }
+  /* Amtliche Rückrufliste: ruhige Karte, feiner Rahmen, schmaler Akzent links.
+     Viele Einträge untereinander sollen keine rote Fläche ergeben. */
+  .product-card.rueckruf {
+    box-shadow: none; border: 1px solid var(--line);
+    border-left: 3px solid var(--warn-border);
+  }
+  .product-card.rueckruf .badge { background: transparent; color: var(--warn); border: 1px solid currentColor; padding: 4px 10px; }
+  .product-card.rueckruf p { color: var(--text-2); }
   .product-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .product-top > div { min-width: 0; }
   .product-name { font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
   .product-meta { font-size: 14px; color: var(--muted); margin-top: 4px; }
   .product-card p { color: var(--ink); font-size: 15px !important; }
   .product-card .button-secondary {
-    width: auto; min-height: 40px; padding: 8px 14px !important; margin-top: 12px !important;
+    width: auto; min-height: 44px; padding: 8px 16px !important; margin-top: 12px !important;
     font-size: 14px !important; font-weight: 500; border-radius: 999px;
   }
 
@@ -458,16 +486,10 @@
   .badge.safe { background: var(--safe-bg); color: var(--safe-text); }
   .badge.warn { background: var(--warn-bg); color: var(--warn-text); }
   .badge.neutral { background: var(--neutral-bg); color: var(--muted); }
-  .product-card.warn .badge.warn { background: var(--warn-border); color: #fff; }
 
   .empty-state {
-    text-align: center; padding: 48px 20px; color: var(--muted); font-size: 16px; line-height: 1.5;
+    text-align: center; padding: 36px 20px; color: var(--muted); font-size: 16px; line-height: 1.5;
     background: var(--surface); border-radius: var(--radius-l); box-shadow: var(--shadow);
-  }
-  .empty-state::before {
-    content: ''; display: block; width: 56px; height: 56px; margin: 0 auto 14px;
-    border-radius: 50%; background: var(--primary-soft) center / 28px no-repeat
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235A6678' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7V5h3M20 7V5h-3M4 17v2h3M20 17v2h-3M8 9v6M12 9v6M16 9v6'/%3E%3C/svg%3E");
   }
 
   .backend-status { font-size: 14px; margin: 0 4px 14px; line-height: 1.45; }
@@ -523,9 +545,7 @@
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
     display: flex;
     padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
-    background: color-mix(in srgb, var(--surface) 88%, transparent);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
+    background: var(--surface);
     border-top: 1px solid var(--line);
   }
   nav.tabbar .nav-brand { display: none; }
@@ -577,11 +597,11 @@
     top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
     width: min(560px, calc(100% - 24px));
     padding: 14px 18px; border-radius: var(--radius);
-    color: #fff; background: var(--warn-border);
+    color: var(--on-primary); background: var(--warn-fill);
     font-size: 15px; line-height: 1.45; box-shadow: var(--shadow-l);
     animation: toast .25s ease-out;
   }
-  #banner.info { background: #2B3A55; }
+  #banner.info { background: var(--toast-bg); }
   #banner strong { display: block; margin-bottom: 2px; font-size: 16px; }
   @keyframes toast { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
@@ -589,22 +609,24 @@
   .scanner-overlay {
     display: none; flex-direction: column;
     position: fixed; inset: 0; z-index: 100;
-    background: #000; color: #fff;
+    background: var(--scanner-bg); color: var(--on-primary);
   }
   .scanner-header {
     position: absolute; top: 0; left: 0; right: 0; z-index: 2;
     display: flex; justify-content: space-between; align-items: center;
     padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(20px, env(safe-area-inset-left));
     font-size: 17px; font-weight: 600;
-    background: linear-gradient(rgba(0,0,0,.6), transparent);
+    background: var(--scanner-bg);
   }
   .scanner-close {
     width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
-    background: rgba(255,255,255,.2); color: #fff; font-size: 18px;
-    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    background: transparent; color: var(--on-primary);
+    border: 1.5px solid rgba(255,255,255,.45);
+    display: grid; place-items: center;
   }
+  .scanner-close svg { width: 20px; height: 20px; }
   .scanner-stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
-  #video-container { position: absolute; inset: 0; background: #000; }
+  #video-container { position: absolute; inset: 0; background: var(--scanner-bg); }
   #video-container video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .viewfinder {
     position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
@@ -617,7 +639,8 @@
   .scan-schritt { display: inline-block; font-size: 13px; font-weight: 600; opacity: .75; margin-right: 6px; }
   .viewfinder::before, .viewfinder::after {
     content: ''; position: absolute; inset: 0; border-radius: 18px;
-    border: 3px solid #fff;
+    border: 3px solid var(--on-primary);
+    /* linear-gradient hier nur als Maske für die Rahmen-Ecken, nicht sichtbar */
     -webkit-mask: linear-gradient(#000 0 0) top/100% 22% no-repeat, linear-gradient(#000 0 0) bottom/100% 22% no-repeat;
             mask: linear-gradient(#000 0 0) top/100% 22% no-repeat, linear-gradient(#000 0 0) bottom/100% 22% no-repeat;
   }
@@ -628,23 +651,23 @@
   .scanner-panel {
     flex: 0 0 auto;
     padding: 16px max(20px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
-    background: #0B1020;
+    background: var(--scanner-bg);
     display: grid; gap: 10px;
     width: 100%; max-width: 560px; margin: 0 auto;
   }
-  .scanner-overlay .scanner-panel-wrap { background: #0B1020; }
+  .scanner-overlay .scanner-panel-wrap { background: var(--scanner-bg); }
   .scanner-hint { text-align: center; font-size: 15px; color: rgba(255,255,255,.85); margin: 0; line-height: 1.45; }
-  .scanner-error { text-align: center; font-size: 15px; color: #FFB4A3; min-height: 1.45em; }
+  .scanner-error { text-align: center; font-size: 15px; color: var(--scanner-fehler); min-height: 1.45em; }
   .scanner-error:empty { display: none; }
   .scanner-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .scanner-manual-btn {
     min-height: 52px; padding: 10px 12px; border-radius: var(--radius);
-    background: rgba(255,255,255,.12); border: 0; color: #fff;
+    background: transparent; border: 1.5px solid rgba(255,255,255,.45); color: var(--on-primary);
     font-size: 15px; font-weight: 600; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   }
   .scanner-manual-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
-  .scanner-manual-btn.wide { grid-column: 1 / -1; background: #fff; color: #0F1B2D; }
+  .scanner-manual-btn.wide { grid-column: 1 / -1; background: var(--on-primary); border-color: var(--on-primary); color: var(--text); }
 
   /* ---------------------------------------------- Abfrage (Bottom Sheet) */
   .modal-overlay {
@@ -704,12 +727,13 @@
     flex: 1; min-height: 56px; border-radius: var(--radius);
     font-size: 18px; font-weight: 600; cursor: pointer; border: 0;
   }
-  .modal-btn-yes { background: var(--warn-border); color: #fff; }
-  .modal-btn-no { background: var(--neutral-bg); color: var(--ink); }
+  /* "Ja" ist die Hauptaktion (Petrol), "Nein" Outline – kein Rot auf Antwortknöpfen */
+  .modal-btn-yes { background: var(--primary); color: var(--on-primary); }
+  .modal-btn-no { background: transparent; color: var(--ink); border: 1.5px solid var(--line-strong); }
   .modal-result { margin-top: 4px; font-size: 16px; line-height: 1.5; }
   .modal-result .close-link {
     display: flex; align-items: center; justify-content: center; min-height: 52px;
-    margin-top: 12px; border-radius: var(--radius); background: var(--neutral-bg);
+    margin-top: 12px; border-radius: var(--radius); border: 1.5px solid var(--line-strong);
     font-size: 17px; font-weight: 600; color: var(--ink); cursor: pointer;
   }
 
@@ -762,7 +786,7 @@
 <div class="scanner-overlay" id="scanner-overlay" role="dialog" aria-modal="true" aria-label="Barcode scannen">
   <div class="scanner-header">
     <span id="scanner-titel">Barcode scannen</span>
-    <button class="scanner-close" onclick="closeScanner()" aria-label="Scanner schließen">✕</button>
+    <button class="scanner-close" onclick="closeScanner()" aria-label="Scanner schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="scanner-stage">
     <div id="video-container"></div>
@@ -865,7 +889,7 @@
         <p class="field-hint">Steht meist neben dem Datum. Fehlt sie, genügt das Datum.</p>
       </details>
 
-      <button class="primary" onclick="checkProduct()">Jetzt prüfen</button>
+      <button class="button-secondary" onclick="checkProduct()">Jetzt prüfen</button>
     </div>
 
     <div id="result-slot" aria-live="polite"></div>
@@ -1347,7 +1371,7 @@
 
       if (datum || gs1.charge) {
         const was = [datum && 'Haltbarkeit', gs1.charge && 'Charge'].filter(Boolean).join(' und ');
-        showBanner(was + ' kamen direkt aus dem Code auf der Packung.');
+        showBanner(was + ' kamen direkt aus dem Code auf der Packung.', true);
         fName.focus();
         return;
       }
@@ -2214,7 +2238,7 @@
           ${p.grund ? `<p style="margin:10px 0 0;">Grund: ${esc(p.grund)}</p>` : ''}
           <p class="verzehr-info">${p.verzehrt === true ? 'Gegessen' + (p.verzehrtWann ? ': ' + WANN[p.verzehrtWann] : '') : p.verzehrt === false ? '' : 'Noch offen: Hast du davon gegessen?'}</p>
           ${p.verzehrt === false ? '<p style="margin:6px 0 0;color:var(--safe-text);font-weight:600;">Nicht gegessen</p>' : ''}
-          <button class="btn ${p.verzehrt === undefined ? 'btn-primary' : 'btn-secondary'}" style="margin-top:12px;" onclick="zeigeVerzehrAbfrage(${p.id}, null, true)">${p.verzehrt === undefined ? 'Jetzt beantworten' : 'Was jetzt tun?'}</button>` : ''}
+          <button class="btn btn-secondary" style="margin-top:12px;" onclick="zeigeVerzehrAbfrage(${p.id}, null, true)">${p.verzehrt === undefined ? 'Jetzt beantworten' : 'Was jetzt tun?'}</button>` : ''}
         <div class="product-actions">
           ${p.status !== 'warn' && p.serverId ? `<button class="chip-btn" onclick="simulateRecall(${p.serverId})">Testfall: Rückruf in ${TEST_VERZOEGERUNG_SEK} Sek.</button>` : ''}
           <button class="chip-btn loeschen" onclick="produktEntfernen(${p.id})" aria-label="${esc(p.name)} entfernen">Entfernen</button>
@@ -2293,7 +2317,7 @@
     }
 
     list.innerHTML = items.map(r => `
-      <div class="product-card warn">
+      <div class="product-card rueckruf">
         <div class="product-top">
           <div>
             <div class="product-name">${esc(r.title)}</div>
@@ -2440,10 +2464,10 @@
           <strong>Sofort Klinik oder 112 anrufen bei:</strong>
           <div class="symptome"><span>Fieber über 38 °C</span><span>Schüttelfrost</span><span>Durchfall</span><span>Erbrechen</span><span>Starke Bauchschmerzen</span><span>Kopf- oder Nackenschmerzen</span><span>Verwirrtheit</span><span>Atemnot</span></div>
         </div>
-        <div class="klinik-slot">${klinikKnopf()}</div>
+        <div class="klinik-slot haupt">${klinikKnopf()}</div>
         <a class="btn btn-notruf" href="tel:112">Notruf 112</a>
-        <button class="text-link" onclick="verzehrSchritt('frage')">Antwort ändern</button>
-        <button class="btn btn-secondary" style="margin-top:6px;" onclick="schliesseVerzehrAbfrage()">Fertig</button>`;
+        <button class="btn btn-secondary" style="margin-top:10px;" onclick="schliesseVerzehrAbfrage()">Fertig</button>
+        <button class="text-link" onclick="verzehrSchritt('frage')">Antwort ändern</button>`;
 
     } else if (schritt === 'nein') {
       html = `
