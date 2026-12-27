@@ -96,6 +96,68 @@ verstreut im CSS.
 - Interne Seiten (`messung.html`, `cockpit9.12.html`) sind Werkzeuge für das
   Team, folgen aber denselben Farb-Tokens.
 
+## Schutzcheck (Ampel) – verbindliche Invarianten
+
+Die Ampel ROT / GELB / GRÜN ist ein sicherheitskritischer Teil der App.
+Für jede Änderung an `public/safety/`, `public/schutzcheck.js` oder der
+Anbindung gilt:
+
+**Architektur**
+
+- Die Ampel entsteht deterministisch aus Regelkatalog und Engine:
+  `public/safety/rulesCatalog.json` + `public/safety/safetyEngine.js`.
+  Kein Sprachmodell, keine Heuristik außerhalb des Katalogs.
+- Der Katalog wird aus `tools/katalog_erzeugen.py` erzeugt, nie von Hand
+  bearbeitet. Jede inhaltliche Änderung erhöht `catalogVersion`.
+- Die freigegebene Stufenmatrix steht in `docs/schutzcheck-matrix.html`.
+  Abweichungen davon nur nach neuer Freigabe.
+- Texterkennung (OCR) liefert nur Text. Sie darf eine Stufe nie senken;
+  unsichere Erkennung macht die Ampel strenger.
+- Pflicht-Tests (`npm test`) müssen vor jedem Commit grün sein: Golden
+  Fixtures, Fehlalarm-Fälle, Fail-Safe-Regeln. Neue Regeln bekommen einen
+  Treffer- und einen Fehlalarm-Test.
+
+**Sicherheit (Fail-Safe)**
+
+- Aktiver Rückruf, beschädigte Verpackung und abgelaufenes Datum sind immer
+  ROT, auch bei „durcherhitzt“.
+- GRÜN nur, wenn alles erfüllt ist: Produkt erkannt, Zutaten vorhanden,
+  Rückrufabgleich erfolgreich und aktuell, gültiges Datum, keine Regel
+  Gelb oder Rot. Fehlt etwas, mindestens GELB.
+- Unklare Zubereitung stuft nie ab. Abstufen nur bei ausdrücklicher Angabe
+  „durcherhitzt“ und nur, wo die Regel ein `heatedLevel` hat.
+- Ohne gewählte Gruppe gilt die strengste Stufe aller Gruppen. Bei
+  Mehrfachauswahl gewinnt die strengste Stufe.
+- ROT im Schutzcheck gilt als sicherheitskritischer Hinweis im Sinne des
+  Farbsystems.
+
+**UX und Sprache**
+
+- GRÜN heißt immer „Keine Warnzeichen erkannt“, nie „sicher“, „geeignet“
+  oder „unbedenklich“.
+- Jedes Ergebnis zeigt, was geprüft wurde (Rückrufe · Zutaten · Alkohol ·
+  Medikamente · MHD), den gefundenen Text und eine konkrete Handlung.
+- Der Hinweis „Unterstützendes Sicherheitstool – ersetzt keine individuelle
+  ärztliche, apothekerische oder ernährungstherapeutische Beratung.“ steht
+  unter jedem Ergebnis.
+- Signale: Akzentstreifen plus Text-Label (Rot/Gelb/Hinweis), keine
+  farbigen Flächen. Alle Inhalte über `escapeHtml`/`textContent`.
+
+**Datenschutz**
+
+- Personengruppen und Wirkstoffgruppen bleiben in `localStorage` des Geräts.
+  Sie gehen in keinen Request, kein Log, keine Push-Nachricht.
+- Der Server liefert nur Produktfakten und den Rückrufabgleich.
+
+**Quellen und Freigabe**
+
+- Keine Quellen erfinden. Regeln ohne geprüfte Quelle tragen
+  `sourceRef.status = "ungeprüft"`.
+- Der Katalog hat den Status ENTWURF. Vor einem Release für Patientinnen und
+  Patienten ist die fachliche Freigabe durch Arzt, Ernährungstherapie und
+  Apotheke Pflicht; erst dann darf der Hinweis „fachlich noch nicht
+  freigegeben“ aus der Oberfläche entfernt werden.
+
 ## Review-Checkliste
 
 Vor jedem Commit an UI-Code abhaken:
@@ -113,5 +175,7 @@ Vor jedem Commit an UI-Code abhaken:
 - [ ] Kein automatischer Kamera-Start, Netzwerk-Call mit Seiteneffekt oder
       Navigation beim Tab- oder Ansichtswechsel.
 - [ ] Texte sachlich, ohne Ausrufezeichen, Behandlungsteam bleibt im Loop.
+- [ ] Schutzcheck: `npm test` grün, GRÜN nur „Keine Warnzeichen erkannt“,
+      keine Gruppen- oder Medikamentendaten im Netzwerk.
 - [ ] API-Routen, Datenmodelle und JS-Funktionssignaturen unverändert
       (sofern die Aufgabe nicht ausdrücklich anderes verlangt).

@@ -413,6 +413,43 @@
     }
   }
 
+  /* Ganzen Text eines Fotos lesen, z. B. die Zutatenliste für den
+   * Schutzcheck. Ergebnis: { text, mean } (mean = mittlere Zuversicht 0–1,
+   * die schwächste Zeile zählt doppelt) oder null. Die Bewertung macht die
+   * Sicherheitsengine; eine unsichere Erkennung macht sie strenger. */
+  async function lesenText(datei) {
+    if (!(await bereit())) return null;
+    while (laeuft) await new Promise(function (r) { setTimeout(r, 80); });
+    laeuft = true;
+    try {
+      var bild = await createImageBitmap(datei);
+      var ganz = { x: 0, y: 0, b: bild.width, h: bild.height };
+      var text = '', mean = 0;
+      if (motor === 'paddle') {
+        var r = await paddle.ocr(ausschnitt(bild, ganz, 1600, 0));
+        var zeilen = ((r && r.src) || []).filter(function (z) { return z.text && z.text.trim(); });
+        text = zeilen.map(function (z) { return z.text; }).join('\n');
+        if (zeilen.length) {
+          var summe = 0, min = 1;
+          zeilen.forEach(function (z) { summe += z.mean; min = Math.min(min, z.mean); });
+          mean = (summe + min) / (zeilen.length + 1);
+        }
+      } else {
+        await worker.setParameters({ tessedit_pageseg_mode: '6' });
+        var t = await worker.recognize(aufbereitenAus(bild, ganz, Math.min(1, 1600 / Math.max(ganz.b, ganz.h)), 0));
+        text = (t && t.data && t.data.text) || '';
+        mean = ((t && t.data && t.data.confidence) || 0) / 100;
+      }
+      if (bild.close) bild.close();
+      text = text.trim();
+      return text ? { text: text, mean: mean } : null;
+    } catch (e) {
+      return null;
+    } finally {
+      laeuft = false;
+    }
+  }
+
   /* Datum beim Eintippen formatieren. Die Zahlentastatur des iPhones hat
    * keinen Punkt – deshalb werden die Punkte selbst gesetzt:
    * 14112027 → 14.11.2027, 141127 → 14.11.2027, 112027 → 11.2027 */
@@ -470,6 +507,7 @@
     lesen: lesen,
     ausText: ausText,
     lesenFoto: lesenFoto,
+    lesenText: lesenText,
     feldFormatieren: feldFormatieren,
     zustand: function () { return zustand; },
     motor: function () { return motor; },

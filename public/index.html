@@ -535,13 +535,55 @@
   .setting-card { padding: 18px; }
   .setting-card h3 { margin: 0 0 4px; font-size: 17px; font-weight: 650; }
   .setting-card p { margin: 0 0 10px; font-size: 15px; color: var(--muted); line-height: 1.5; }
-  /* Schutzcheck-Auswahl an das System anpassen */
-  .sc-einstellung select {
-    min-height: var(--tap) !important; font-size: 17px !important;
-    border-radius: var(--radius) !important; border: 1.5px solid var(--line-strong) !important;
-    padding: 12px 14px !important;
-  }
-  .schutzcheck { border-radius: var(--radius-l) !important; border: 0 !important; box-shadow: var(--shadow); font-size: 16px; }
+  /* ------------------------------------------------------ Schutzcheck */
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sc-gruppe { border: 0; margin: 0; padding: 0; }
+  .sc-gruppe legend { font-size: 15px; font-weight: 650; padding: 0; margin: 4px 0 6px; }
+  .sc-wahl, .sc-check { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; min-height: 44px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 16px; line-height: 1.4; }
+  .sc-wahl:last-of-type { border-bottom: 0; }
+  .sc-wahl input, .sc-check input { width: 24px; height: 24px; min-height: 24px; margin: 0; flex: 0 0 auto; accent-color: var(--primary); }
+  .sc-wahl strong { display: block; font-weight: 550; }
+  .sc-wahl small { display: block; color: var(--muted); font-size: 14px; }
+  .sc-erklaerung { font-size: 14px !important; color: var(--muted); margin: 8px 0 0 !important; }
+  .sc-erklaerung:empty { display: none; }
+  .sc-wirkstoffe { margin-top: 12px; }
+
+  .ampel { margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--line-strong); border-radius: var(--radius-l); padding: 18px; font-size: 16px; line-height: 1.5; }
+  .ampel-red { border-left-color: var(--warn-border); }
+  .ampel-yellow { border-left-color: var(--ask-border); }
+  .ampel-green { border-left-color: var(--safe-border); }
+  .ampel-kopf { display: flex; gap: 12px; align-items: center; }
+  .ampel-kopf svg { width: 32px; height: 32px; flex: 0 0 auto; }
+  .ampel-red .ampel-kopf svg { color: var(--warn); }
+  .ampel-yellow .ampel-kopf svg { color: var(--ask-border); }
+  .ampel-green .ampel-kopf svg { color: var(--safe-text); }
+  .ampel-name { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .ampel-titel { display: block; font-size: 20px; font-weight: 700; line-height: 1.25; }
+  .ampel-aktion { margin: 10px 0 12px; font-weight: 550; }
+  .ampel-geprueft { list-style: none; margin: 0 0 6px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; background: var(--surface-2); border-radius: var(--radius-s); font-size: 14px; }
+  .ampel-geprueft li { display: inline-flex; align-items: center; gap: 4px; }
+  .ampel-geprueft svg { width: 16px; height: 16px; }
+  .ampel-geprueft .ja svg { color: var(--link); }
+  .ampel-geprueft .nein { color: var(--muted); }
+  .ampel-bereich { margin: 16px 0 6px; font-size: 13px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .sig-liste { list-style: none; margin: 0; padding: 0; }
+  .sig { display: flex; flex-direction: column; gap: 2px; padding: 10px 0 10px 12px; border-left: 3px solid var(--line-strong); margin-bottom: 8px; }
+  .sig-red { border-left-color: var(--warn-border); }
+  .sig-yellow { border-left-color: var(--ask-border); }
+  .sig-stufe { font-size: 13px; font-weight: 650; color: var(--muted); }
+  .sig-red .sig-stufe { color: var(--warn); }
+  .sig-yellow .sig-stufe { color: var(--ask-text); }
+  .sig-titel { font-weight: 650; }
+  .sig-fund { font-size: 15px; }
+  .sig-text { font-size: 15px; color: var(--muted); }
+  .sig-tun { font-size: 15px; font-weight: 550; }
+  .ampel-angaben { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .ampel-frage { display: block; margin: 0; font-size: 15px; font-weight: 650; }
+  .ampel-angaben .sc-check { border-bottom: 0; }
+  .ampel-angaben textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 12px; border: 1.5px solid var(--line-strong); border-radius: var(--radius); background: var(--surface-2); color: var(--text); }
+  .sc-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sc-knoepfe button { flex: 1 1 180px; }
+  .ampel-fuss { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
 
   /* ------------------------------------------------------ Navigation */
   nav.tabbar {
@@ -1027,14 +1069,13 @@
       </div>
     </div>
 
-    <!-- Schutzcheck: Empfindlichkeit.
-         Bewusst ohne Diagnoseabfrage. Die Auswahl bleibt in localStorage und
-         wird nicht an den Server geschickt – sonst wäre sie ein Rückschluss
-         auf den Gesundheitszustand und damit ein Gesundheitsdatum. -->
+    <!-- Schutzcheck: Personengruppen und Wirkstoffgruppen.
+         Die Auswahl bleibt in localStorage und wird nie an den Server
+         geschickt – sie wäre ein Gesundheitsdatum. -->
     <h2 class="group-title">Schutzcheck</h2>
     <div class="card setting-card">
       <h3>Wie streng soll bewertet werden?</h3>
-      <p>Es wird kein Grund und keine Diagnose abgefragt.</p>
+      <p>Die Ampel richtet sich nach der strengsten gewählten Gruppe. Besprich die Auswahl mit deinem Behandlungsteam.</p>
       <div id="schutzcheck-einstellung"></div>
     </div>
 
@@ -1088,11 +1129,12 @@
   </button>
 </nav>
 
-<!-- Schutzcheck: Bewertung der Vorsichtsstufe. Bringt sein eigenes Styling mit
-     und lädt die Regeltabelle (regeln.json) selbst nach. Muss vor dem
-     Hauptskript stehen, damit window.Schutzcheck dort verfügbar ist. -->
+<!-- Schutzcheck: Ampel aus Sicherheitsengine und Regelkatalog (safety/).
+     Wird im Browser berechnet; Personengruppen verlassen das Gerät nicht.
+     Muss vor dem Hauptskript stehen, damit window.Schutzcheck verfügbar ist. -->
 <script src="gs1.js"></script>
 <script src="mhd-scan.js"></script>
+<script src="safety/safetyEngine.js"></script>
 <script src="schutzcheck.js"></script>
 
 <script type="module">
@@ -2099,11 +2141,14 @@
     const ergebnis = slot.querySelector('.result');
     if (ergebnis) ergebnis.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-    // Schutzcheck unter das Rückrufergebnis hängen. Die Bewertung passiert im
-    // Browser – der Server liefert nur die Produktfakten und die für alle
-    // gleiche Regeltabelle und erfährt die Empfindlichkeit nicht.
+    // Schutzcheck unter das Rückrufergebnis hängen. Die Ampel berechnet die
+    // Sicherheitsengine im Browser – der Server liefert nur Produktfakten und
+    // den Rückrufabgleich und erfährt die Personengruppe nicht.
     if (window.Schutzcheck) {
-      Schutzcheck.anzeigen(data.produkt, slot, apiBase);
+      const rueckruf = data.status === 'treffer_bestaetigt' ? 'active'
+        : ['charge_weicht_ab', 'rueckfrage', 'nur_charge_hinweis'].includes(data.status) ? 'unclear'
+        : data.status === 'name_noetig' ? 'unknown' : 'clear';
+      Schutzcheck.anzeigen(data.produkt, slot, apiBase, { recallStatus: rueckruf, expiryText: mhd });
     }
 
     // Ohne verwertbare Angaben nichts speichern.
@@ -2592,7 +2637,7 @@
   // Erst die Backend-Adresse festlegen, dann Daten laden – sonst würden die
   // Rückrufe noch von der falschen Adresse angefragt.
   (async function start() {
-    // Auswahlfeld für die Empfindlichkeit im Ratgeber-Tab aufbauen.
+    // Auswahl der Personengruppen für den Schutzcheck aufbauen.
     if (window.Schutzcheck) {
       Schutzcheck.renderEinstellung(document.getElementById('schutzcheck-einstellung'));
     }

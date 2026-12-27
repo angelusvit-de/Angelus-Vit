@@ -1,356 +1,287 @@
-/* Angelus Vit – Schutzcheck
+/* Angelus Vit – Schutzcheck (Oberfläche)
  *
- * Bewertet ein Produkt gegen die Regeltabelle (regeln.json) und liefert eine
- * Vorsichtsstufe: rot, gelb, gruen oder unbekannt.
+ * Zeigt die Ampel der Sicherheitsengine (safety/safetyEngine.js) und die
+ * Auswahl der Personengruppen. Die Bewertung selbst passiert in der Engine,
+ * deterministisch nach dem Regelkatalog (safety/rulesCatalog.json).
  *
- * WICHTIG – Datenschutz: Dieses Modul läuft vollständig auf dem Gerät. Die
- * gewählte Empfindlichkeit wird NICHT an den Server geschickt und liegt nur in
- * localStorage. Der Server liefert ausschließlich Produktfakten und die für
- * alle identische Regeltabelle; er erfährt nicht, welche Stufe jemand gewählt
- * hat und damit auch nichts über dessen Gesundheitszustand.
- *
- * Grundhaltung: Der Schutzcheck verbietet nichts. Er nennt ein Risiko und
- * seinen Grund, die Entscheidung bleibt beim Menschen. Deshalb gibt es zu
- * jeder Farbe immer einen Klartext dazu.
+ * Datenschutz: Personengruppen und Wirkstoffgruppen liegen nur in
+ * localStorage dieses Geräts und werden nie an den Server geschickt. Der
+ * Server liefert nur Produktfakten und den Rückrufabgleich.
  */
-
 (function (global) {
   'use strict';
 
-  var SPEICHER_SCHLUESSEL = 'angelusvit.empfindlichkeit';
-  var RANG = { unbekannt: 0, gruen: 1, gelb: 2, rot: 3 };
+  var SCHLUESSEL_KOHORTEN = 'angelusvit.schutz.kohorten';
+  var SCHLUESSEL_WIRKSTOFFE = 'angelusvit.schutz.wirkstoffe';
+  var ALTER_SCHLUESSEL = 'angelusvit.empfindlichkeit';
 
-  var regelCache = null;
-
-  // -------------------------------------------------------------------- Setup
-
-  var EMPFINDLICHKEITEN = [
-    { id: 'standard',       label: 'Standard',          hinweis: 'Grundschutz vor den wichtigsten Erregern' },
-    { id: 'streng',         label: 'Streng',            hinweis: 'Für stark geschwächte Abwehr' },
-    { id: 'schwangerschaft',label: 'Schwangerschaft',   hinweis: 'Zusätzlich Alkohol, Leber und Quecksilber' },
-    { id: 'saeugling',      label: 'Säugling im Haushalt', hinweis: 'Zusätzlich Honig' }
+  var KOHORTEN = [
+    { id: 'chemo_neutropenia', label: 'Chemotherapie oder Krebsbehandlung', hinweis: 'auch bei wenigen Abwehrzellen (Neutropenie)' },
+    { id: 'transplant_immunosupp', label: 'Organ- oder Stammzelltransplantation', hinweis: 'mit Medikamenten gegen Abstoßung' },
+    { id: 'biologics_autoimmune', label: 'Autoimmunerkrankung mit Biologika, JAK-Hemmern, MTX oder Kortison', hinweis: 'z. B. Rheuma, Morbus Crohn, Colitis' },
+    { id: 'hiv_primary_immunodef', label: 'Angeborener oder erworbener Immundefekt', hinweis: 'z. B. HIV, fehlende Milz' },
+    { id: 'pregnancy_lactation', label: 'Schwangerschaft oder Stillzeit', hinweis: '' },
+    { id: 'elderly_frail', label: 'Hohes Alter oder viele Medikamente', hinweis: '' },
+    { id: 'infant_household', label: 'Säugling unter 12 Monaten im Haushalt', hinweis: 'zusätzlich Honig' }
+  ];
+  var WIRKSTOFFE = [
+    { id: 'med_cyp3a4_immunosupp', label: 'Tacrolimus, Ciclosporin, Sirolimus, Everolimus', hinweis: 'auch bestimmte Statine, Blutdruck- und Krebsmedikamente' },
+    { id: 'med_warfarin_vka', label: 'Marcumar oder Warfarin', hinweis: '' },
+    { id: 'med_mtx_liver', label: 'Methotrexat oder leberbelastende Therapie', hinweis: '' },
+    { id: 'med_maoi', label: 'MAO-Hemmer', hinweis: '' },
+    { id: 'med_nephro_kalium', label: 'Nierenschwäche oder kaliumsparende Medikamente', hinweis: '' }
   ];
 
-  // Bewusst ohne Diagnoseabfrage: Wer „streng" wählt, muss keinen Grund nennen.
-  function getEmpfindlichkeit() {
-    try {
-      var wert = global.localStorage.getItem(SPEICHER_SCHLUESSEL);
-      return wert || 'standard';
-    } catch (e) {
-      return 'standard'; // privater Modus o. Ä. – Standard ist die sichere Annahme
-    }
-  }
-
-  function setEmpfindlichkeit(id) {
-    try {
-      global.localStorage.setItem(SPEICHER_SCHLUESSEL, id);
-    } catch (e) { /* nicht speicherbar, gilt dann nur für diese Sitzung */ }
-  }
-
-  async function ladeRegeln(basis) {
-    if (regelCache) return regelCache;
-    var pfad = (basis || '') + '/regeln.json';
-    var res = await fetch(pfad, { cache: 'no-cache' });
-    if (!res.ok) throw new Error('Regeltabelle nicht ladbar (' + res.status + ')');
-    regelCache = await res.json();
-    return regelCache;
-  }
-
-  // ---------------------------------------------------------------- Bewertung
-
-  function alsListe(wert) {
-    if (!wert) return [];
-    return Array.isArray(wert) ? wert : [wert];
-  }
-
-  // Kategorien und Labels sind Tags wie "en:soft-cheeses" – exakter Vergleich.
-  function tagTrifft(produktTags, regelTags) {
-    if (!regelTags || !regelTags.length) return false;
-    var vorhanden = alsListe(produktTags).map(function (t) {
-      return String(t).toLowerCase();
-    });
-    return regelTags.some(function (gesucht) {
-      return vorhanden.indexOf(String(gesucht).toLowerCase()) !== -1;
-    });
-  }
-
-  // Zutatentext ist Fließtext – Teilstringsuche, kleingeschrieben.
-  function zutatTrifft(zutatentext, muster) {
-    if (!muster || !muster.length || !zutatentext) return false;
-    var text = String(zutatentext).toLowerCase();
-    return muster.some(function (m) {
-      return text.indexOf(String(m).toLowerCase()) !== -1;
-    });
-  }
-
-  function bedingungErfuellt(produkt, bed) {
-    if (!bed) return false;
-    return tagTrifft(produkt.kategorien, bed.kategorien) ||
-           tagTrifft(produkt.labels, bed.labels) ||
-           zutatTrifft(produkt.zutaten, bed.zutaten);
-  }
-
-  /* Liefert:
-   *   { stufe, treffer: [...], datenlage, empfindlichkeit }
-   *
-   * datenlage unterscheidet drei Fälle, und diese Unterscheidung ist der
-   * wichtigste Teil der ganzen Funktion:
-   *   'keine'  – über das Produkt ist nichts bekannt. Das ist NICHT grün.
-   *              Fehlende Daten als Entwarnung auszugeben wäre der gefährlichste
-   *              Fehler, den dieser Code machen könnte.
-   *   'duenn'  – nur ein Name, keine Kategorie und keine Zutaten.
-   *   'gut'    – Kategorien und/oder Zutaten liegen vor.
-   */
-  function bewerte(produkt, regelwerk, empfindlichkeit) {
-    empfindlichkeit = empfindlichkeit || getEmpfindlichkeit();
-    produkt = produkt || {};
-
-    var hatKategorien = alsListe(produkt.kategorien).length > 0;
-    var hatZutaten = !!(produkt.zutaten && String(produkt.zutaten).trim());
-    var datenlage = (hatKategorien || hatZutaten) ? 'gut'
-                  : (produkt.name ? 'duenn' : 'keine');
-
-    if (datenlage !== 'gut') {
-      return {
-        stufe: 'unbekannt',
-        treffer: [],
-        datenlage: datenlage,
-        empfindlichkeit: empfindlichkeit
-      };
-    }
-
-    var treffer = [];
-    var entwarnungen = [];
-    var regeln = (regelwerk && regelwerk.regeln) || [];
-
-    for (var i = 0; i < regeln.length; i++) {
-      var regel = regeln[i];
-      var stufe = regel.stufe && regel.stufe[empfindlichkeit];
-      if (!stufe) continue;                               // gilt für diese Stufe nicht
-      if (!bedingungErfuellt(produkt, regel.trifft)) continue;
-
-      // Ausnahme greift: Die Regel hätte zugeschlagen, tut es aber nicht.
-      // Das wird festgehalten statt stillschweigend verworfen – wer "Rohmilch"
-      // auf der Packung liest und eine grüne Ampel sieht, misstraut sonst
-      // zu Recht der Anzeige.
-      if (bedingungErfuellt(produkt, regel.ausser)) {
-        if (regel.entwarnung) {
-          entwarnungen.push({ id: regel.id, titel: regel.titel, text: regel.entwarnung });
-        }
-        continue;
-      }
-
-      treffer.push({
-        id: regel.id,
-        titel: regel.titel,
-        stufe: stufe,
-        grund: regel.grund,
-        pruefen: regel.pruefen || null,
-        sicherheit: regel.sicherheit || 'mittel'
-      });
-    }
-
-    treffer.sort(function (a, b) { return RANG[b.stufe] - RANG[a.stufe]; });
-
-    var hoechste = treffer.length ? treffer[0].stufe : 'gruen';
-
-    return {
-      stufe: hoechste,
-      treffer: treffer,
-      entwarnungen: entwarnungen,
-      datenlage: datenlage,
-      empfindlichkeit: empfindlichkeit
-    };
-  }
-
-  // ------------------------------------------------------------- Darstellung
-
-  var TEXTE = {
-    rot:       { label: 'Rot',       kurz: 'Für dich nicht geeignet' },
-    gelb:      { label: 'Gelb',      kurz: 'Bitte auf der Packung nachsehen' },
-    gruen:     { label: 'Grün',      kurz: 'Keine bekannte Risikogruppe' },
-    unbekannt: { label: 'Unbekannt', kurz: 'Keine Produktdaten vorhanden' }
+  var STUFE_TEXT = { red: 'Rot', yellow: 'Gelb', info: 'Hinweis' };
+  var ICON = {
+    red: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>',
+    yellow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>',
+    green: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    fehlt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg>'
   };
 
-  function escape(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  var katalogCache = null;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
   }
 
-  function renderAmpel(ergebnis) {
-    var t = TEXTE[ergebnis.stufe] || TEXTE.unbekannt;
-    var html = '<div class="schutzcheck sc-' + ergebnis.stufe + '">';
-    html += '<div class="sc-kopf"><span class="sc-punkt"></span>' +
-            '<span class="sc-titel">Schutzcheck: ' + escape(t.label) + '</span></div>';
-    html += '<p class="sc-kurz">' + escape(t.kurz) + '</p>';
-
-    if (ergebnis.stufe === 'unbekannt') {
-      html += '<p class="sc-hinweis">Zu diesem Produkt liegen keine Zutaten- oder ' +
-              'Kategoriedaten vor. Das ist keine Entwarnung – es heißt nur, dass ' +
-              'nichts geprüft werden konnte.</p>';
-    } else if (!ergebnis.treffer.length) {
-      html += '<p class="sc-hinweis">Dieses Produkt fällt in keine der bekannten ' +
-              'Risikogruppen. Das ersetzt keinen Blick auf die Packung.</p>';
-    } else {
-      html += '<ul class="sc-liste">';
-      for (var i = 0; i < ergebnis.treffer.length; i++) {
-        var tr = ergebnis.treffer[i];
-        html += '<li class="sc-treffer sc-t-' + tr.stufe + '">';
-        html += '<span class="sc-grund">' + escape(tr.grund) + '</span>';
-        if (tr.pruefen) {
-          html += '<span class="sc-pruefen">' + escape(tr.pruefen) + '</span>';
-        }
-        if (tr.sicherheit === 'niedrig') {
-          html += '<span class="sc-unsicher">Erfahrungswert – steht nicht in den Produktdaten</span>';
-        }
-        html += '</li>';
+  // ------------------------------------------------------------ Auswahl (lokal)
+  function lesenListe(schluessel) {
+    try {
+      var v = JSON.parse(global.localStorage.getItem(schluessel));
+      return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+  }
+  function speichernListe(schluessel, liste) {
+    try { global.localStorage.setItem(schluessel, JSON.stringify(liste)); } catch (e) {}
+  }
+  // Frühere Einstellung "Empfindlichkeit" einmalig übernehmen
+  (function umziehen() {
+    try {
+      var alt = global.localStorage.getItem(ALTER_SCHLUESSEL);
+      if (!alt) return;
+      if (!global.localStorage.getItem(SCHLUESSEL_KOHORTEN)) {
+        var neu = alt === 'schwangerschaft' ? ['pregnancy_lactation'] : alt === 'saeugling' ? ['infant_household'] : [];
+        speichernListe(SCHLUESSEL_KOHORTEN, neu);
       }
-      html += '</ul>';
-    }
+      global.localStorage.removeItem(ALTER_SCHLUESSEL);
+    } catch (e) {}
+  })();
 
-    // Entwarnungen stehen auch dann da, wenn die Ampel grün ist – sie erklären,
-    // warum ein auffälliger Hinweis auf der Packung hier nicht zählt.
-    var ew = ergebnis.entwarnungen || [];
-    for (var k = 0; k < ew.length; k++) {
-      html += '<p class="sc-entwarnung">' + escape(ew[k].text) + '</p>';
-    }
+  function getKohorten() { return lesenListe(SCHLUESSEL_KOHORTEN); }
+  function getWirkstoffe() { return lesenListe(SCHLUESSEL_WIRKSTOFFE); }
 
-    html += '<div class="sc-fuss">Einstellung: ' +
-            escape(labelFuer(ergebnis.empfindlichkeit)) +
-            ' · Bewertung erfolgt auf diesem Gerät</div>';
-    html += '</div>';
-    return html;
+  function auswahlText() {
+    var k = getKohorten();
+    if (!k.length) return 'Alle Risikogruppen (strengste Stufe)';
+    return KOHORTEN.filter(function (x) { return k.indexOf(x.id) !== -1; })
+      .map(function (x) { return x.label; }).join(', ');
   }
 
-  function labelFuer(id) {
-    for (var i = 0; i < EMPFINDLICHKEITEN.length; i++) {
-      if (EMPFINDLICHKEITEN[i].id === id) return EMPFINDLICHKEITEN[i].label;
-    }
-    return id;
+  async function ladeKatalog(basis) {
+    if (katalogCache) return katalogCache;
+    var res = await fetch((basis || '') + '/safety/rulesCatalog.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error('Regelkatalog nicht ladbar (' + res.status + ')');
+    katalogCache = await res.json();
+    return katalogCache;
   }
 
-  // Produktfelder aus der Backend-Antwort einsammeln. Tolerant gegenüber
-  // beiden Formen: angereichertes /api/check oder nackte Open-Food-Facts-Daten.
   function ausAntwort(produkt) {
-    if (!produkt) return {};
+    if (!produkt) return null;
     return {
-      name: produkt.name || produkt.product_name || null,
+      name: produkt.name || produkt.product_name || '',
       kategorien: produkt.kategorien || produkt.categories_tags || [],
       labels: produkt.labels || produkt.labels_tags || [],
-      zutaten: produkt.zutaten || produkt.ingredients_text_de ||
-               produkt.ingredients_text || ''
+      zutaten: produkt.zutaten || produkt.ingredients_text_de || produkt.ingredients_text || ''
     };
   }
 
-  // ------------------------------------------------- Einhängen mit einer Zeile
+  // ------------------------------------------------------------ Ergebnis
+  function signalHtml(s) {
+    var html = '<li class="sig sig-' + s.level + '">' +
+      '<span class="sig-stufe">' + STUFE_TEXT[s.level] + '</span>' +
+      '<strong class="sig-titel">' + esc(s.titleDe) + '</strong>';
+    if (s.matchedText) {
+      html += '<span class="sig-fund">' + (s.source === 'kategorie' ? 'Produktkategorie: ' : s.source === 'datum' ? 'Datum: ' :
+        s.source === 'angabe' ? '' : 'Auf der Packung: ') + '„' + esc(s.matchedText) + '“</span>';
+    }
+    if (s.downgradedBy) html += '<span class="sig-text">Abgestuft, weil vollständiges Durcherhitzen angegeben ist.</span>';
+    html += '<span class="sig-text">' + esc(s.reasonDe) + '</span>';
+    html += '<span class="sig-tun">' + esc(s.actionDe) + '</span>';
+    if (s.hygieneTipDe) html += '<span class="sig-text">' + esc(s.hygieneTipDe) + '</span>';
+    return html + '</li>';
+  }
 
-  /* Lädt die Regeln, bewertet und hängt die Ampel an ein Element an.
-   * Fehler werden bewusst geschluckt: Wenn der Schutzcheck nicht lädt, soll
-   * die Rückrufprüfung trotzdem sichtbar bleiben – sie ist die wichtigere
-   * der beiden Funktionen. */
-  async function anzeigen(produktRoh, zielElement, basis) {
-    if (!zielElement) return null;
+  function render(bericht, zustand, katalog) {
+    var a = bericht.audit;
+    var geprueft = [
+      ['Rückrufe', a.recallChecked], ['Zutaten', a.ingredientsChecked], ['Alkohol', a.alcoholChecked],
+      ['Medikamente', a.medInteractionsChecked], ['MHD', a.expiryChecked]
+    ];
+    var html = '<section class="ampel ampel-' + bericht.ampel + '" aria-live="polite">';
+    html += '<div class="ampel-kopf">' + ICON[bericht.ampel] + '<div><span class="ampel-name">Schutzcheck</span>' +
+      '<strong class="ampel-titel">' + esc(bericht.headlineDe) + '</strong></div></div>';
+    html += '<p class="ampel-aktion">' + esc(bericht.actionDe) + '</p>';
+
+    html += '<ul class="ampel-geprueft" aria-label="Geprüft">' + geprueft.map(function (g) {
+      return '<li class="' + (g[1] ? 'ja' : 'nein') + '">' + (g[1] ? ICON.ok : ICON.fehlt) + esc(g[0]) +
+        '<span class="sr-only">' + (g[1] ? ' geprüft' : ' nicht geprüft') + '</span></li>';
+    }).join('') + '</ul>';
+
+    // Gruppiert nach Bereich, innerhalb sortiert rot – gelb – Hinweis
+    bericht.groupOrder.forEach(function (d) {
+      var liste = bericht.groups[d];
+      if (!liste || !liste.length) return;
+      html += '<h4 class="ampel-bereich">' + esc(liste[0].domainDe) + '</h4><ul class="sig-liste">' +
+        liste.map(signalHtml).join('') + '</ul>';
+    });
+
+    // Angaben, die nur der Mensch machen kann
+    html += '<div class="ampel-angaben">';
+    html += '<p class="ampel-frage" id="sc-zub-label">Wie wird es gegessen?</p>' +
+      '<div class="segmented sc-zub" role="radiogroup" aria-labelledby="sc-zub-label">' +
+      [['unknown', 'Unklar'], ['raw', 'Roh / kalt'], ['heated', 'Durcherhitzt']].map(function (z) {
+        return '<button type="button" role="radio" data-zub="' + z[0] + '" aria-checked="' + (zustand.preparation === z[0]) + '">' + z[1] + '</button>';
+      }).join('') + '</div>';
+    html += '<label class="sc-check"><input type="checkbox" id="sc-schaden"' + (zustand.packagingDamage ? ' checked' : '') +
+      '> Verpackung verbeult, aufgebläht oder undicht</label>';
+    if (!bericht.audit.ingredientsChecked || zustand.labelText) {
+      html += '<label for="sc-etikett" class="ampel-frage">Zutaten von der Packung</label>' +
+        '<textarea id="sc-etikett" rows="3" placeholder="Zutatenliste abtippen oder fotografieren">' + esc(zustand.labelText) + '</textarea>' +
+        '<div class="sc-knoepfe"><button type="button" class="button-secondary" id="sc-foto">Zutaten fotografieren</button>' +
+        '<button type="button" class="button-secondary" id="sc-neu">Neu bewerten</button></div>' +
+        '<input type="file" id="sc-foto-datei" accept="image/*" capture="environment" hidden>';
+    }
+    html += '</div>';
+
+    html += '<p class="ampel-fuss">Gruppen: ' + esc(auswahlText()) +
+      (bericht.medGroupsApplied.length ? ' · Wirkstoff-Filter aktiv' : '') +
+      ' · Regelkatalog ' + esc(katalog.catalogVersion) + ' (fachlich noch nicht freigegeben) · berechnet auf diesem Gerät</p>';
+    html += '<p class="ampel-fuss">Unterstützendes Sicherheitstool – ersetzt keine individuelle ärztliche, apothekerische oder ernährungstherapeutische Beratung.</p>';
+    return html + '</section>';
+  }
+
+  /* Bewertet und hängt die Ampel an. kontext: { recallStatus, recallCurrent, expiryText }
+   * Fehler werden geschluckt: Die Rückrufprüfung bleibt sichtbar, auch wenn
+   * der Schutzcheck nicht lädt. */
+  async function anzeigen(produktRoh, zielElement, basis, kontext) {
+    if (!zielElement || !global.SafetyEngine) return null;
+    kontext = kontext || {};
     try {
-      var regeln = await ladeRegeln(basis);
-      var ergebnis = bewerte(ausAntwort(produktRoh), regeln, getEmpfindlichkeit());
-      zielElement.insertAdjacentHTML('beforeend', renderAmpel(ergebnis));
-      return ergebnis;
+      var katalog = await ladeKatalog(basis);
+      var box = global.document.createElement('div');
+      zielElement.appendChild(box);
+      var zustand = { preparation: 'unknown', packagingDamage: false, labelText: '', ocrConfidence: null };
+
+      function bewerten() {
+        var bericht = global.SafetyEngine.evaluate({
+          product: ausAntwort(produktRoh),
+          recallStatus: kontext.recallStatus || 'unknown',
+          recallCurrent: kontext.recallCurrent !== false,
+          expiryText: kontext.expiryText || '',
+          cohorts: getKohorten(),
+          medGroups: getWirkstoffe(),
+          preparation: zustand.preparation,
+          packagingDamage: zustand.packagingDamage,
+          labelText: zustand.labelText,
+          ocrConfidence: zustand.ocrConfidence
+        }, katalog);
+        box.innerHTML = render(bericht, zustand, katalog);
+        binden();
+        return bericht;
+      }
+
+      function binden() {
+        box.querySelectorAll('[data-zub]').forEach(function (b) {
+          b.addEventListener('click', function () { zustand.preparation = b.dataset.zub; bewerten(); });
+        });
+        var schaden = box.querySelector('#sc-schaden');
+        if (schaden) schaden.addEventListener('change', function () { zustand.packagingDamage = schaden.checked; bewerten(); });
+        var feld = box.querySelector('#sc-etikett');
+        var neu = box.querySelector('#sc-neu');
+        if (neu) neu.addEventListener('click', function () {
+          zustand.labelText = feld.value.trim();
+          zustand.ocrConfidence = null;   // selbst getippt: keine Texterkennung
+          bewerten();
+        });
+        var foto = box.querySelector('#sc-foto'), datei = box.querySelector('#sc-foto-datei');
+        if (foto && datei) {
+          foto.addEventListener('click', function () { datei.click(); });
+          datei.addEventListener('change', async function () {
+            var f = datei.files && datei.files[0];
+            if (!f || !global.MHDScan || !global.MHDScan.lesenText) return;
+            foto.textContent = 'Text wird gelesen …';
+            foto.disabled = true;
+            var erg = await global.MHDScan.lesenText(f);
+            if (erg && erg.text) {
+              zustand.labelText = erg.text;
+              zustand.ocrConfidence = erg.mean;
+              bewerten();
+            } else {
+              foto.textContent = 'Nichts erkannt – bitte abtippen';
+              foto.disabled = false;
+            }
+          });
+        }
+      }
+
+      return bewerten();
     } catch (e) {
       if (global.console) console.warn('[schutzcheck] nicht verfügbar:', e.message);
       return null;
     }
   }
 
-  /* Auswahlfeld für die Empfindlichkeit. Fragt bewusst keine Diagnose ab –
-   * wer "streng" wählt, muss keinen Grund angeben, und der Server erfährt
-   * die Auswahl nicht. */
-  function renderEinstellung(zielElement, beiAenderung) {
+  // ------------------------------------------------------------ Einstellungen
+  function renderEinstellung(zielElement) {
     if (!zielElement) return;
-    var aktuell = getEmpfindlichkeit();
-    var html = '<div class="sc-einstellung"><label for="sc-empf">Empfindlichkeit</label>' +
-               '<select id="sc-empf">';
-    for (var i = 0; i < EMPFINDLICHKEITEN.length; i++) {
-      var e = EMPFINDLICHKEITEN[i];
-      html += '<option value="' + e.id + '"' + (e.id === aktuell ? ' selected' : '') +
-              '>' + escape(e.label) + '</option>';
+    var k = getKohorten(), w = getWirkstoffe();
+    function zeile(art, e, an) {
+      return '<label class="sc-wahl"><input type="checkbox" data-' + art + '="' + e.id + '"' + (an ? ' checked' : '') + '>' +
+        '<span><strong>' + esc(e.label) + '</strong>' + (e.hinweis ? '<small>' + esc(e.hinweis) + '</small>' : '') + '</span></label>';
     }
-    html += '</select><p class="sc-einstellung-hinweis"></p></div>';
-    zielElement.innerHTML = html;
+    zielElement.innerHTML =
+      '<fieldset class="sc-gruppe"><legend>Für wen wird geprüft?</legend>' +
+      KOHORTEN.map(function (e) { return zeile('k', e, k.indexOf(e.id) !== -1); }).join('') +
+      '<p class="sc-erklaerung" id="sc-auswahl-hinweis"></p></fieldset>' +
+      '<details class="more sc-wirkstoffe"' + (w.length ? ' open' : '') + '><summary>Medikamente berücksichtigen (optional)</summary>' +
+      '<fieldset class="sc-gruppe"><legend class="sr-only">Wirkstoffgruppen</legend>' +
+      WIRKSTOFFE.map(function (e) { return zeile('w', e, w.indexOf(e.id) !== -1); }).join('') +
+      '</fieldset></details>' +
+      '<p class="sc-erklaerung">Mehrfachauswahl möglich, es gilt die strengste Regel. Die Auswahl bleibt nur auf diesem Gerät und wird nie an den Server geschickt.</p>';
 
-    var select = zielElement.querySelector('#sc-empf');
-    var hinweis = zielElement.querySelector('.sc-einstellung-hinweis');
-
-    function zeigeHinweis() {
-      for (var j = 0; j < EMPFINDLICHKEITEN.length; j++) {
-        if (EMPFINDLICHKEITEN[j].id === select.value) {
-          hinweis.textContent = EMPFINDLICHKEITEN[j].hinweis +
-            ' · Diese Einstellung bleibt auf dem Gerät.';
-          return;
-        }
+    var hinweis = zielElement.querySelector('#sc-auswahl-hinweis');
+    function aktualisieren() {
+      hinweis.textContent = getKohorten().length ? '' : 'Nichts ausgewählt: Es gilt die strengste Stufe aller Risikogruppen.';
+    }
+    aktualisieren();
+    zielElement.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t.dataset.k !== undefined) {
+        var liste = getKohorten().filter(function (x) { return x !== t.dataset.k; });
+        if (t.checked) liste.push(t.dataset.k);
+        speichernListe(SCHLUESSEL_KOHORTEN, liste);
+        aktualisieren();
+      } else if (t.dataset.w !== undefined) {
+        var lw = getWirkstoffe().filter(function (x) { return x !== t.dataset.w; });
+        if (t.checked) lw.push(t.dataset.w);
+        speichernListe(SCHLUESSEL_WIRKSTOFFE, lw);
       }
-    }
-    zeigeHinweis();
-
-    select.addEventListener('change', function () {
-      setEmpfindlichkeit(select.value);
-      zeigeHinweis();
-      if (typeof beiAenderung === 'function') beiAenderung(select.value);
     });
   }
 
-  // --------------------------------------------------------------- Styling
-  // Das Modul bringt sein eigenes Stylesheet mit, damit beim Einbau nur eine
-  // Script-Zeile nötig ist und die index.html nicht angefasst werden muss.
-  var CSS = [
-    '.schutzcheck{margin-top:12px;border:1px solid var(--line,#d8d8d8);border-radius:10px;padding:14px 16px;background:var(--card,#fff)}',
-    '.schutzcheck .sc-kopf{display:flex;align-items:center;gap:9px;font-weight:600}',
-    '.schutzcheck .sc-punkt{width:13px;height:13px;border-radius:50%;flex:0 0 auto}',
-    '.sc-rot .sc-punkt{background:#c0392b}.sc-gelb .sc-punkt{background:#d79a1e}',
-    '.sc-gruen .sc-punkt{background:#2e7d52}.sc-unbekannt .sc-punkt{background:#8a8a8a}',
-    '.sc-rot{border-left:4px solid #c0392b}.sc-gelb{border-left:4px solid #d79a1e}',
-    '.sc-gruen{border-left:4px solid #2e7d52}.sc-unbekannt{border-left:4px solid #8a8a8a}',
-    '.schutzcheck .sc-kurz{margin:7px 0 0;font-size:14.5px}',
-    '.schutzcheck .sc-hinweis{margin:7px 0 0;font-size:13.5px;opacity:.78;line-height:1.5}',
-    '.schutzcheck .sc-liste{list-style:none;margin:11px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}',
-    '.schutzcheck .sc-treffer{padding-left:11px;border-left:2px solid #ddd}',
-    '.sc-t-rot{border-left-color:#c0392b}.sc-t-gelb{border-left-color:#d79a1e}',
-    '.schutzcheck .sc-grund{display:block;font-size:14px;font-weight:500}',
-    '.schutzcheck .sc-pruefen{display:block;font-size:13px;opacity:.78;margin-top:3px;line-height:1.5}',
-    '.schutzcheck .sc-unsicher{display:block;font-size:11.5px;opacity:.62;margin-top:4px;font-style:italic}',
-    '.schutzcheck .sc-entwarnung{margin:11px 0 0;font-size:13px;opacity:.82;line-height:1.5;padding-left:11px;border-left:2px solid #2e7d52}',
-    '.schutzcheck .sc-fuss{margin-top:12px;padding-top:9px;border-top:1px solid var(--line,#eee);font-size:11.5px;opacity:.6}',
-    '.sc-einstellung{display:flex;flex-direction:column;gap:6px;margin:10px 0}',
-    '.sc-einstellung label{font-size:13px;font-weight:600}',
-    '.sc-einstellung select{padding:9px 10px;border-radius:8px;border:1px solid var(--line,#ccc);font-size:15px;background:var(--card,#fff);color:inherit}',
-    '.sc-einstellung-hinweis{margin:0;font-size:12.5px;opacity:.7;line-height:1.45}'
-  ].join('');
-
-  function styleEinfuegen() {
-    if (!global.document || global.document.getElementById('sc-style')) return;
-    var el = global.document.createElement('style');
-    el.id = 'sc-style';
-    el.textContent = CSS;
-    global.document.head.appendChild(el);
-  }
-  if (global.document) {
-    if (global.document.readyState === 'loading') {
-      global.document.addEventListener('DOMContentLoaded', styleEinfuegen);
-    } else {
-      styleEinfuegen();
-    }
-  }
-
   global.Schutzcheck = {
-    EMPFINDLICHKEITEN: EMPFINDLICHKEITEN,
-    ladeRegeln: ladeRegeln,
-    getEmpfindlichkeit: getEmpfindlichkeit,
-    setEmpfindlichkeit: setEmpfindlichkeit,
-    bewerte: bewerte,
-    renderAmpel: renderAmpel,
+    KOHORTEN: KOHORTEN,
+    WIRKSTOFFE: WIRKSTOFFE,
+    getKohorten: getKohorten,
+    getWirkstoffe: getWirkstoffe,
+    ladeKatalog: ladeKatalog,
     ausAntwort: ausAntwort,
     anzeigen: anzeigen,
     renderEinstellung: renderEinstellung
   };
-
 })(window);

@@ -1,0 +1,2091 @@
+{
+ "catalogVersion": "1.0.0",
+ "status": "ENTWURF – fachlich noch nicht freigegeben. Vor Einsatz bei Patienten Prüfung durch Arzt, Ernährungstherapie und Apotheke.",
+ "approvedMatrix": "docs/schutzcheck-matrix.html (Freigabe Projektleitung 27.12.2026)",
+ "cohorts": [
+  "chemo_neutropenia",
+  "transplant_immunosupp",
+  "biologics_autoimmune",
+  "hiv_primary_immunodef",
+  "pregnancy_lactation",
+  "elderly_frail",
+  "infant_household"
+ ],
+ "medGroups": [
+  "med_cyp3a4_immunosupp",
+  "med_warfarin_vka",
+  "med_mtx_liver",
+  "med_maoi",
+  "med_nephro_kalium"
+ ],
+ "riskCategories": {
+  "categories": [
+   "en:cheeses",
+   "en:sausages",
+   "en:meats",
+   "en:prepared-meats",
+   "en:hams",
+   "en:fishes",
+   "en:seafood",
+   "en:salads",
+   "en:milks",
+   "en:dairies",
+   "en:eggs",
+   "en:meals",
+   "en:prepared-meals",
+   "en:dietary-supplements",
+   "en:delicatessen"
+  ],
+  "terms": [
+   "käse",
+   "wurst",
+   "schinken",
+   "salami",
+   "fisch",
+   "lachs",
+   "hering",
+   "salat",
+   "milch",
+   "joghurt",
+   "quark",
+   "sahne",
+   "fertiggericht",
+   "nahrungsergänzung",
+   "kapseln",
+   "feinkost"
+  ],
+  "regex": [
+   "(?<!\\p{L})eier?(?!\\p{L})"
+  ]
+ },
+ "rules": [
+  {
+   "id": "raw_milk_unpasteurized",
+   "domain": "A",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "red",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "red",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": "info",
+   "heatedPhrases": [
+    "vor\\s+(dem\\s+)?verzehr[^.]{0,40}(erhitz|abkoch)",
+    "(über|>)\\s*72\\s*°"
+   ],
+   "heatedOnlyByLabel": true,
+   "matchers": {
+    "terms": [
+     "rohmilch",
+     "vorzugsmilch",
+     "lait cru",
+     "raw milk",
+     "latte crudo",
+     "leche cruda"
+    ],
+    "categories": [
+     "en:raw-milks",
+     "en:raw-milk",
+     "en:raw-milk-cheeses"
+    ],
+    "labels": [
+     "en:raw-milk"
+    ]
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [
+     "nicht\\s+aus\\s+rohmilch",
+     "ohne\\s+rohmilch"
+    ],
+    "cancelIf": []
+   },
+   "titleDe": "Aus Rohmilch",
+   "reasonDe": "Rohmilch wird nicht erhitzt und kann Listerien, Salmonellen, EHEC und Campylobacter enthalten.",
+   "actionDe": "Nicht essen oder trinken.",
+   "hygieneTipDe": "Nur verwenden, wenn ausdrücklich vor dem Verzehr über 72 °C erhitzt.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "soft_mold_rind_cheese",
+   "domain": "A",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "red",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "red",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": "info",
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "weichkäse",
+     "brie",
+     "camembert",
+     "gorgonzola",
+     "roquefort",
+     "limburger",
+     "harzer",
+     "mascarpone",
+     "ricotta",
+     "schimmelkäse",
+     "edelschimmel",
+     "blauschimmel",
+     "weißschimmel",
+     "weissschimmel",
+     "rotkultur",
+     "rotschmier",
+     "oberflächenreifung",
+     "rinde zum verzehr geeignet",
+     "rinde ist zum verzehr geeignet",
+     "rinde essbar",
+     "essbare rinde",
+     "romadur",
+     "münsterkäse"
+    ],
+    "categories": [
+     "en:soft-cheeses",
+     "en:blue-cheeses",
+     "en:washed-rind-cheeses",
+     "en:camembert",
+     "en:brie",
+     "en:gorgonzola",
+     "en:roquefort",
+     "en:mascarpone",
+     "en:ricotta"
+    ],
+    "labels": []
+   },
+   "regex": [
+    "feta[^.]{0,40}(offen|theke|lake\\s+lose)"
+   ],
+   "offCategories": [],
+   "negations": {
+    "strip": [
+     "rinde\\s+(ist\\s+)?nicht\\s+(zum\\s+verzehr\\s+)?(geeignet|essbar)"
+    ],
+    "cancelIf": []
+   },
+   "titleDe": "Weich-, Schimmel- oder Rotkulturkäse",
+   "reasonDe": "In Weichkäse und auf Käserinden können sich Listerien auch nach der Pasteurisierung vermehren.",
+   "actionDe": "Nicht essen.",
+   "hygieneTipDe": "Rinde abschneiden schützt nicht sicher. Nur vollständig durchgebacken (z. B. Ofenkäse) verwenden.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "raw_egg",
+   "domain": "A",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "red",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "red",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": "info",
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "rohes ei",
+     "rohe eier",
+     "roh ei",
+     "weich gekocht",
+     "weichgekocht",
+     "tiramisu",
+     "mousse au chocolat",
+     "schokoladenmousse",
+     "zabaione",
+     "zabaglione",
+     "hausgemachte mayonnaise",
+     "hausgemachte hollandaise",
+     "hausgemachte béarnaise",
+     "eierlikör",
+     "eggnog"
+    ],
+    "categories": [
+     "en:tiramisu",
+     "en:chocolate-mousses",
+     "en:zabaione",
+     "en:eggnog"
+    ],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": [
+     "pasteurisierte[sn]?\\s+(voll)?ei",
+     "eipulver"
+    ]
+   },
+   "titleDe": "Rohes oder weiches Ei",
+   "reasonDe": "Rohe oder nicht durchgegarte Eier können Salmonellen enthalten.",
+   "actionDe": "Nicht essen.",
+   "hygieneTipDe": "Eier nur durchgegart (Eigelb und Eiweiß fest) essen.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "raw_meat_cured",
+   "domain": "A",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "red",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "red",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": "info",
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "tatar",
+     "tartar",
+     "carpaccio",
+     "hackepeter",
+     "salami",
+     "mettwurst",
+     "teewurst",
+     "cervelat",
+     "chorizo",
+     "rohwurst",
+     "rohschinken",
+     "parmaschinken",
+     "prosciutto",
+     "serrano",
+     "schwarzwälder schinken",
+     "bündnerfleisch",
+     "luftgetrocknet",
+     "roh geräuchert",
+     "rohgeräuchert",
+     "landjäger",
+     "pancetta",
+     "coppa",
+     "bresaola",
+     "iberico"
+    ],
+    "categories": [
+     "en:raw-meats",
+     "en:tartare",
+     "en:carpaccio",
+     "en:mettwurst",
+     "en:dry-sausages",
+     "en:raw-sausages",
+     "en:salamis",
+     "en:raw-hams",
+     "en:prosciutto",
+     "en:chorizo"
+    ],
+    "labels": []
+   },
+   "regex": [
+    "(?<!\\p{L})mett(?!\\p{L})",
+    "(?<!\\p{L})mett(brötchen|igel)"
+   ],
+   "offCategories": [],
+   "negations": {
+    "strip": [
+     "sauce\\s+tartare",
+     "tatarensoße",
+     "tatarensauce"
+    ],
+    "cancelIf": []
+   },
+   "titleDe": "Rohes Fleisch, Rohwurst oder Rohschinken",
+   "reasonDe": "Rohes und nur gereiftes Fleisch kann Listerien, Salmonellen, EHEC und Toxoplasmen enthalten.",
+   "actionDe": "Nicht essen.",
+   "hygieneTipDe": "Nur vollständig durchgegart verwenden, z. B. Salami auf durchgebackener Pizza.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "raw_smoked_fish_seafood",
+   "domain": "A",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "red",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "red",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": "info",
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "sushi",
+     "sashimi",
+     "ceviche",
+     "räucherlachs",
+     "kaltgeräuchert",
+     "kalt geräuchert",
+     "graved",
+     "gravad",
+     "gebeizt",
+     "matjes",
+     "rollmops",
+     "bismarckhering",
+     "austern",
+     "auster",
+     "rohe garnelen",
+     "garnelen roh",
+     "lachstatar",
+     "thunfischtatar"
+    ],
+    "categories": [
+     "en:sushi",
+     "en:sashimi",
+     "en:raw-fish",
+     "en:ceviche",
+     "en:smoked-salmon",
+     "en:gravlax",
+     "en:marinated-fish",
+     "en:oysters"
+    ],
+    "labels": []
+   },
+   "regex": [
+    "(?<!\\p{L})poke(?!\\p{L})",
+    "lachs[^.]{0,20}geräuchert",
+    "geräuchert\\w*\\s+lachs"
+   ],
+   "offCategories": [],
+   "negations": {
+    "strip": [
+     "austernpilz\\w*",
+     "austernsauce",
+     "austernsoße"
+    ],
+    "cancelIf": []
+   },
+   "titleDe": "Roher, kaltgeräucherter oder gebeizter Fisch, rohe Meeresfrüchte",
+   "reasonDe": "Roher und kaltgeräucherter Fisch kann Listerien, Noroviren und Parasiten enthalten.",
+   "actionDe": "Nicht essen.",
+   "hygieneTipDe": "Nur vollständig durchgegart verwenden.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "hot_smoked_fish",
+   "domain": "A",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "yellow",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "yellow",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": "info",
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "heißgeräuchert",
+     "heiß geräuchert",
+     "bückling",
+     "stremel",
+     "räucherforelle",
+     "räuchermakrele",
+     "räucheraal",
+     "räucherfisch"
+    ],
+    "categories": [
+     "en:smoked-fish",
+     "en:smoked-mackerels",
+     "en:smoked-trouts"
+    ],
+    "labels": []
+   },
+   "regex": [
+    "makrele[^.]{0,20}geräuchert",
+    "geräuchert\\w*\\s+makrele",
+    "forelle[^.]{0,20}geräuchert"
+   ],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Heißgeräucherter Fisch",
+   "reasonDe": "Auch nach dem Heißräuchern können Listerien beim Weiterverarbeiten und Lagern auf den Fisch gelangen.",
+   "actionDe": "Nicht kalt essen.",
+   "hygieneTipDe": "Nur vor dem Essen nochmals vollständig erhitzt verwenden.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "sprouts_microgreens",
+   "domain": "B",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "red",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "red",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": "info",
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "sprossen",
+     "keimlinge",
+     "keimling",
+     "alfalfa",
+     "microgreens",
+     "kresse"
+    ],
+    "categories": [
+     "en:sprouts",
+     "en:sprouted-seeds",
+     "en:alfalfa-sprouts",
+     "en:bean-sprouts"
+    ],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Sprossen und Keimlinge",
+   "reasonDe": "Sprossen keimen warm und feucht, dabei vermehren sich EHEC, Salmonellen und Listerien leicht.",
+   "actionDe": "Nicht roh essen.",
+   "hygieneTipDe": "Nur vollständig mitgekocht verwenden.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "fungi_herbs_spices",
+   "domain": "B",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "yellow",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "yellow",
+    "elderly_frail": "yellow",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": "info",
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "rohe pilze",
+     "pilze roh",
+     "champignons roh",
+     "frische kräuter",
+     "kräuter frisch",
+     "zum bestreuen",
+     "zum garnieren",
+     "kräutertopf"
+    ],
+    "categories": [
+     "en:fresh-herbs",
+     "en:fresh-mushrooms"
+    ],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Rohe Pilze, frische Kräuter, nachgestreute Gewürze",
+   "reasonDe": "Erde und Staub auf Pilzen, Kräutern und unerhitzten Gewürzen können Schimmelpilzsporen und Keime tragen.",
+   "actionDe": "Nicht roh essen.",
+   "hygieneTipDe": "Nur gut gewaschen und vollständig mitgekocht oder erhitzt verwenden.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "nuts_dried_fruit_aflatoxin",
+   "domain": "B",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "yellow",
+    "transplant_immunosupp": "yellow",
+    "biologics_autoimmune": null,
+    "hiv_primary_immunodef": null,
+    "pregnancy_lactation": null,
+    "elderly_frail": null,
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "nüsse",
+     "nuss",
+     "erdnuss",
+     "erdnüsse",
+     "pistazie",
+     "paranuss",
+     "mandel",
+     "cashew",
+     "haselnuss",
+     "walnuss",
+     "pekannuss",
+     "macadamia",
+     "trockenobst",
+     "rosinen",
+     "sultaninen",
+     "datteln",
+     "trockenfrüchte",
+     "sonnenblumenkerne",
+     "kürbiskerne",
+     "pinienkerne",
+     "leinsamen",
+     "chiasamen",
+     "sesam"
+    ],
+    "categories": [
+     "en:nuts",
+     "en:dried-fruits",
+     "en:seeds",
+     "en:peanuts"
+    ],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [
+     "muskatnuss",
+     "genuss\\w*",
+     "genüss\\w*",
+     "kokosnuss\\w*",
+     "nussfrei",
+     "kann\\s+spuren[^.]*",
+     "spuren\\s+von[^.]*"
+    ],
+    "cancelIf": []
+   },
+   "titleDe": "Nüsse, Trockenobst, Samen",
+   "reasonDe": "Nüsse und Trockenobst können Schimmelpilze (Aspergillus) und hitzestabile Aflatoxine enthalten.",
+   "actionDe": "Nur einwandfreie, vakuumverpackte Ware verwenden.",
+   "hygieneTipDe": "Optisch makellos, möglichst geröstet; angebrochene Packungen rasch aufbrauchen.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "unpasteurized_juice_ice",
+   "domain": "B",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "yellow",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "yellow",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "frisch gepresst",
+     "frischgepresst",
+     "unpasteurisiert",
+     "nicht pasteurisiert",
+     "smoothie",
+     "softeis",
+     "eiswürfel",
+     "quellwasser",
+     "brunnenwasser",
+     "kaltgepresst",
+     "cold pressed"
+    ],
+    "categories": [
+     "en:fresh-juices",
+     "en:cold-pressed-juices",
+     "en:freshly-squeezed-juices",
+     "en:smoothies"
+    ],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": [
+     "(?<!un)(?<!nicht\\s)pasteurisiert",
+     "wärmebehandelt",
+     "hochdruck"
+    ]
+   },
+   "titleDe": "Frischsaft, Smoothie, Softeis, Eiswürfel, Brunnenwasser",
+   "reasonDe": "Nicht erhitzte Säfte, offenes Eis und unbehandeltes Wasser können Keime wie EHEC, Salmonellen oder Listerien enthalten.",
+   "actionDe": "Nicht trinken oder essen.",
+   "hygieneTipDe": "Pasteurisierte Säfte und verpacktes Speiseeis aus dem Tiefkühlfach verwenden.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "frozen_berries_raw",
+   "domain": "B",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "yellow",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "yellow",
+    "elderly_frail": "yellow",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": "info",
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [],
+    "categories": [
+     "en:frozen-berries",
+     "en:frozen-red-fruits"
+    ],
+    "labels": []
+   },
+   "regex": [
+    "(tiefgekühlt|tiefkühl|(?<!\\p{L})tk(?!\\p{L})|gefroren)[\\s\\S]{0,80}beere",
+    "beere[\\s\\S]{0,80}(tiefgekühlt|tiefkühl|(?<!\\p{L})tk(?!\\p{L})|gefroren)"
+   ],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Rohe TK-Beeren",
+   "reasonDe": "Tiefgekühlte Beeren waren wiederholt Ursache von Noroviren- und Hepatitis-A-Ausbrüchen. Einfrieren tötet diese Erreger nicht.",
+   "actionDe": "Nicht roh essen.",
+   "hygieneTipDe": "Mindestens 2 Minuten sprudelnd kochen, z. B. als Kompott.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "frozen_veg_raw",
+   "domain": "B",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "yellow",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "yellow",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": "info",
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [],
+    "categories": [
+     "en:frozen-vegetables"
+    ],
+    "labels": []
+   },
+   "regex": [
+    "(tiefgekühlt|tiefkühl|(?<!\\p{L})tk(?!\\p{L}))[\\s\\S]{0,60}(gemüse|mais|erbsen|spinat|bohnen|brokkoli|blumenkohl|möhren|karotten|paprika|zucchini)",
+    "(gemüse|mais|erbsen|spinat|bohnen|brokkoli|blumenkohl|möhren|karotten|paprika|zucchini)[\\s\\S]{0,60}(tiefgekühlt|tiefkühl|(?<!\\p{L})tk(?!\\p{L}))"
+   ],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Rohes TK-Gemüse",
+   "reasonDe": "Tiefgekühltes Gemüse ist meist nur blanchiert und kann Listerien enthalten.",
+   "actionDe": "Nicht roh oder nur aufgetaut essen, z. B. nicht im Salat.",
+   "hygieneTipDe": "Vollständig durchgaren.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "flour_raw_dough",
+   "domain": "B",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "red",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "red",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": "info",
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "roher teig",
+     "rohteig",
+     "keksteig",
+     "cookie dough",
+     "teig zum naschen",
+     "zum rohverzehr"
+    ],
+    "categories": [
+     "en:cookie-dough",
+     "en:raw-doughs",
+     "en:edible-cookie-dough"
+    ],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Roher Teig oder rohes Mehl",
+   "reasonDe": "Mehl ist ein Rohprodukt und kann EHEC/STEC enthalten. Roher Teig enthält oft zusätzlich rohes Ei.",
+   "actionDe": "Nicht roh essen, auch nicht naschen.",
+   "hygieneTipDe": "Nur durchgebacken oder durchgekocht essen.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "flour_baking_hint",
+   "domain": "B",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "info",
+    "transplant_immunosupp": "info",
+    "biologics_autoimmune": "info",
+    "hiv_primary_immunodef": "info",
+    "pregnancy_lactation": "info",
+    "elderly_frail": "info",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [],
+    "categories": [
+     "en:flours",
+     "en:wheat-flours"
+    ],
+    "labels": []
+   },
+   "regex": [
+    "^(weizen|dinkel|roggen|vollkorn|buchweizen)?mehl(?!\\p{L})",
+    "(?<!\\p{L})mehl\\s+type"
+   ],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Mehl",
+   "reasonDe": "Mehl ist ein Rohprodukt und kann EHEC/STEC enthalten.",
+   "actionDe": "Nur verbacken oder verkocht essen, nicht roh naschen.",
+   "hygieneTipDe": "Nach Kontakt mit Mehl und Teig Hände waschen.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "precut_rte",
+   "domain": "C",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "yellow",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "yellow",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "vorgeschnitten",
+     "geschnitten",
+     "gewürfelt",
+     "geraspelt",
+     "küchenfertig",
+     "verzehrfertig",
+     "ready to eat",
+     "beutelsalat",
+     "salatmischung",
+     "obstsalat",
+     "antipasti",
+     "feinkostsalat",
+     "fleischsalat",
+     "eiersalat",
+     "nudelsalat",
+     "kartoffelsalat",
+     "thunfischsalat",
+     "krautsalat",
+     "belegtes brötchen",
+     "belegte brötchen",
+     "sandwich",
+     "wrap"
+    ],
+    "categories": [
+     "en:prepared-salads",
+     "en:fresh-cut-fruits",
+     "en:ready-to-eat-salads",
+     "en:fruit-salads",
+     "en:sandwiches",
+     "en:filled-sandwiches",
+     "en:wraps"
+    ],
+    "labels": []
+   },
+   "regex": [
+    "(?<!\\p{L})rte(?!\\p{L})"
+   ],
+   "offCategories": [
+    "en:canned-foods",
+    "en:canned-vegetables",
+    "en:canned-fruits"
+   ],
+   "negations": {
+    "strip": [
+     "sandwich-?toast\\w*",
+     "sandwichscheiben",
+     "wraps?\\s+\\(unbelegt\\)"
+    ],
+    "cancelIf": []
+   },
+   "titleDe": "Vorgeschnitten oder verzehrfertig",
+   "reasonDe": "Beim Schneiden gelangen Keime auf große Schnittflächen. Verzehrfertige Ware wird vor dem Essen nicht mehr erhitzt.",
+   "actionDe": "Nicht kalt essen.",
+   "hygieneTipDe": "Lieber ganze Ware kaufen und selbst frisch zubereiten.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "open_counter_buffet",
+   "domain": "C",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "yellow",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "yellow",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "bedienungstheke",
+     "bedientheke",
+     "frischetheke",
+     "salatbar",
+     "buffet",
+     "offene ware",
+     "lose ware",
+     "imbiss",
+     "warmhalte",
+     "von der theke"
+    ],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Bedientheke, Buffet, offene Ware",
+   "reasonDe": "Offene Ware steht lange, wird oft angefasst und kann mit Keimen in Kontakt kommen.",
+   "actionDe": "Nicht kalt essen.",
+   "hygieneTipDe": "Verpackte Ware bevorzugen.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "map_packaging",
+   "domain": "C",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "yellow",
+    "transplant_immunosupp": "yellow",
+    "biologics_autoimmune": "info",
+    "hiv_primary_immunodef": "yellow",
+    "pregnancy_lactation": "yellow",
+    "elderly_frail": "info",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "schutzatmosphäre",
+     "schutzgas"
+    ],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Unter Schutzatmosphäre verpackt",
+   "reasonDe": "Die Schutzatmosphäre hält nur, solange die Packung zu ist.",
+   "actionDe": "Nach dem Öffnen sehr rasch verbrauchen (meist innerhalb von 24 Std.).",
+   "hygieneTipDe": "Das aufgedruckte MHD gilt nach dem Öffnen nicht mehr.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "damaged_packaging",
+   "domain": "C",
+   "version": "1.0.0",
+   "kind": "packaging",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "red",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "red",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Beschädigte Verpackung",
+   "reasonDe": "Bei verbeulten, aufgeblähten oder undichten Packungen und Dosen besteht Botulismus- und Keimrisiko.",
+   "actionDe": "Nicht essen, auch nicht erhitzt.",
+   "hygieneTipDe": "Ungeöffnet zurückgeben oder verschlossen entsorgen.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "alcohol_strict",
+   "domain": "D",
+   "version": "1.0.0",
+   "kind": "alcohol",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "red",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "red",
+    "infant_household": null
+   },
+   "medGroupTriggers": {
+    "med_mtx_liver": "red"
+   },
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "alkohol",
+     "ethanol",
+     "weinbrand",
+     "likör",
+     "likoer",
+     "brandy",
+     "cognac",
+     "whisky",
+     "whiskey",
+     "wodka",
+     "vodka",
+     "schnaps",
+     "amaretto",
+     "kirschwasser",
+     "grappa",
+     "portwein",
+     "sherry",
+     "marsala",
+     "calvados",
+     "rotwein",
+     "weißwein",
+     "weisswein",
+     "sekt",
+     "champagner",
+     "prosecco",
+     "spirituose",
+     "liköreis",
+     "eierlikör",
+     "rumaroma",
+     "rum-aroma"
+    ],
+    "categories": [
+     "en:alcoholic-beverages",
+     "en:beers",
+     "en:wines",
+     "en:spirits",
+     "en:liqueurs"
+    ],
+    "labels": []
+   },
+   "regex": [
+    "(?<!\\p{L})wein(?!\\p{L})",
+    "(?<!\\p{L})wein(sauce|soße|creme|gelee)",
+    "(?<!\\p{L})bier(?!\\p{L})",
+    "(?<!\\p{L})rum(?!\\p{L})",
+    "(?<!\\p{L})gin(?!\\p{L})",
+    "\\d+[,.]?\\d*\\s*%\\s*vol"
+   ],
+   "offCategories": [],
+   "negations": {
+    "strip": [
+     "alkoholfrei\\w*",
+     "ohne\\s+alkohol",
+     "0[,.]0\\s*%(\\s*vol\\.?)?",
+     "weinsäure",
+     "weinessig",
+     "weinstein\\w*",
+     "weinbeer\\w*",
+     "weintraube\\w*",
+     "weinblätter",
+     "weinrebe\\w*",
+     "schwein\\w*",
+     "rumpsteak",
+     "rum(?=p)",
+     "bierschinken",
+     "gingko",
+     "ginseng",
+     "ingwer"
+    ],
+    "cancelIf": []
+   },
+   "titleDe": "Enthält Alkohol",
+   "reasonDe": "Alkohol belastet Leber und Schleimhäute und kann mit Medikamenten wechselwirken, z. B. Methotrexat oder Metronidazol.",
+   "actionDe": "Nicht essen oder trinken.",
+   "hygieneTipDe": "Auch beim Kochen verdampft Alkohol nicht vollständig.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "caffeine_energy_drink",
+   "domain": "D",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "info",
+    "transplant_immunosupp": "info",
+    "biologics_autoimmune": "info",
+    "hiv_primary_immunodef": "info",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "info",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "energy drink",
+     "energydrink",
+     "energy-drink",
+     "taurin"
+    ],
+    "categories": [
+     "en:energy-drinks"
+    ],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Energydrink",
+   "reasonDe": "Energydrinks enthalten viel Koffein und weitere anregende Stoffe.",
+   "actionDe": "In Schwangerschaft und Stillzeit nicht trinken.",
+   "hygieneTipDe": "Bei Herz-, Blutdruck- oder Schlafmedikation ärztlich abklären.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "caffeine_high",
+   "domain": "D",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "info",
+    "transplant_immunosupp": "info",
+    "biologics_autoimmune": "info",
+    "hiv_primary_immunodef": "info",
+    "pregnancy_lactation": "yellow",
+    "elderly_frail": "info",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "erhöhter koffeingehalt",
+     "espresso",
+     "matcha",
+     "guarana",
+     "koffeintablette"
+    ],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [
+    "(?<!\\p{L})mate(?!\\p{L})",
+    "mate-tee",
+    "koffein\\w*\\s*[:\\-]?\\s*\\d{2,}\\s*mg"
+   ],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Hoher Koffeingehalt",
+   "reasonDe": "Viel Koffein kann Herz, Kreislauf und Schlaf belasten und geht in Schwangerschaft auf das Kind über.",
+   "actionDe": "Menge begrenzen.",
+   "hygieneTipDe": "Bei Herz-, Blutdruck- oder Schlafmedikation ärztlich abklären.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "quinine_tonic",
+   "domain": "D",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": null,
+    "transplant_immunosupp": null,
+    "biologics_autoimmune": null,
+    "hiv_primary_immunodef": null,
+    "pregnancy_lactation": "red",
+    "elderly_frail": null,
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "chinin",
+     "tonic",
+     "bitter lemon",
+     "quinine"
+    ],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Enthält Chinin",
+   "reasonDe": "Chinin wird für Schwangere nicht empfohlen.",
+   "actionDe": "In Schwangerschaft und Stillzeit nicht trinken.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "heavy_metals_predator",
+   "domain": "D",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": null,
+    "transplant_immunosupp": null,
+    "biologics_autoimmune": null,
+    "hiv_primary_immunodef": null,
+    "pregnancy_lactation": "red",
+    "elderly_frail": null,
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "schwertfisch",
+     "marlin",
+     "hecht",
+     "butterfisch",
+     "buttermakrele",
+     "heilbutt",
+     "haifisch",
+     "königsmakrele"
+    ],
+    "categories": [
+     "en:swordfish",
+     "en:sharks",
+     "en:king-mackerel",
+     "en:marlin"
+    ],
+    "labels": []
+   },
+   "regex": [
+    "(?<!\\p{L})hai(?!\\p{L})",
+    "(?<!\\p{L})(räucher)?aal(?!\\p{L})",
+    "aalfilet"
+   ],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Großer Raubfisch",
+   "reasonDe": "Große Raubfische reichern Methylquecksilber an, das die Entwicklung des Kindes schädigen kann.",
+   "actionDe": "In Schwangerschaft und Stillzeit nicht essen.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "tuna_mercury",
+   "domain": "D",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": null,
+    "transplant_immunosupp": null,
+    "biologics_autoimmune": null,
+    "hiv_primary_immunodef": null,
+    "pregnancy_lactation": "yellow",
+    "elderly_frail": null,
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "thunfisch",
+     "tuna"
+    ],
+    "categories": [
+     "en:tunas"
+    ],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Thunfisch",
+   "reasonDe": "Thunfisch kann Methylquecksilber enthalten.",
+   "actionDe": "In Schwangerschaft und Stillzeit nur selten und in kleinen Mengen.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "liver_vit_a",
+   "domain": "D",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": null,
+    "transplant_immunosupp": null,
+    "biologics_autoimmune": null,
+    "hiv_primary_immunodef": null,
+    "pregnancy_lactation": "red",
+    "elderly_frail": null,
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "leber",
+     "leberwurst",
+     "leberpastete",
+     "lebertran",
+     "fischleberöl",
+     "leberknödel"
+    ],
+    "categories": [
+     "en:livers",
+     "en:liver-pates",
+     "en:liverwursts"
+    ],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [
+     "leberkä\\w*",
+     "leberkae\\w*",
+     "leberkäs"
+    ],
+    "cancelIf": []
+   },
+   "titleDe": "Leber",
+   "reasonDe": "Leber enthält sehr viel Vitamin A, das in hoher Menge dem ungeborenen Kind schaden kann.",
+   "actionDe": "In Schwangerschaft und Stillzeit nicht essen.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "high_iodine_algae",
+   "domain": "D",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "info",
+    "transplant_immunosupp": "info",
+    "biologics_autoimmune": "info",
+    "hiv_primary_immunodef": "info",
+    "pregnancy_lactation": "yellow",
+    "elderly_frail": "info",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "kelp",
+     "seetang",
+     "meeresalgen",
+     "algen",
+     "nori",
+     "wakame",
+     "kombu",
+     "hijiki"
+    ],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": [
+     "jodgehalt",
+     "jod\\s*[:\\-]?\\s*\\d"
+    ]
+   },
+   "titleDe": "Algen ohne Jodangabe",
+   "reasonDe": "Getrocknete Algen können sehr viel Jod enthalten.",
+   "actionDe": "Nur mit Angabe des Jodgehalts und in kleinen Mengen.",
+   "hygieneTipDe": "Bei Schilddrüsenerkrankung ärztlich abklären.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "cyp3a4_inhibitors",
+   "domain": "E",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": null,
+    "hiv_primary_immunodef": null,
+    "pregnancy_lactation": null,
+    "elderly_frail": null,
+    "infant_household": null
+   },
+   "medGroupTriggers": {
+    "med_cyp3a4_immunosupp": "red"
+   },
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "grapefruit",
+     "pampelmuse",
+     "pomelo",
+     "bitterorange",
+     "pomeranze",
+     "sevilla-orange",
+     "sevillaorange",
+     "granatapfel",
+     "sternfrucht",
+     "karambole"
+    ],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Grapefruit und verwandte Früchte",
+   "reasonDe": "Inhaltsstoffe hemmen den Abbau vieler Medikamente (CYP3A4), z. B. Tacrolimus oder Ciclosporin. Die Wirkung hält bis zu 72 Stunden an.",
+   "actionDe": "Nicht essen oder trinken.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "cyp3a4_inducers_herbs",
+   "domain": "E",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": null,
+    "hiv_primary_immunodef": null,
+    "pregnancy_lactation": null,
+    "elderly_frail": null,
+    "infant_household": null
+   },
+   "medGroupTriggers": {
+    "med_cyp3a4_immunosupp": "red"
+   },
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "johanniskraut",
+     "st. john",
+     "hypericum",
+     "grüntee-extrakt",
+     "grünteeextrakt",
+     "grüner tee extrakt",
+     "egcg",
+     "kurkuma-extrakt",
+     "kurkumaextrakt",
+     "curcuma-extrakt",
+     "knoblauch-extrakt",
+     "knoblauchextrakt",
+     "ginkgo",
+     "ginseng",
+     "echinacea",
+     "sonnenhut"
+    ],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Johanniskraut oder wirksame Pflanzenextrakte",
+   "reasonDe": "Diese Pflanzenstoffe können den Abbau von Medikamenten beschleunigen und ihre Wirkung abschwächen, bis hin zur Abstoßungsgefahr.",
+   "actionDe": "Nicht einnehmen. Vorher mit Behandlungsteam oder Apotheke sprechen.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "mineral_chelation",
+   "domain": "E",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "info",
+    "transplant_immunosupp": "info",
+    "biologics_autoimmune": "info",
+    "hiv_primary_immunodef": "info",
+    "pregnancy_lactation": "info",
+    "elderly_frail": "info",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "calciumreich",
+     "magnesiumreich",
+     "mit calcium",
+     "mit magnesium",
+     "mit eisen",
+     "eisenhaltig",
+     "calciumcitrat",
+     "magnesiumcitrat",
+     "eisen(ii)",
+     "eisengluconat"
+    ],
+    "categories": [
+     "en:mineral-waters"
+    ],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Viel Calcium, Eisen oder Magnesium",
+   "reasonDe": "Mineralstoffe können die Aufnahme bestimmter Medikamente im Darm verringern.",
+   "actionDe": "Mindestens 2 Std. Abstand zu bestimmten Antibiotika, Schilddrüsenhormonen oder oralen Tumortherapien prüfen.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "vitamin_k_vka",
+   "domain": "E",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": null,
+    "transplant_immunosupp": null,
+    "biologics_autoimmune": null,
+    "hiv_primary_immunodef": null,
+    "pregnancy_lactation": null,
+    "elderly_frail": null,
+    "infant_household": null
+   },
+   "medGroupTriggers": {
+    "med_warfarin_vka": "info"
+   },
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "spinat",
+     "grünkohl",
+     "rosenkohl",
+     "brokkoli",
+     "mangold",
+     "wirsing",
+     "petersilie",
+     "matcha",
+     "feldsalat",
+     "rucola"
+    ],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Viel Vitamin K",
+   "reasonDe": "Vitamin K wirkt Marcumar und Warfarin entgegen.",
+   "actionDe": "Vitamin-K-reiche Lebensmittel nicht weglassen, sondern gleichmäßig essen.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "tyramine_maoi",
+   "domain": "E",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": null,
+    "transplant_immunosupp": null,
+    "biologics_autoimmune": null,
+    "hiv_primary_immunodef": null,
+    "pregnancy_lactation": null,
+    "elderly_frail": null,
+    "infant_household": null
+   },
+   "medGroupTriggers": {
+    "med_maoi": "red"
+   },
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "gereift",
+     "parmesan",
+     "bergkäse",
+     "cheddar",
+     "salami",
+     "rotwein",
+     "sojasauce",
+     "sojasoße",
+     "sauerkraut",
+     "hefeextrakt",
+     "miso",
+     "fischsauce",
+     "kimchi"
+    ],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Tyraminreich",
+   "reasonDe": "Tyramin kann zusammen mit MAO-Hemmern gefährliche Blutdruckspitzen auslösen.",
+   "actionDe": "Nicht essen.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "licorice_potassium",
+   "domain": "E",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": null,
+    "transplant_immunosupp": null,
+    "biologics_autoimmune": "info",
+    "hiv_primary_immunodef": null,
+    "pregnancy_lactation": null,
+    "elderly_frail": null,
+    "infant_household": null
+   },
+   "medGroupTriggers": {
+    "med_nephro_kalium": "yellow"
+   },
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "lakritz",
+     "süßholz",
+     "kaliumchlorid",
+     "kochsalzersatz",
+     "diätsalz",
+     "tomatenmark",
+     "tomatenkonzentrat",
+     "bananenpulver"
+    ],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Lakritz, Kaliumsalz oder Konzentrate",
+   "reasonDe": "Süßholz kann Kalium senken und Blutdruck erhöhen; Kaliumsalz und Konzentrate liefern viel Kalium.",
+   "actionDe": "Nur nach Rücksprache mit Behandlungsteam.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "probiotics_supplements",
+   "domain": "E",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "yellow",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": null,
+    "elderly_frail": null,
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "probiotisch",
+     "probiotika",
+     "probiotikum",
+     "kombucha",
+     "wasserkefir",
+     "kimchi",
+     "rohes sauerkraut",
+     "frisches sauerkraut",
+     "sauerkraut roh"
+    ],
+    "categories": [
+     "en:probiotics",
+     "en:kombuchas"
+    ],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": [
+     "(?<!un)(?<!nicht\\s)pasteurisiert"
+    ]
+   },
+   "titleDe": "Probiotika oder ungeklärte Lebendkulturen",
+   "reasonDe": "Lebende Keime aus Probiotika und nicht erhitzten fermentierten Lebensmitteln können bei starker Abwehrschwäche Infektionen auslösen.",
+   "actionDe": "Nicht einnehmen ohne Rücksprache mit dem Behandlungsteam.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "use_by_expired",
+   "domain": "F",
+   "version": "1.0.0",
+   "kind": "expiry",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "red",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "red",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Verbrauchsdatum abgelaufen",
+   "reasonDe": "Nach dem Verbrauchsdatum können sich Keime auf leicht verderblicher Ware stark vermehrt haben.",
+   "actionDe": "Nicht essen.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "use_by_last_day",
+   "domain": "F",
+   "version": "1.0.0",
+   "kind": "expiry",
+   "severityByCohort": {
+    "chemo_neutropenia": "yellow",
+    "transplant_immunosupp": "yellow",
+    "biologics_autoimmune": "info",
+    "hiv_primary_immunodef": "yellow",
+    "pregnancy_lactation": "yellow",
+    "elderly_frail": "info",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Verbrauchsdatum heute oder morgen",
+   "reasonDe": "Kurz vor dem Verbrauchsdatum ist die Keimzahl am höchsten.",
+   "actionDe": "Heute verbrauchen oder entsorgen.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "best_before_expired",
+   "domain": "F",
+   "version": "1.0.0",
+   "kind": "expiry",
+   "severityByCohort": {
+    "chemo_neutropenia": "red",
+    "transplant_immunosupp": "red",
+    "biologics_autoimmune": "red",
+    "hiv_primary_immunodef": "red",
+    "pregnancy_lactation": "red",
+    "elderly_frail": "red",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Mindesthaltbarkeitsdatum abgelaufen",
+   "reasonDe": "Nach dem Mindesthaltbarkeitsdatum garantiert der Hersteller die Qualität nicht mehr.",
+   "actionDe": "Nicht essen.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "storage_temp_over_5",
+   "domain": "F",
+   "version": "1.0.0",
+   "kind": "temperature",
+   "severityByCohort": {
+    "chemo_neutropenia": "info",
+    "transplant_immunosupp": "info",
+    "biologics_autoimmune": "info",
+    "hiv_primary_immunodef": "info",
+    "pregnancy_lactation": "info",
+    "elderly_frail": "info",
+    "infant_household": null
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [],
+    "categories": [],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [],
+    "cancelIf": []
+   },
+   "titleDe": "Lagerung über 5 °C angegeben",
+   "reasonDe": "Listerien vermehren sich auch im Kühlschrank, bei höheren Temperaturen schneller.",
+   "actionDe": "Im Kühlschrank bei höchstens 4–5 °C lagern.",
+   "hygieneTipDe": "Kliniken empfehlen für Risikogruppen oft konsequent höchstens 4–5 °C.",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  },
+  {
+   "id": "infant_honey",
+   "domain": "F",
+   "version": "1.0.0",
+   "kind": "text",
+   "severityByCohort": {
+    "chemo_neutropenia": null,
+    "transplant_immunosupp": null,
+    "biologics_autoimmune": null,
+    "hiv_primary_immunodef": null,
+    "pregnancy_lactation": null,
+    "elderly_frail": null,
+    "infant_household": "red"
+   },
+   "medGroupTriggers": {},
+   "heatedLevel": null,
+   "heatedPhrases": [],
+   "heatedOnlyByLabel": false,
+   "matchers": {
+    "terms": [
+     "honig"
+    ],
+    "categories": [
+     "en:honeys"
+    ],
+    "labels": []
+   },
+   "regex": [],
+   "offCategories": [],
+   "negations": {
+    "strip": [
+     "honigmelone\\w*"
+    ],
+    "cancelIf": []
+   },
+   "titleDe": "Honig",
+   "reasonDe": "Honig kann Sporen von Clostridium botulinum enthalten, die für Säuglinge gefährlich sind.",
+   "actionDe": "Säuglingen unter 12 Monaten nicht geben.",
+   "hygieneTipDe": "",
+   "sourceRef": {
+    "status": "ungeprüft",
+    "ref": null
+   }
+  }
+ ]
+}

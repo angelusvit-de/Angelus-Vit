@@ -141,8 +141,8 @@ function similarity(a, b) {
 // ---------------------------------------------------------------------------
 // Die zusätzlichen Felder (Kategorien, Zutaten, Labels) braucht der
 // Schutzcheck im Frontend. Bewertet wird dort, nicht hier: der Server soll
-// nicht erfahren, welche Empfindlichkeit jemand eingestellt hat, weil das ein
-// Rückschluss auf den Gesundheitszustand wäre.
+// nicht erfahren, welche Personengruppe oder Medikamente jemand gewählt hat,
+// weil das ein Rückschluss auf den Gesundheitszustand wäre.
 const OFF_FELDER = [
   'product_name', 'product_name_de', 'brands',
   'categories_tags', 'labels_tags', 'allergens_tags',

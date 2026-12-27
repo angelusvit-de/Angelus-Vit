@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schutzcheck-Matrix zur Freigabe</title>
+<meta name="claude:search" content="Entwurf einer Stufen-Matrix für einen Lebensmittel-Ampel-Check: pro Regel und Personengruppe genau eine Stufe Rot, Gelb oder Hinweis. Tabelle mit Regeln zu Rohmilch, Käse, Fisch, Alkohol, Medikamenten-Wechselwirkungen und Haltbarkeit, dazu Fail-Safe-Grundregeln und offene Entscheidungen zur Freigabe.">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#F7F7F5,#121414);--surface:light-dark(#FFFFFF,#1C1F1F);--ink:light-dark(#1C1E1F,#E8EAE8);
+  --mut:light-dark(#5C6166,#A3A9A7);--line:light-dark(#E3E3DF,#2C3130);--pri:light-dark(#1F5C56,#8CCBC1);
+  --pri-bg:light-dark(#1F5C56,#2E7A71);
+  --rot:light-dark(#B3261E,#F2948C);--rot-bg:light-dark(#FBEFEE,#3A1714);
+  --gelb:light-dark(#7A4700,#F0CE8A);--gelb-bg:light-dark(#FFF4E0,#33260F);
+  --hin:light-dark(#1F5C56,#8CCBC1);--hin-bg:light-dark(#E6EFEE,#1D302E)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--pri-bg);color:#fff}
+header .entwurf{display:inline-block;border:1.5px solid rgba(255,255,255,.7);border-radius:999px;padding:3px 12px;font-size:14px;font-weight:600;margin-bottom:14px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;letter-spacing:-.02em}
+header p{margin:0;max-width:64ch;font-size:17px;opacity:.95}
+.kennz{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
+.kennz div{background:rgba(255,255,255,.1);border-radius:14px;padding:12px 14px}
+.kennz b{display:block;font-size:30px;line-height:1.1}
+.kennz span{font-size:14px;opacity:.9}
+h2{font-size:26px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+.lead{color:var(--mut);margin:0 0 18px;max-width:70ch}
+nav.scroll{display:flex;gap:8px;padding:10px max(5vw,16px);background:var(--surface);border-bottom:1px solid var(--line);white-space:nowrap}
+nav a{flex:none;color:var(--pri);text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:10px;min-height:44px;display:inline-flex;align-items:center}
+nav a:focus-visible,button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.scroll{overflow-x:auto}
+.ent{display:grid;gap:12px}
+.ent article{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.ent h3{margin:0 0 6px;font-size:17px}
+.ent p{margin:0 0 8px;color:var(--mut)}
+.ent .vor{color:var(--ink);margin:0}
+.ent .vor b{color:var(--pri)}
+.legende{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0 0 14px;font-size:15px;color:var(--mut)}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:56px;padding:3px 8px;border-radius:8px;font-size:13px;font-weight:700;white-space:nowrap}
+.R{background:var(--rot-bg);color:var(--rot)}.Y{background:var(--gelb-bg);color:var(--gelb)}.H{background:var(--hin-bg);color:var(--hin)}.N{color:var(--mut);font-weight:400}
+.filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.filter button{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.filter button[aria-pressed=true]{background:var(--pri-bg);border-color:var(--pri-bg);color:#fff}
+table{border-collapse:collapse;width:100%;background:var(--surface);font-size:14px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--surface)}
+td.k{text-align:center}
+.name{min-width:200px;max-width:260px}
+.name b{display:block;font-size:15px}
+.name code{font-size:12px;color:var(--mut)}
+.name small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.neu{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;color:var(--pri);border:1px solid currentColor;border-radius:6px;padding:0 5px}
+.anm{min-width:220px;color:var(--mut);font-size:13px}
+.dom td{background:var(--bg);font-weight:700;font-size:14px;color:var(--ink)}
+.grund{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.grund div{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--rot);border-radius:12px;padding:12px 14px}
+.grund div.y{border-left-color:var(--gelb)}
+.grund div.g{border-left-color:var(--pri)}
+.grund b{display:block}
+.grund span{color:var(--mut);font-size:15px}
+ul.fp{margin:0;padding-left:20px}
+ul.fp li{margin-bottom:6px}
+footer{color:var(--mut);font-size:14px}
+@media(max-width:600px){.scroll .name{position:sticky;inset-inline-start:0;width:40vw;min-width:150px;background:var(--surface);z-index:1}th.name{z-index:2}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <span class="entwurf">Entwurf · fachlich ungeprüft · nicht für Patienten</span>
+    <h1>Schutzcheck: eine Stufe pro Regel und Gruppe</h1>
+    <p>Bitte jede Zelle freigeben oder ändern. Erst danach wird der Katalog gebaut. Die Ampel entsteht nur aus dieser Tabelle, nie aus Texterkennung oder KI. Bei mehreren gewählten Gruppen gilt die strengste Stufe. Ohne Auswahl gilt <b>alle Gruppen, strengste Stufe</b>.</p>
+    <div class="kennz">
+      <div><b id="n-regeln">–</b><span>Regeln, davon <span id="n-neu">–</span> neu</span></div>
+      <div><b>6</b><span>Personengruppen</span></div>
+      <div><b>5</b><span>Wirkstoff-Filter, nur lokal</span></div>
+      <div><b>7</b><span>offene Entscheidungen</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Abschnitte">
+  <a href="#entscheidungen">Offene Entscheidungen</a>
+  <a href="#grundregeln">Fail-Safe-Grundregeln</a>
+  <a href="#matrix">Matrix</a>
+  <a href="#fehlalarme">Fehlalarm-Tests</a>
+</nav>
+
+<section class="band" id="entscheidungen">
+  <div class="wrap">
+    <h2>Sieben Punkte, bei denen sich der Auftrag widerspricht oder offen ist</h2>
+    <p class="lead">Mein Vorschlag steht jeweils darunter. Abschnitt 7 des Auftrags hat Vorrang und ist dabei berücksichtigt.</p>
+    <div class="ent" id="ent-liste"></div>
+  </div>
+</section>
+
+<section class="band" id="grundregeln" style="background:var(--surface)">
+  <div class="wrap">
+    <h2>Grundregeln, die vor der Matrix greifen</h2>
+    <p class="lead">Sie gelten unabhängig von der gewählten Gruppe. Durcherhitzen hebt keine davon auf.</p>
+    <div class="grund" id="grund-liste"></div>
+  </div>
+</section>
+
+<section class="band" id="matrix">
+  <div class="wrap">
+    <h2>Matrix: Regel × Personengruppe</h2>
+    <p class="lead">„Durcherhitzt“ gilt nur, wenn die Person ausdrücklich „wird vollständig durcherhitzt“ angibt. Ist die Zubereitung unklar, gilt immer die Spalte der Gruppe.</p>
+    <div class="legende">
+      <span><span class="chip R">Rot</span> Nicht essen</span>
+      <span><span class="chip Y">Gelb</span> Vorsicht, Ampel wird mindestens gelb</span>
+      <span><span class="chip H">Hinweis</span> Wird angezeigt, Ampel bleibt</span>
+      <span><span class="chip N">–</span> Regel gilt nicht</span>
+    </div>
+    <div class="filter" id="filter" role="group" aria-label="Bereich filtern"></div>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th class="name">Regel</th>
+          <th>Chemo / Neutro&shy;penie</th><th>Trans&shy;plantation</th><th>Biologika / Auto&shy;immun</th><th>HIV / ange&shy;borener Defekt</th><th>Schwanger&shy;schaft / Stillzeit</th><th>Hoch&shy;altrig</th>
+          <th>Wirkstoff-Filter</th><th>Durch&shy;erhitzt</th><th class="anm">Anmerkung</th>
+        </tr></thead>
+        <tbody id="matrix-body"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="fehlalarme" style="background:var(--surface)">
+  <div class="wrap">
+    <h2>Fehlalarme, die die Tests ausschließen müssen</h2>
+    <ul class="fp" id="fp-liste"></ul>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <p>Quellen: Jede Regel bekommt im Katalog eine <code>sourceRef</code>. Bis eine Fachperson die Quelle geprüft hat, steht dort „ungeprüft“. Ich habe keine Quellen eingetragen, die ich nicht nachgeprüft habe. Vor dem Einsatz bei Patienten ist eine fachliche Freigabe nötig: Ärztin oder Arzt, Ernährungstherapie, Apotheke.</p>
+    <p>Angelus Vit ist ein unterstützendes Sicherheitstool und ersetzt keine individuelle ärztliche, apothekerische oder ernährungstherapeutische Beratung.</p>
+  </div>
+</footer>
+
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STUFE = {R:'Rot', Y:'Gelb', H:'Hinweis', '-':'–'};
+const chip = s => `<span class="chip ${s === '-' ? 'N' : s}">${STUFE[s]}</span>`;
+
+const ENT = [
+  ['Wo wird die Ampel berechnet?',
+   'Abschnitt 4 schickt Kohorten und Medikamente mit POST /api/check an den Server. Abschnitt 7 verlangt, dass beides das Gerät nie verlässt.',
+   '<b>Im Gerät.</b> /api/check liefert weiter nur Produktdaten und Rückrufabgleich, ohne Kohorte und ohne Medikamente. So ist es auch heute.'],
+  ['Foto-Upload /api/check-label',
+   'Der Upload würde Fotos auf den Server schicken. Die Texterkennung läuft aber schon im Handy (PaddleOCR).',
+   '<b>Weglassen.</b> Zutaten und Datum werden im Gerät gelesen. Das ist weniger Angriffsfläche und es bleiben keine Fotos auf dem Server.'],
+  ['Einkaufshistorie nur lokal?',
+   'Abschnitt 7 verlangt lokale Speicherung. Heute liegt eine Kopie ohne Gesundheitsdaten (Barcode, Name, MHD, Charge, zufällige Geräte-ID) auf dem Server. Nur so kommt eine Rückruf-Mitteilung, während die App geschlossen ist.',
+   '<b>Server-Kopie behalten</b>, aber nur mit diesen vier Feldern. Rein lokal würde man nachträgliche Rückrufe erst beim Öffnen der App sehen.'],
+  ['„GELB-Hinweis“ – Gelb oder nur Hinweis?',
+   'Mehrere Regeln heißen im Auftrag „GELB-Hinweis“ oder „GELB-Info“. Das betrifft Schutzatmosphäre, Lagertemperatur, Mineralstoffe, Vitamin K, Lakritz und Jod. „max. +8 °C“ steht auf fast jedem Kühlprodukt. Als Gelb wäre damit fast alles Gelb.',
+   'In der Matrix ist pro Regel einzeln entschieden. <b>Lagertemperatur, Mineralstoffe und Vitamin K sind „Hinweis“</b>, die Ampel bleibt also. Bitte bestätigen.'],
+  ['Mindesthaltbarkeitsdatum abgelaufen = Rot',
+   'Laut Auftrag ja. Das trifft auch Nudeln, Reis und Konserven, die nach dem MHD meist noch unbedenklich sind.',
+   '<b>Wie beauftragt Rot.</b> Bitte fachlich bestätigen. Die Alternative wäre Rot nur für Risikokategorien, sonst Gelb.'],
+  ['Ablageort der Engine',
+   'Gewünscht ist src/safety/. Die App hat keinen Build-Schritt, der Browser kann src/ nicht laden.',
+   '<b>public/safety/safetyEngine.js und rulesCatalog.json.</b> Die Tests laufen mit dem in Node eingebauten Testrunner, ohne neue Abhängigkeiten.'],
+  ['Bisherige Regeln ohne Gegenstück',
+   'Der heutige Schutzcheck kennt „Honig bei Säugling im Haushalt“ und fünf „typisch“-Regeln (Pizza, gefüllte Pasta, Pesto, Sandwich, Bowl). Die alten Stufen Standard, Streng, Schwangerschaft und Säugling entfallen.',
+   '<b>Honig-Regel behalten</b> als siebte Gruppe „Säugling unter 12 Monaten im Haushalt“. <b>Die „typisch“-Regeln entfallen</b>: Sie sind Vermutungen und werden durch „vorgeschnitten/verzehrfertig“ und „fehlende Zutaten = Gelb“ abgedeckt.']
+];
+document.getElementById('ent-liste').innerHTML = ENT.map((e, i) =>
+  `<article><h3>${i + 1}. ${esc(e[0])}</h3><p>${esc(e[1])}</p><p class="vor">Vorschlag: ${e[2]}</p></article>`).join('');
+
+const GRUND = [
+  ['', 'Aktiver Rückruf', 'Immer Rot, überschreibt alles. Auch Durcherhitzen hebt ihn nicht auf.'],
+  ['', 'Beschädigte, verbeulte, aufgeblähte Verpackung', 'Immer Rot (Botulismus- und Keimrisiko).'],
+  ['', 'Verbrauchsdatum abgelaufen', 'Immer Rot.'],
+  ['y', 'Produkt unbekannt (keine Daten, kein Etikett)', 'Gelb, Datenlage „minimal“.'],
+  ['y', 'Risikokategorie ohne Zutatenliste oder Datum', 'Käse, Wurst, Fisch, Salat, Milch, Ei, Fertigkost, Supplemente: Gelb, Datenlage „partial“.'],
+  ['y', 'Texterkennung unsicher', 'Gelb. Gelesener Text darf eine Stufe nie absenken.'],
+  ['y', 'Rückrufabgleich nicht aktuell oder fehlgeschlagen', 'Gelb.'],
+  ['g', 'Keine Warnzeichen erkannt (nie „sicher“ oder „geeignet“)', 'Nur wenn alles erfüllt ist: Produkt erkannt, Zutaten vollständig, Rückrufabgleich erfolgreich und aktuell, Datum gültig, keine Regel trifft.']
+];
+document.getElementById('grund-liste').innerHTML = GRUND.map(g =>
+  `<div class="${g[0]}"><b>${esc(g[1])}</b><span>${esc(g[2])}</span></div>`).join('');
+
+/* Spalten: Chemo, Transplantation, Biologika, HIV/PID, Schwangerschaft, Hochaltrig */
+const D = {
+  A: 'A · Tierische Rohware', B: 'B · Pflanzliche Keime, Schimmel, Toxine', C: 'C · Verarbeitung, Verpackung, Theke',
+  D: 'D · Alkohol, Koffein, Schadstoffe', E: 'E · Medikamenten-Wechselwirkungen', F: 'F · Datum und Kühlkette'
+};
+const R = [
+  ['A','raw_milk_unpasteurized','Rohmilch, Vorzugsmilch','„mit Rohmilch hergestellt“, raw milk, lait cru','RRRRRR','','H','Hinweis nur bei ausdrücklich „vor Verzehr auf über 72 °C erhitzt“. Die bisherige Ausnahme für Rohmilch-Hartkäse (Parmesan u. a.) entfällt, Testfall 1 verlangt Rot.'],
+  ['A','soft_mold_rind_cheese','Weich-, Schimmel-, Rotkulturkäse','Brie, Camembert, Gorgonzola, Feta aus offener Lake, Mascarpone, Ricotta, „Rinde zum Verzehr geeignet“','RRRRRR','','H','Bisher Gelb, jetzt Rot laut Auftrag. Hinweistext: Rinde abschneiden schützt nicht sicher.'],
+  ['A','raw_egg','Rohes oder weiches Ei','Tiramisu, Mousse, Zabaione, hausgemachte Mayonnaise/Hollandaise','RRRRRR','','H','„Roher Teig“ wandert in die neue Mehl-Regel.'],
+  ['A','raw_meat_cured','Rohes Fleisch, Rohwurst, Rohschinken','Tatar, Mett, Salami, Teewurst, Parma, Serrano','RRRRRR','','H','Bisher bei „Standard“ Gelb. Durcherhitzt: z. B. Salami auf durchgebackener Pizza.'],
+  ['A','raw_smoked_fish_seafood','Roher, kaltgeräucherter, gebeizter Fisch, Meeresfrüchte','Sushi, Räucherlachs, Graved Lachs, Matjes, Austern, rohe Garnelen','RRRRRR','','H',''],
+  ['A','hot_smoked_fish','Heißgeräucherter Fisch','Makrele, Bückling, Stremellachs, Forelle heißgeräuchert','RRYRRY','','H','Neu. Listerien nach dem Räuchern möglich. Gelb für Biologika und Hochaltrige ist mein Vorschlag.', 1],
+  ['B','sprouts_microgreens','Sprossen, Keimlinge, Microgreens','Alfalfa, Mungbohne, Radieschen, Kresse','RRRRRR','','H',''],
+  ['B','fungi_herbs_spices','Rohe Pilze, frische Kräuter, nachgestreute Gewürze','','RRYRYY','','H','Auftrag: Gelb/Rot. Vorschlag: Rot nur bei stärkster Abwehrschwäche.'],
+  ['B','nuts_dried_fruit_aflatoxin','Nüsse, Trockenobst, Samen, Kerne','Pistazien, Erdnüsse, Paranüsse','YY----','','-','Aflatoxin ist hitzestabil, deshalb keine Herabstufung. Laut Auftrag nur Chemo und Transplantation. HIV/PID ergänzen?'],
+  ['B','unpasteurized_juice_ice','Frischsaft, Smoothie, Softeis, Eiswürfel, Brunnenwasser','','RRYRRY','','-',''],
+  ['B','frozen_berries_raw','Rohe TK-Beeren','Himbeeren, Erdbeeren, Beerenmischung','RRYRYY','','H','Neu. Noroviren und Hepatitis A. Durcherhitzt heißt mindestens 2 Minuten kochend.', 1],
+  ['B','frozen_veg_raw','Rohes TK-Gemüse','TK-Mais oder -Erbsen roh im Salat','RRYRRY','','H','Neu. Listerien.', 1],
+  ['B','flour_raw_dough','Mehl und roher Teig, roh gegessen','Keksteig, Teig naschen, Mehl ohne Erhitzung','RRRRRR','','H','Neu. EHEC/STEC. Mehl als Backzutat: nur Hinweis „nicht roh naschen“.', 1],
+  ['C','precut_rte','Vorgeschnitten, verzehrfertig','Beutelsalat, Obstsalat, Antipasti, Feinkostsalat, belegte Brötchen','RRYRRY','','-','Nie Grün.'],
+  ['C','open_counter_buffet','Bedientheke, Salatbar, Buffet, offene Ware','','RRYRRY','','-',''],
+  ['C','map_packaging','Unter Schutzatmosphäre verpackt','','YYHYYH','','-','Hinweis: nach dem Öffnen innerhalb von 24 Std. verbrauchen, das MHD gilt dann nicht mehr.'],
+  ['C','damaged_packaging','Beschädigte, verbeulte, aufgeblähte Verpackung','','RRRRRR','','-','Siehe Grundregeln, nie aufhebbar.'],
+  ['D','alcohol_strict','Alkohol in jeder Form','Wein, Bier, Likör, Pralinen, Saucen, Backaromen','RRRRRR','Methotrexat/Leber: Rot','-','„unter 0,5 % vol“: Gelb. „0,0 %“ oder „alkoholfrei“: kein Signal. Weinsäure und Weinessig: kein Signal.'],
+  ['D','caffeine_energy_drink','Energydrinks','','HHHHRH','','-','Aufgeteilt, weil der Auftrag Rot/Gelb offen lässt.'],
+  ['D','caffeine_high','Hoher Koffeingehalt','Espresso-Shots, Matcha, Mate, Koffeintabletten','HHHHYH','','-','Aufgeteilt aus caffeine_energy.'],
+  ['D','quinine_tonic','Chinin','Tonic Water, Bitter Lemon','----R-','','-',''],
+  ['D','heavy_metals_predator','Große Raubfische','Schwertfisch, Hai, Marlin, Hecht, Aal, Butterfisch, Heilbutt','----R-','','-','Aufgeteilt vom Thunfisch.'],
+  ['D','tuna_mercury','Thunfisch','','----Y-','','-','Aufgeteilt aus heavy_metals_fish.'],
+  ['D','liver_vit_a','Leber, Leberwurst, Fischleberöl','','----R-','','-','Leberkäse ist ausgenommen.'],
+  ['D','high_iodine_algae','Algen ohne Jodangabe','Kelp, Seetang, Nori-Chips','HHHHYH','','-','Hinweis zur Schilddrüse für alle.'],
+  ['E','cyp3a4_inhibitors','Grapefruit und verwandte Früchte','Pampelmuse, Pomelo, Bitterorange, Granatapfel, Sternfrucht','RR----','CYP3A4: Rot','-','Wirkt bis zu 72 Std. Biologika (z. B. JAK-Hemmer) und Hochaltrige (Statine) nur über den Wirkstoff-Filter.'],
+  ['E','cyp3a4_inducers_herbs','Johanniskraut und Pflanzenextrakte','Grüntee-Extrakt/EGCG, Kurkuma-, Knoblauch-Extrakt, Ginkgo, Ginseng, Echinacea','RR----','CYP3A4: Rot','-','Rot für Chemo ist mein Vorschlag (Johanniskraut mit oraler Tumortherapie), im Auftrag nicht genannt.'],
+  ['E','mineral_chelation','Stark mineralstoffhaltig','Calcium, Eisen, Magnesium in Getränken oder Supplementen','HHHHHH','','-','Hinweis: mindestens 2 Std. Abstand zu bestimmten Antibiotika, Schilddrüsenhormonen, oralen Tumortherapien.'],
+  ['E','vitamin_k_vka','Viel Vitamin K','Blattgemüse, Kohl, Algen, Matcha','------','Marcumar/Warfarin: Hinweis','-','Hinweis: Vitamin-K-Zufuhr gleichmäßig halten.'],
+  ['E','tyramine_maoi','Tyramin','Gereifter Käse, Salami, Rotwein, Sojasauce, Hefeextrakt','------','MAO-Hemmer: Rot','-',''],
+  ['E','licorice_potassium','Lakritz, Kaliumsalz, Konzentrate','Süßholz, Kochsalzersatz (Kaliumchlorid), Tomatenmark','--H---','Niere/Kalium: Gelb','-','Hinweis bei Biologika wegen Steroidtherapie.'],
+  ['E','probiotics_supplements','Probiotika, ungeklärte Lebendkulturen','Kapseln, unpasteurisierter Kombucha, Wasserkefir, rohes Kimchi/Sauerkraut','RRYR--','','-','Pasteurisierter Joghurt mit Kulturen löst kein Signal aus (Vorschlag), sonst wäre fast jeder Joghurt rot.'],
+  ['F','use_by_expired','Verbrauchsdatum abgelaufen','„zu verbrauchen bis“','RRRRRR','','-','Siehe Grundregeln.'],
+  ['F','use_by_last_day','Verbrauchsdatum heute oder morgen','','YYHYYH','','-',''],
+  ['F','best_before_expired','Mindesthaltbarkeitsdatum abgelaufen','TT.MM.JJJJ, MM/JJJJ, MM.JJJJ','RRRRRR','','-','Siehe offene Entscheidung 5.'],
+  ['F','storage_temp_over_5','Lagerung über 5 °C angegeben','„max. +8 °C“, „+2 bis +7 °C“','HHHHHH','','-','Siehe offene Entscheidung 4.'],
+  ['F','infant_honey','Honig (Säugling im Haushalt)','','------','','-','Nur bei Gruppe „Säugling unter 12 Monaten“: Rot. Siehe offene Entscheidung 7.']
+];
+document.getElementById('n-regeln').textContent = R.length;
+document.getElementById('n-neu').textContent = R.filter(r => r[8]).length;
+
+const filterEl = document.getElementById('filter');
+let aktiv = '';
+function zeichne() {
+  filterEl.innerHTML = [['', 'Alle']].concat(Object.keys(D).map(k => [k, D[k].split(' · ')[1]]))
+    .map(f => `<button type="button" id="f-${f[0] || 'alle'}" data-d="${f[0]}" aria-pressed="${aktiv === f[0]}">${esc(f[1])}</button>`).join('');
+  let html = '', letzte = '';
+  R.filter(r => !aktiv || r[0] === aktiv).forEach(r => {
+    if (r[0] !== letzte) { html += `<tr class="dom"><td class="name">${esc(D[r[0]])}</td><td colspan="9"></td></tr>`; letzte = r[0]; }
+    html += `<tr><td class="name"><b>${esc(r[2])}${r[8] ? '<span class="neu">neu</span>' : ''}</b><code>${esc(r[1])}</code>${r[3] ? `<small>${esc(r[3])}</small>` : ''}</td>`
+      + r[4].split('').map(s => `<td class="k">${chip(s)}</td>`).join('')
+      + `<td>${r[5] ? esc(r[5]) : '<span class="chip N">–</span>'}</td><td class="k">${chip(r[6])}</td><td class="anm">${esc(r[7])}</td></tr>`;
+  });
+  document.getElementById('matrix-body').innerHTML = html;
+}
+filterEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; aktiv = b.dataset.d; zeichne(); });
+zeichne();
+
+const FP = [
+  '„pasteurisiert“ / „aus pasteurisierter Milch“: kein Rohmilch-Signal',
+  '„ohne Alkohol“, „alkoholfrei“, „0,0 %“: kein Alkohol-Signal',
+  '„Leberkäse“: kein Leber-Signal',
+  '„Weinsäure“, „Weinessig“, „Weinbeeren“: kein Alkohol-Signal',
+  '„Butterkäse“: kein Weichkäse- und kein Butterfisch-Signal',
+  '„Erdnussbutter“: Nuss-Signal ja, Butter-Regeln nein',
+  '„Weinsteinbackpulver“: kein Alkohol-Signal'
+];
+document.getElementById('fp-liste').innerHTML = FP.map(f => `<li>${esc(f)}</li>`).join('');
+}
+</script>
+</body>
+</html>
