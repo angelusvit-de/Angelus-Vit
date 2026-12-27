@@ -1557,7 +1557,7 @@
     } else if (!hinweis.classList.contains('erkannt')) {
       // Ungewöhnliches Datum von Hand: annehmen, aber zum Nachsehen bitten
       const jahr = +j, heute = new Date().getFullYear();
-      hinweis.textContent = wert && (jahr < heute - 2 || jahr > heute + 5)
+      hinweis.textContent = wert && (jahr < heute - 1 || jahr > heute + 4)
         ? 'Ungewöhnliches Datum – bitte kurz mit der Packung vergleichen.' : '';
     }
     return wert;

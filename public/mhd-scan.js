@@ -115,13 +115,15 @@
     return imRahmen(d);
   }
 
-  /* Ein gelesenes Datum gilt nur als plausibel, wenn es höchstens 2 Jahre
-   * zurück und höchstens 5 Jahre voraus liegt – alles andere ist fast immer
-   * ein Lesefehler (z. B. Produktionsdatum, Preis, Losnummer). */
+  /* Ein gelesenes Datum zählt nur, wenn das Jahr im Bereich vom letzten
+   * bis vier Jahre voraus liegt (2026 also 2025–2030). Alles andere ist
+   * fast immer ein Lesefehler (Produktionsdatum, Preis, Losnummer). Der
+   * Bereich wandert jedes Jahr mit. */
+  var JAHRE_ZURUECK = 1, JAHRE_VORAUS = 4;
   function imRahmen(d) {
-    var unten = new Date(); unten.setHours(0, 0, 0, 0); unten.setFullYear(unten.getFullYear() - 2);
-    var oben = new Date(); oben.setHours(23, 59, 59, 0); oben.setFullYear(oben.getFullYear() + 5);
-    return d >= unten && d <= oben;
+    var jahr = new Date().getFullYear();
+    var j = d.getFullYear();
+    return j >= jahr - JAHRE_ZURUECK && j <= jahr + JAHRE_VORAUS;
   }
 
   /* Typische Verwechslungen der Texterkennung, nur direkt an Ziffern:
@@ -146,7 +148,8 @@
 
   /* Liefert Funde als { datum: 'TT.MM.JJJJ' | 'MM.JJJJ', gewicht }. */
   function ausText(roh) {
-    var text = ocrKorrektur(roh).replace(/,/g, '.');
+    // Lange Striche, die die Texterkennung statt Bindestrich liest, angleichen
+    var text = ocrKorrektur(String(roh || '').replace(/[\u2010-\u2015\u2212_]/g, '-')).replace(/,/g, '.');
     var funde = [];
     var m, re;
 
@@ -156,6 +159,14 @@
       var t = +m[1], mo = +m[2], j = +m[3], lang = m[3].length === 4;
       if (!lang) j += 2000;
       if (plausibel(t, mo, j)) funde.push({ datum: zwei(t) + '.' + zwei(mo) + '.' + j, gewicht: lang ? 2 : 1 });
+      re.lastIndex = m.index + 1;
+    }
+
+    // Jahr zuerst: JJJJ-MM-TT (ISO, oft mit Bindestrich)
+    re = /(?:^|\D)(20\d{2})\s?[.\/\-]\s?(\d{1,2})\s?[.\/\-]\s?(\d{1,2})(?!\d)/g;
+    while ((m = re.exec(text)) !== null) {
+      var ji = +m[1], moi = +m[2], ti = +m[3];
+      if (plausibel(ti, moi, ji)) funde.push({ datum: zwei(ti) + '.' + zwei(moi) + '.' + ji, gewicht: 2 });
       re.lastIndex = m.index + 1;
     }
 
@@ -188,7 +199,8 @@
     if (!funde.length) {
       // Monat zweistellig oder mit Punkt danach ("14.11", "3.5."), aber
       // keine Preise, Prozente oder Mengen ("2,10 €", "3,5 % Fett", "0,25 kg").
-      re = /(?:^|[^\d.\/\-])(\d{1,2})\s?[.\/]\s?(\d{2}|\d\.)\.?(?![\d\/\-]|\.\d|\s?(?:%|€|eur|g|kg|mg|ml|l|cl|kcal|kj)(?![a-zäöü]))/gi;
+      // Auch mit Bindestrich ("14-11"), aber nicht nach Los-/Artikelnummer ("L 24-11").
+      re = /(?<!(?:^|[^a-zäöü])(?:l|los|lot|nr|charge|art)\.?\s?)(?:^|[^\d.\/\-])(\d{1,2})\s?[.\/\-]\s?(\d{2}|\d\.)\.?(?![\d\/\-]|\.\d|\s?(?:%|€|eur|g|kg|mg|ml|l|cl|kcal|kj)(?![a-zäöü]))/gi;
       while ((m = re.exec(text)) !== null) {
         var t4 = +m[1], mo4 = parseInt(m[2], 10);
         if (t4 < 1 || t4 > 31 || mo4 < 1 || mo4 > 12) continue;
