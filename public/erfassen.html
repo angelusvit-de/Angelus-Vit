@@ -88,11 +88,12 @@
   button{
     font:inherit; font-size:17px; font-weight:600; cursor:pointer;
     border-radius:14px; padding:14px 18px; min-height:52px;
-    border:0; background:var(--gruen-zart); color:var(--link); width:100%;
+    border:1.5px solid var(--linie-stark); background:transparent; color:var(--link); width:100%;
     transition:transform .08s ease;
   }
   button:active{ transform:scale(.98); }
-  button.haupt{ background:var(--gruen); color:#fff; }
+  button.haupt{ background:var(--gruen); border-color:var(--gruen); color:#fff; }
+  button.fertig{ margin-top:12px; color:var(--tinte); }
   .reihe{ display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
   .reihe button{ flex:1 1 140px; }
 
@@ -174,8 +175,10 @@
       <button id="btn-foto" hidden>Foto vom Datum</button>
       <button id="btn-ueberspringen" hidden>Datum eintippen</button>
       <input type="file" id="foto-datum" accept="image/*" capture="environment" hidden>
-      <button id="btn-stop" hidden>Beenden</button>
     </div>
+    <!-- Immer erreichbar, sobald die Kamera läuft oder etwas erfasst ist:
+         beendet das Scannen und führt zu den Produkten. -->
+    <button id="btn-fertig" class="fertig" hidden>Fertig</button>
 
     <p class="status" id="status"></p>
   </div>
@@ -275,10 +278,27 @@
     // Safari die Kamera einfrieren.
     el('buehne').style.display = (s === 'aus') ? 'none' : 'block';
     el('btn-start').hidden         = (s !== 'aus');
-    el('btn-stop').hidden          = (s === 'aus' || s === 'pruefen');
+    fertigKnopf();
     el('btn-ueberspringen').hidden = (s !== 'mhd');
     el('btn-foto').hidden = (s !== 'mhd');
     if (s !== 'mhd') setStatus('');
+  }
+
+  // "Fertig" zeigt, solange die Kamera läuft oder schon etwas erfasst ist.
+  function fertigKnopf(){
+    var k = el('btn-fertig');
+    k.hidden = (schritt === 'aus' && !erfasst.length);
+    k.textContent = erfasst.length
+      ? 'Fertig – ' + erfasst.length + (erfasst.length === 1 ? ' Produkt' : ' Produkte') + ' ansehen'
+      : 'Scannen beenden';
+  }
+
+  function fertig(){
+    // Ein Produkt, das gerade noch bestätigt wird, nicht stillschweigend verlieren
+    if (schritt === 'pruefen' && aktuell &&
+        !confirm('Das aktuelle Produkt ist noch nicht übernommen. Trotzdem beenden?')) return;
+    kameraAus();
+    if (erfasst.length) location.href = 'index.html#produkte';
   }
 
   function setStatus(text, art){
@@ -494,7 +514,7 @@
   // ------------------------------------------------------- Bedienung
 
   el('btn-start').addEventListener('click', kameraAn);
-  el('btn-stop').addEventListener('click', kameraAus);
+  el('btn-fertig').addEventListener('click', fertig);
   el('btn-verwerfen').addEventListener('click', neuesProdukt);
   el('btn-foto').addEventListener('click', function(){ el('foto-datum').click(); });
   el('foto-datum').addEventListener('change', async function(e){
@@ -577,6 +597,7 @@
 
   function zeichne(){
     el('anzahl').textContent = erfasst.length;
+    fertigKnopf();
     el('liste').innerHTML = erfasst.map(function(p){
       var zusatz = [p.mhd && 'MHD ' + p.mhd, p.charge && 'Charge ' + p.charge]
         .filter(Boolean).join(' · ') || 'kein Datum';
