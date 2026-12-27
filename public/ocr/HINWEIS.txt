@@ -1,0 +1,9 @@
+Modelle für die Datumserkennung (MHD-Scanner)
+
+det.onnx, rec.onnx, dict.txt: PaddleOCR "PP-OCR v6 tiny", ins ONNX-Format
+übertragen vom Projekt eSearch-OCR (github.com/xushengfeng/eSearch-OCR,
+Release 4.0.0, Datei ppocr_v6_tiny.zip).
+
+PaddleOCR: Copyright PaddlePaddle Authors, Apache License 2.0
+https://github.com/PaddlePaddle/PaddleOCR/blob/main/LICENSE
+eSearch-OCR: Apache License 2.0

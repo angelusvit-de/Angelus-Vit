@@ -938,6 +938,8 @@ async function matchPurchasesAgainstRecalls(newRecalls) {
       purchase.notified.push(recallId);
       // Grund mitliefern, damit die App ihn auch ohne Push-Mitteilung zeigt
       purchase.rueckrufGrund = recall.reason || '';
+      // Vollständige Produktbezeichnung aus der amtlichen Meldung
+      purchase.rueckrufTitel = recall.title || '';
 
       const testVorsatz = recall.istTestfall ? 'TEST: ' : '';
       const produktText = `${purchase.name}${purchase.charge && purchase.charge !== '–' ? ' (Charge ' + purchase.charge + ')' : ''}`;

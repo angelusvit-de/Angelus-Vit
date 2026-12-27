@@ -1,8 +1,18 @@
 /* Angelus Vit – Erkennung des Mindesthaltbarkeitsdatums im Kamerabild.
  *
  * Wird von der App (index.html) und der geführten Erfassung (erfassen.html)
- * gemeinsam genutzt. Warum die frühere Erkennung oft scheiterte und was hier
- * anders ist:
+ * gemeinsam genutzt.
+ *
+ * Erkennung: PaddleOCR (Modell "PP-OCR v6 tiny", Apache-2.0) über
+ * onnxruntime-web, direkt im Handy. Anders als Tesseract ist PaddleOCR auf
+ * Text in Fotos trainiert – gewölbte Packungen, Punktdruck, Spiegelungen –
+ * und findet die Textzeilen selbst (Erkennung in zwei Stufen: wo steht
+ * Text, was steht da). Modelle liegen unter /ocr (6,3 MB), werden beim
+ * ersten Öffnen des Scanners geladen und danach vom Browser zwischengespeichert.
+ * Läuft PaddleOCR auf einem Gerät nicht (sehr alte Browser), wird
+ * automatisch die frühere Tesseract-Erkennung genutzt.
+ *
+ * Frühere Tesseract-Verbesserungen, die als Ersatzweg erhalten bleiben:
  *
  *  - Ausschnitt: Er wurde fest aus der Bildmitte geschnitten. Bei Vollbild-
  *    Video ("object-fit: cover") liegt der sichtbare Rahmen aber woanders im
@@ -32,6 +42,31 @@
   var SPRACHDATEN = 'https://tessdata.projectnaptha.com/4.0.0_fast';
   var worker = null, ladend = null, fehlt = false, laeuft = false, modusZaehler = 0;
   var zustand = 'aus';   // aus | laedt | bereit | fehlt
+  var motor = null;      // 'paddle' | 'tesseract'
+
+  // PaddleOCR: Laufzeit und Bibliothek vom CDN, Modelle von hier
+  var ORT_VERSION = '1.22.0';
+  var ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@' + ORT_VERSION + '/dist/ort.wasm.min.mjs';
+  var ORT_WASM = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@' + ORT_VERSION + '/dist/';
+  var ESEARCH_URL = 'https://cdn.jsdelivr.net/npm/esearch-ocr@8.5.2/dist/esearch-ocr.js';
+  var MODELLE = new URL('ocr/', (document.currentScript && document.currentScript.src) || location.href).href;
+  var paddle = null;
+
+  async function paddleLaden() {
+    var module = await Promise.all([import(ORT_URL), import(ESEARCH_URL)]);
+    var ort = module[0], eo = module[1];
+    ort.env.wasm.wasmPaths = ORT_WASM;
+    ort.env.wasm.numThreads = 1;   // ohne Cross-Origin-Isolation ohnehin nur ein Thread
+    var antwort = await fetch(MODELLE + 'dict.txt');
+    if (!antwort.ok) throw new Error('Wörterbuch fehlt');
+    var dic = await antwort.text();
+    paddle = await eo.init({
+      ort: ort,
+      det: { input: MODELLE + 'det.onnx' },
+      rec: { input: MODELLE + 'rec.onnx', decodeDic: dic, optimize: { space: false } }
+    });
+    motor = 'paddle';
+  }
 
   // ------------------------------------------------------------ Laden
   function ladeSkript() {
@@ -45,19 +80,29 @@
     });
   }
 
-  function bereit() {
-    if (worker) return Promise.resolve(true);
-    if (ladend) return ladend;   // nach einem Fehler wird beim nächsten Mal neu versucht
-    zustand = 'laedt';
-    ladend = ladeSkript().then(function () {
+  function tesseractLaden() {
+    return ladeSkript().then(function () {
       return global.Tesseract.createWorker('eng', 1, { langPath: SPRACHDATEN });
     }).then(function (w) {
       worker = w;
+      motor = 'tesseract';
       return w.setParameters({
         tessedit_char_whitelist: '0123456789./-, ',
         preserve_interword_spaces: '1'
       });
-    }).then(function () { zustand = 'bereit'; fehlt = false; return true; })
+    });
+  }
+
+  function bereit() {
+    if (paddle || worker) return Promise.resolve(true);
+    if (ladend) return ladend;   // nach einem Fehler wird beim nächsten Mal neu versucht
+    zustand = 'laedt';
+    ladend = paddleLaden()
+      .catch(function (e) {
+        if (global.console) console.warn('PaddleOCR nicht verfügbar, nutze Tesseract:', e);
+        return tesseractLaden();
+      })
+      .then(function () { zustand = 'bereit'; fehlt = false; return true; })
       .catch(function () { fehlt = true; zustand = 'fehlt'; ladend = null; return false; });
     return ladend;
   }
@@ -226,9 +271,64 @@
     return c;
   }
 
+  // ------------------------------------------------------------ PaddleOCR
+  /* Farbiger Ausschnitt für PaddleOCR. weich=1: über halbe Auflösung
+   * gezeichnet, das verbindet die Punkte von Tintenstrahl-Aufdrucken. */
+  function ausschnitt(quelle, a, maxSeite, weich) {
+    var faktor = Math.min(2.5, maxSeite / Math.max(a.b, a.h));
+    var b = Math.max(32, Math.round(a.b * faktor)), h = Math.max(32, Math.round(a.h * faktor));
+    var c = document.createElement('canvas');
+    c.width = b; c.height = h;
+    var ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    if (weich) {
+      var k = document.createElement('canvas');
+      k.width = Math.max(16, Math.round(b / 2)); k.height = Math.max(16, Math.round(h / 2));
+      k.getContext('2d').drawImage(quelle, a.x, a.y, a.b, a.h, 0, 0, k.width, k.height);
+      ctx.drawImage(k, 0, 0, b, h);
+    } else {
+      ctx.drawImage(quelle, a.x, a.y, a.b, a.h, 0, 0, b, h);
+    }
+    return c;
+  }
+
+  /* Liest alle Textzeilen und wertet jede für sich und alle zusammen aus.
+   * Sicher gelesene Zeilen (mean = Zuversicht des Modells) zählen mehr. */
+  async function paddleLesen(canvas) {
+    var r = await paddle.ocr(canvas);
+    var zeilen = (r && r.src) || [];
+    var funde = [], gesehen = {};
+    function sammle(text, zuversicht) {
+      ausText(text).forEach(function (f) {
+        if (zuversicht >= 0.85) f.gewicht = f.gewicht * 1.5;
+        var alt = gesehen[f.datum];
+        if (!alt || alt.gewicht < f.gewicht) gesehen[f.datum] = f;
+      });
+    }
+    zeilen.forEach(function (z) { sammle(z.text, z.mean); });
+    // Datum über zwei Textblöcke verteilt (z. B. "14.11." und "2027")
+    sammle(zeilen.map(function (z) { return z.text; }).join(' '), 0);
+    for (var d in gesehen) funde.push(gesehen[d]);
+    funde.text = zeilen.map(function (z) { return z.text; }).join(' ').replace(/\s+/g, ' ').trim();
+    return funde;
+  }
+
   // ------------------------------------------------------------ Ein Leseversuch
   /* Liest einmal und gibt die Funde zurück (leer, wenn nichts). */
   async function lesen(video, rahmen) {
+    if (motor === 'paddle') {
+      if (!paddle || laeuft || !video) return [];
+      laeuft = true;
+      try {
+        var a = rahmenImVideo(video, rahmen);
+        if (!a || a.b < 10 || a.h < 10) return [];
+        return await paddleLesen(ausschnitt(video, a, 960, (modusZaehler++) % 2));
+      } catch (e) {
+        return [];
+      } finally {
+        laeuft = false;
+      }
+    }
     if (!worker || laeuft || !video) return [];
     laeuft = true;
     try {
@@ -260,6 +360,29 @@
     if (!(await bereit())) return null;
     while (laeuft) await new Promise(function (r) { setTimeout(r, 80); });
     laeuft = true;
+    if (motor === 'paddle') {
+      try {
+        var foto = await createImageBitmap(datei);
+        var fb = foto.width, fh = foto.height;
+        // Ganzes Foto, dann die Mitte (Datum oft klein), jeweils normal und weich
+        var mitte = { x: fb * 0.15, y: fh * 0.2, b: fb * 0.7, h: fh * 0.6 };
+        var teile = [[{ x: 0, y: 0, b: fb, h: fh }, 1280, 0], [mitte, 1280, 0], [mitte, 1280, 1], [{ x: 0, y: 0, b: fb, h: fh }, 1600, 1]];
+        var stimme = new Abstimmung(), bestes = null, bestGewicht = 0;
+        for (var i = 0; i < teile.length; i++) {
+          var funde = await paddleLesen(ausschnitt(foto, teile[i][0], teile[i][1], teile[i][2]));
+          funde.forEach(function (f) { if (f.gewicht > bestGewicht) { bestGewicht = f.gewicht; bestes = f.datum; } });
+          var sicher = stimme.hinzu(funde);
+          if (sicher) { bestes = sicher; break; }
+          if (bestGewicht >= 3) break;   // vierstelliges Jahr, sicher gelesen
+        }
+        if (foto.close) foto.close();
+        return bestes;
+      } catch (e) {
+        return null;
+      } finally {
+        laeuft = false;
+      }
+    }
     try {
       var bild = await createImageBitmap(datei);
       var b = bild.width, h = bild.height;
@@ -349,6 +472,7 @@
     lesenFoto: lesenFoto,
     feldFormatieren: feldFormatieren,
     zustand: function () { return zustand; },
+    motor: function () { return motor; },
     Abstimmung: Abstimmung,
     verfuegbar: function () { return !fehlt; }
   };

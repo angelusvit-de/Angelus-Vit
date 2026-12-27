@@ -698,6 +698,8 @@
     margin: 0 0 16px; font-size: 17px; font-weight: 600;
     padding: 14px 16px; background: var(--warn-bg); border-radius: var(--radius); line-height: 1.4;
   }
+  .modal-product-name { font-size: 17px; font-weight: 600; }
+  .modal-product-zeile { font-size: 14px; font-weight: 400; color: var(--text-2); margin-top: 3px; line-height: 1.4; overflow-wrap: break-word; }
   .modal-question { margin: 0 0 18px; font-size: 18px; line-height: 1.45; }
   .modal-actions { display: flex; gap: 10px; }
   .modal-sub { font-size: 15px; color: var(--muted); margin: -8px 0 16px; line-height: 1.45; }
@@ -1649,6 +1651,7 @@
           geaendert = true;
         }
         if (sp.rueckrufGrund && p.grund !== sp.rueckrufGrund) { p.grund = sp.rueckrufGrund; geaendert = true; }
+        if (sp.rueckrufTitel && p.rueckrufTitel !== sp.rueckrufTitel) { p.rueckrufTitel = sp.rueckrufTitel; geaendert = true; }
         if (typeof sp.verzehrt === 'boolean' && p.verzehrt === undefined) {
           p.verzehrt = sp.verzehrt; p.verzehrtWann = sp.verzehrtWann || null; geaendert = true;
         }
@@ -2116,6 +2119,11 @@
       date: new Date().toLocaleDateString('de-DE'),
       serverId: null
     };
+    // Bei bestätigtem Rückruf die amtliche Bezeichnung und den Grund mitspeichern
+    if (data.status === 'treffer_bestaetigt' && data.treffer) {
+      eintrag.rueckrufTitel = data.treffer.title || '';
+      eintrag.grund = data.treffer.reason || '';
+    }
     products.unshift(eintrag);
     renderProducts();
 
@@ -2420,7 +2428,16 @@
   }
 
   function produktKopf(p) {
-    return `<p class="modal-product">${esc(p.name)}${p.grund ? `<span style="display:block;font-weight:400;font-size:15px;margin-top:4px;">Grund: ${esc(p.grund)}</span>` : ''}</p>`;
+    // Unter dem Namen klein: vollständige Bezeichnung aus der Meldung, Scan-Datum, Grund
+    const voll = p.rueckrufTitel && p.rueckrufTitel.trim() !== String(p.name).trim() ? p.rueckrufTitel : '';
+    const merkmale = [p.mhd && p.mhd !== '–' ? 'MHD ' + p.mhd : '', p.charge && p.charge !== '–' ? 'Charge ' + p.charge : ''].filter(Boolean).join(' · ');
+    return `<div class="modal-product">
+      <div class="modal-product-name">${esc(p.name)}</div>
+      ${voll ? `<div class="modal-product-zeile">${esc(voll)}</div>` : ''}
+      ${merkmale ? `<div class="modal-product-zeile">${esc(merkmale)}</div>` : ''}
+      ${p.date && p.date !== '–' ? `<div class="modal-product-zeile">Eingescannt am ${esc(p.date)}</div>` : ''}
+      ${p.grund ? `<div class="modal-product-zeile">Grund: ${esc(p.grund)}</div>` : ''}
+    </div>`;
   }
 
   function verzehrSchritt(schritt) {
