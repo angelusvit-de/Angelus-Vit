@@ -371,6 +371,20 @@
   }
   .field-hint { margin: -12px 2px 18px; font-size: 14px; color: var(--muted); line-height: 1.45; }
   .input-with-btn { display: flex; gap: 10px; margin-bottom: 18px; }
+  .mhd-schritt { border: 0; margin: 0 0 18px; padding: 0; }
+  .mhd-schritt legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+  .mhd-schritt legend .opt { font-weight: 400; color: var(--muted); }
+  .mhd-erklaerung { margin: 0 2px 10px !important; }
+  .mhd-schritt.aktiv { border-left: 3px solid var(--primary); padding-left: 12px; }
+  .mhd-status:empty, .mhd-hinweis:empty { display: none; }
+  .mhd-status { margin: 0 0 10px; font-size: 15px; line-height: 1.45; }
+  .mhd-felder { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 10px; }
+  .mhd-felder label { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 14px; color: var(--muted); }
+  .mhd-felder input { margin: 0; width: 100%; box-sizing: border-box; text-align: center; font-size: 18px; letter-spacing: .04em; }
+  .mhd-felder input[aria-invalid="true"] { border-color: var(--ask-border); }
+  .mhd-hinweis { margin: 8px 2px 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+  .mhd-hinweis.erkannt { color: var(--text); }
+  .mhd-schritt .button-secondary { margin-top: 12px; width: 100%; }
   .input-with-btn input { margin: 0; flex: 1; min-width: 0; }
   .icon-btn {
     width: var(--tap); height: var(--tap); flex: 0 0 auto;
@@ -920,13 +934,30 @@
            ist: In den 223 amtlichen Meldungen nennen 204 ein MHD, aber nur 155
            eine Chargennummer. Nach § 2 Los-Kennzeichnungs-Verordnung darf das
            MHD die Losnummer sogar ersetzen. -->
-      <label for="input-mhd">Mindesthaltbarkeitsdatum</label>
-      <div class="input-with-btn">
-        <input type="text" id="input-mhd" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ">
-        <button type="button" class="icon-btn" onclick="openScanner('mhd')" aria-label="Datum mit Kamera lesen">
+      <!-- Schritt 2 (optional): Datum des konkreten Packungsexemplars.
+           Getrennte Felder statt Freitext; Tag ist optional, weil viele
+           Packungen nur Monat und Jahr tragen. Der gültige Wert steht im
+           versteckten #input-mhd (TT.MM.JJJJ oder MM.JJJJ) – so bleiben
+           Prüfung, Speicherung und Server-Abgleich unverändert. -->
+      <fieldset class="mhd-schritt" id="mhd-schritt">
+        <legend>Mindesthaltbarkeitsdatum <span class="opt">– optional</span></legend>
+        <p class="mhd-hinweis mhd-erklaerung">Macht den Abgleich genauer. Steht auf der Packung nur Monat und Jahr, den Tag leer lassen.</p>
+        <p class="mhd-status" id="mhd-status" aria-live="polite"></p>
+        <div class="mhd-felder">
+          <label>Tag
+            <input type="text" id="mhd-tag" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="TT"></label>
+          <label>Monat
+            <input type="text" id="mhd-monat" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="MM"></label>
+          <label>Jahr
+            <input type="text" id="mhd-jahr" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="JJJJ"></label>
+        </div>
+        <input type="hidden" id="input-mhd">
+        <p class="mhd-hinweis" id="mhd-hinweis" aria-live="polite"></p>
+        <button type="button" class="button-secondary" id="mhd-scan-btn" onclick="openScanner('mhd')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
+          MHD scannen
         </button>
-      </div>
+      </fieldset>
 
       <label for="input-name">Produktname <span class="opt">– wird automatisch ergänzt</span></label>
       <input type="text" id="input-name" autocomplete="off" placeholder="z. B. Kölln Zauberfleks Schoko">
@@ -1164,7 +1195,11 @@
   let scanModus = 'barcode';
   let mhdAbstimmung = null;
   let mhdLaeuft = false;
-  let pruefenNachDatum = false;
+  // Datum: Fehlversuche je Produkt. Nach zwei Anläufen ohne Ergebnis wird
+  // die Eingabe von Hand nach vorn geholt statt endlos neu zu scannen.
+  const MHD_VERSUCHE_PRO_ANLAUF = 30;   // etwa 10–15 Sekunden Kamerabild
+  const MHD_MAX_FEHLVERSUCHE = 2;
+  let mhdFehlversuche = 0;
 
   function scannerModusSetzen(modus) {
     scanModus = modus;
@@ -1205,8 +1240,7 @@
   }
 
   function scannerManuell() {
-    const feld = scanModus === 'mhd' ? 'input-mhd' : 'input-barcode';
-    pruefenNachDatum = false;
+    const feld = scanModus === 'mhd' ? 'mhd-tag' : 'input-barcode';
     closeScanner();
     document.getElementById(feld).focus();
   }
@@ -1226,13 +1260,12 @@
         document.getElementById('scanner-error').textContent = 'Gelesen: ' + funde.text.slice(0, 40);
       }
       if (datum) {
-        document.getElementById('input-mhd').value = datum;
         if (navigator.vibrate) navigator.vibrate(45);
-        const sofortPruefen = pruefenNachDatum;
-        pruefenNachDatum = false;
         closeScanner();
-        if (sofortPruefen) checkProduct();
-        else showBanner('Datum erkannt: ' + datum + '. Bitte kurz mit der Packung vergleichen.', true);
+        mhdErkannt(datum);
+      } else if (mhdAbstimmung.versuche >= MHD_VERSUCHE_PRO_ANLAUF) {
+        // Ein Anlauf ohne Ergebnis zählt als Fehlversuch
+        mhdFehlversuch();
       } else if (mhdAbstimmung.versuche >= 14 && !funde.text) {
         document.getElementById('scanner-error').textContent =
           'Noch nichts erkannt. Etwa 15 cm Abstand, Packung gerade halten, gutes Licht – oder „Foto vom Datum“.';
@@ -1258,7 +1291,6 @@
   async function openScanner(modus) {
     if (scannerStarting || currentStream) return;
     scannerStarting = true;
-    if (modus !== 'mhd') pruefenNachDatum = false;
     scannerModusSetzen(modus === 'mhd' ? 'mhd' : 'barcode');
     // Datumserkennung schon im Hintergrund laden – sie wird gleich nach dem Barcode gebraucht
     if (window.MHDScan) MHDScan.bereit();
@@ -1298,8 +1330,12 @@
       runDetectionLoop(video);
     } catch (err) {
       console.error('Kamera-Start fehlgeschlagen:', err);
-      errorEl.textContent =
-        'Kamera nicht verfügbar (' + (err?.name || err?.message || 'Fehler') + '). Foto-Button nutzen oder manuell eingeben.';
+      const name = err && err.name;
+      errorEl.textContent = (name === 'NotAllowedError' || name === 'SecurityError')
+        ? 'Die App darf die Kamera gerade nicht benutzen. Du kannst alles auch selbst eintippen – oder den Kamerazugriff in den Einstellungen deines Telefons erlauben.'
+        : name === 'NotFoundError' || name === 'OverconstrainedError'
+          ? 'Auf diesem Gerät wurde keine passende Kamera gefunden. Du kannst alles auch selbst eintippen.'
+          : 'Die Kamera ließ sich gerade nicht starten. Nutze „Foto“ oder tippe es selbst ein.';
       releaseCamera();
     } finally {
       scannerStarting = false;
@@ -1342,13 +1378,9 @@
         errorEl.textContent = 'Datum wird im Foto gesucht …';
         const datum = await MHDScan.lesenFoto(file);
         if (datum) {
-          document.getElementById('input-mhd').value = datum;
-          const sofortPruefen = pruefenNachDatum;
-          pruefenNachDatum = false;
           closeScanner();
-          if (sofortPruefen) checkProduct();
-          else showBanner('Datum erkannt: ' + datum + '. Bitte kurz mit der Packung vergleichen.', true);
-        } else {
+          mhdErkannt(datum);
+        } else if (!mhdFehlversuch()) {
           errorEl.textContent = 'Kein Datum im Foto gefunden. Näher ran, sodass das Datum groß und scharf ist – oder eintippen.';
         }
       } finally {
@@ -1386,34 +1418,29 @@
 
     const fBarcode = document.getElementById('input-barcode');
     const fName    = document.getElementById('input-name');
-    const fMhd     = document.getElementById('input-mhd');
     const fCharge  = document.getElementById('input-charge');
 
     // Nichts vom vorherigen Produkt stehen lassen – es wuerde sonst
     // faelschlich auf den neuen Barcode angewendet.
     fName.value = '';
-    fMhd.value = '';
     fCharge.value = '';
 
     fBarcode.value = gs1 ? gs1.ean : roh;
     if (navigator.vibrate) navigator.vibrate(45);
 
-    // Datum schon im Code? Dann fertig. Sonst bleibt die Kamera offen und
-    // liest als Nächstes das Haltbarkeitsdatum.
-    const datumImCode = gs1 && (gs1.mhd || gs1.verbrauch);
-    if (!datumImCode && currentStream) {
-      pruefenNachDatum = true;
-      scannerModusSetzen('mhd');
-      document.getElementById('scanner-error').textContent = '';
-      return;
-    }
+    // Barcode erfasst: Kamera schließen. Das Datum ist ein eigener,
+    // optionaler Schritt – die Kamera startet dafür nur auf Tippen (CLAUDE.md).
     closeScanner();
+    mhdFehlversuche = 0;
+    mhdFeld('mhd-scan-btn').hidden = false;
+    mhdSetzen('');
+    const datumImCode = gs1 && (gs1.mhd || gs1.verbrauch);
 
     if (gs1) {
       // Ein GS1-Code traegt Haltbarkeit und Charge in sich: beides ist
       // damit erfasst, ohne dass jemand die Packung absuchen muss.
       const datum = gs1.mhd || gs1.verbrauch || '';
-      if (datum) fMhd.value = datum;
+      if (datum) mhdSetzen(datum, 'code');
       if (gs1.charge) {
         fCharge.value = gs1.charge;
         document.getElementById('more-charge').open = true;
@@ -1427,7 +1454,7 @@
       }
     }
 
-    fMhd.focus();
+    mhdSchrittZeigen('Barcode erfasst. Trag jetzt das Haltbarkeitsdatum von der Packung ein oder tippe auf „MHD scannen“ – oder prüfe direkt.');
   }
 
   function releaseCamera() {
@@ -1470,6 +1497,115 @@
     document.getElementById('scanner-overlay').style.display = 'none';
     mhdAbstimmung = null;
     releaseCamera();
+  }
+
+  // ---------------------------------------------------------------------
+  // Haltbarkeitsdatum: drei Felder (Tag optional, Monat, Jahr). Gültige
+  // Eingaben landen als TT.MM.JJJJ bzw. MM.JJJJ im versteckten #input-mhd.
+  // ---------------------------------------------------------------------
+  const mhdFeld = id => document.getElementById(id);
+
+  function mhdAusFeldern() {
+    const t = mhdFeld('mhd-tag').value.replace(/\D/g, '');
+    const m = mhdFeld('mhd-monat').value.replace(/\D/g, '');
+    let j = mhdFeld('mhd-jahr').value.replace(/\D/g, '');
+    const hinweis = mhdFeld('mhd-hinweis');
+    const zwei = n => String(n).padStart(2, '0');
+    let wert = '', fehler = '';
+    if (j.length === 2) j = '20' + j;
+    if (!t && !m && !j) {
+      // leer: kein Datum, Prüfung wie bisher auf Produktebene
+    } else if (!m || j.length !== 4) {
+      fehler = 'Bitte Monat und Jahr angeben.';
+    } else if (+m < 1 || +m > 12) {
+      fehler = 'Den Monat gibt es nicht. Bitte mit der Packung vergleichen.';
+    } else if (t) {
+      const d = new Date(+j, +m - 1, +t);
+      if (d.getDate() !== +t || d.getMonth() !== +m - 1) fehler = 'Den Tag gibt es in diesem Monat nicht.';
+      else wert = zwei(t) + '.' + zwei(m) + '.' + j;
+    } else {
+      wert = zwei(m) + '.' + j;
+    }
+    mhdFeld('input-mhd').value = wert;
+    ['mhd-tag', 'mhd-monat', 'mhd-jahr'].forEach(id => mhdFeld(id).setAttribute('aria-invalid', fehler ? 'true' : 'false'));
+    if (fehler) {
+      hinweis.textContent = fehler;
+      hinweis.classList.remove('erkannt');
+    } else if (!hinweis.classList.contains('erkannt')) {
+      // Ungewöhnliches Datum von Hand: annehmen, aber zum Nachsehen bitten
+      const jahr = +j, heute = new Date().getFullYear();
+      hinweis.textContent = wert && (jahr < heute - 2 || jahr > heute + 5)
+        ? 'Ungewöhnliches Datum – bitte kurz mit der Packung vergleichen.' : '';
+    }
+    return wert;
+  }
+
+  /* Wert in die Felder schreiben. quelle: 'ocr' | 'code' | undefined */
+  function mhdSetzen(text, quelle) {
+    const s = String(text || '').trim();
+    let m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(s);
+    const [t, mo, j] = m ? [m[1], m[2], m[3]] : ((m = /^(\d{2})\.(\d{4})$/.exec(s)) ? ['', m[1], m[2]] : ['', '', '']);
+    mhdFeld('mhd-tag').value = t;
+    mhdFeld('mhd-monat').value = mo;
+    mhdFeld('mhd-jahr').value = j;
+    const hinweis = mhdFeld('mhd-hinweis');
+    hinweis.classList.toggle('erkannt', !!quelle && !!s);
+    hinweis.textContent = !s ? ''
+      : quelle === 'ocr' ? 'Von der Kamera gelesen: ' + s + '. Bitte mit der Packung vergleichen und bei Bedarf korrigieren. Erst mit „Jetzt prüfen“ wird es verwendet.'
+      : quelle === 'code' ? 'Aus dem Code auf der Packung übernommen. Bitte kurz vergleichen.'
+      : '';
+    mhdAusFeldern();
+  }
+
+  function mhdErkannt(datum) {
+    mhdSetzen(datum, 'ocr');
+    mhdSchrittZeigen('');
+    mhdFeld('mhd-schritt').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  /* Zählt einen gescheiterten Leseanlauf. Gibt true zurück, wenn jetzt auf
+   * die Eingabe von Hand umgestellt wurde. */
+  function mhdFehlversuch() {
+    mhdFehlversuche++;
+    if (mhdAbstimmung && window.MHDScan) mhdAbstimmung = new MHDScan.Abstimmung();
+    if (mhdFehlversuche < MHD_MAX_FEHLVERSUCHE) {
+      document.getElementById('scanner-error').textContent =
+        'Das Datum ließ sich noch nicht lesen. Noch ein Versuch: näher ran, gerade halten, gutes Licht.';
+      return false;
+    }
+    closeScanner();
+    mhdSchrittZeigen('Das Datum ließ sich nicht sicher lesen. Bitte tippe es von der Packung ab – das geht schnell.');
+    mhdFeld('mhd-scan-btn').hidden = true;
+    mhdFeld('mhd-tag').focus();
+    return true;
+  }
+
+  function mhdSchrittZeigen(text) {
+    const schritt = mhdFeld('mhd-schritt');
+    schritt.classList.add('aktiv');
+    mhdFeld('mhd-status').textContent = text;
+    if (text) schritt.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function mhdFelderVerbinden() {
+    const felder = ['mhd-tag', 'mhd-monat', 'mhd-jahr'].map(mhdFeld);
+    felder.forEach((f, i) => {
+      f.addEventListener('input', () => {
+        f.value = f.value.replace(/\D/g, '');
+        // Von Hand geändert: kein Kamera-Vorschlag mehr
+        mhdFeld('mhd-hinweis').classList.remove('erkannt');
+        mhdAusFeldern();
+        if (i < 2 && f.value.length === 2) felder[i + 1].focus();
+      });
+      f.addEventListener('keydown', e => {
+        if (e.key === 'Backspace' && !f.value && i > 0) felder[i - 1].focus();
+      });
+    });
+    // Neues Produkt im Barcodefeld: Datum-Schritt zurücksetzen
+    document.getElementById('input-barcode').addEventListener('input', () => {
+      mhdFehlversuche = 0;
+      mhdFeld('mhd-scan-btn').hidden = false;
+    });
   }
 
   // Kamera hart neu starten (falls sie doch mal klemmt)
@@ -2027,7 +2163,13 @@
   async function checkProduct() {
     const barcode = document.getElementById('input-barcode').value.trim();
     const charge = document.getElementById('input-charge').value.trim();
-    const mhd = document.getElementById('input-mhd').value.trim();
+    const mhd = mhdAusFeldern();
+    // Angefangenes, aber ungültiges Datum nicht stillschweigend weglassen
+    if (!mhd && ['mhd-tag', 'mhd-monat', 'mhd-jahr'].some(id => mhdFeld(id).value)) {
+      mhdSchrittZeigen('Das Datum ist noch nicht vollständig. Bitte ergänzen oder die Felder leeren.');
+      mhdFeld('mhd-monat').focus();
+      return;
+    }
     const bezeichnung = document.getElementById('input-name').value.trim();
     const slot = document.getElementById('result-slot');
 
@@ -2160,6 +2302,9 @@
       name,
       charge: charge || '–',
       mhd: mhd || '–',
+      // Zusätzlich maschinenlesbar (ISO 8601). "mhd" bleibt im bisherigen
+      // Format, weil Server-Abgleich und Aufräumen darauf aufbauen.
+      mhdIso: (window.MHDScan && MHDScan.alsIso(mhd)) || '',
       status: listenStatus,
       date: new Date().toLocaleDateString('de-DE'),
       serverId: null
@@ -2609,7 +2754,7 @@
 
   renderProducts();
   textgroesseAnzeigen();
-  if (window.MHDScan) MHDScan.feldFormatieren(document.getElementById('input-mhd'));
+  mhdFelderVerbinden();
   klinikSlotsAktualisieren();
   if (onboardingNoetig() && !new URL(location.href).searchParams.get('warnung')) {
     document.getElementById('onboarding').hidden = false;

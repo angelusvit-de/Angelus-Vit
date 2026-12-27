@@ -112,16 +112,40 @@
     if (m < 1 || m > 12 || t < 1 || t > 31) return false;
     var d = new Date(j, m - 1, t);
     if (d.getFullYear() !== j || d.getMonth() !== m - 1 || d.getDate() !== t) return false;
-    var heute = new Date(); heute.setHours(0, 0, 0, 0);
-    var grenze = new Date(); grenze.setFullYear(grenze.getFullYear() + 6);
-    return d >= new Date(heute.getTime() - 86400000 * 90) && d <= grenze;
+    return imRahmen(d);
+  }
+
+  /* Ein gelesenes Datum gilt nur als plausibel, wenn es höchstens 2 Jahre
+   * zurück und höchstens 5 Jahre voraus liegt – alles andere ist fast immer
+   * ein Lesefehler (z. B. Produktionsdatum, Preis, Losnummer). */
+  function imRahmen(d) {
+    var unten = new Date(); unten.setHours(0, 0, 0, 0); unten.setFullYear(unten.getFullYear() - 2);
+    var oben = new Date(); oben.setHours(23, 59, 59, 0); oben.setFullYear(oben.getFullYear() + 5);
+    return d >= unten && d <= oben;
+  }
+
+  /* Typische Verwechslungen der Texterkennung, nur direkt an Ziffern:
+   * O/o/Q/D → 0, I/l/|/! → 1. "L2456" (Losnummer) bleibt unberührt. */
+  function ocrKorrektur(text) {
+    return String(text || '')
+      .replace(/(\d)[OoQD]|[OoQD](?=\d)/g, function (t, z) { return z ? z + '0' : '0'; })
+      .replace(/(\d)[Il|!]|[Il|!](?=\d)/g, function (t, z) { return z ? z + '1' : '1'; });
+  }
+
+  /* 'TT.MM.JJJJ' → 'JJJJ-MM-TT', 'MM.JJJJ' → 'JJJJ-MM' (ISO 8601, Monat
+   * genügt, wenn auf der Packung kein Tag steht). Sonst ''. */
+  function alsIso(text) {
+    var m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(String(text || '').trim());
+    if (m) return m[3] + '-' + m[2] + '-' + m[1];
+    m = /^(\d{2})\.(\d{4})$/.exec(String(text || '').trim());
+    return m ? m[2] + '-' + m[1] : '';
   }
 
   function zwei(n) { return String(n).padStart(2, '0'); }
 
   /* Liefert Funde als { datum: 'TT.MM.JJJJ' | 'MM.JJJJ', gewicht }. */
   function ausText(roh) {
-    var text = String(roh || '').replace(/,/g, '.');
+    var text = ocrKorrektur(roh).replace(/,/g, '.');
     var funde = [];
     var m, re;
 
@@ -508,6 +532,9 @@
     ausText: ausText,
     lesenFoto: lesenFoto,
     lesenText: lesenText,
+    imRahmen: imRahmen,
+    alsIso: alsIso,
+    ocrKorrektur: ocrKorrektur,
     feldFormatieren: feldFormatieren,
     zustand: function () { return zustand; },
     motor: function () { return motor; },
