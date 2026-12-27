@@ -17,6 +17,7 @@
     --leise:#5C6166; --linie:#E3E3DF; --linie-stark:#C4C6C2;
     --gruen:#1F5C56; --gruen-tief:#174843; --gruen-zart:#E6EFEE; --link:#1F5C56;
     --signal:#B3261E; --gelb:#9A6A0B;
+    --scan-linie:#8FD3FF;   /* nur auf dem dunklen Kamerabild */
     --schatten:0 1px 2px rgba(28,30,31,.06);
     color-scheme: light;
   }
@@ -84,6 +85,22 @@
   #buehne.blitz::after{ content:""; position:absolute; inset:0;
     background:#fff; animation:blitz .22s ease-out forwards; }
   @keyframes blitz{ from{opacity:.8} to{opacity:0} }
+
+  /* Feine Scan-Linie im Leseband; beim Datum nur innerhalb des Rahmens */
+  #scan-linie{ position:absolute; left:10%; right:10%; height:1px; top:22%;
+    background:var(--scan-linie); opacity:.9; pointer-events:none;
+    animation:scanlinie 2.2s ease-in-out infinite alternate; }
+  #buehne.datum #scan-linie{ animation-name:scanlinie-datum; }
+  @keyframes scanlinie{ from{top:22%} to{top:78%} }
+  @keyframes scanlinie-datum{ from{top:34%} to{top:60%} }
+  @media (prefers-reduced-motion: reduce){ #scan-linie{ animation:none; top:50%; } }
+
+  #licht{ position:absolute; top:10px; right:10px; width:auto; min-height:44px; padding:0 14px;
+    border-radius:22px; background:rgba(0,0,0,.55); border:1.5px solid rgba(255,255,255,.55);
+    color:#fff; font-size:15px; display:inline-flex; align-items:center; gap:6px; z-index:2; }
+  #licht[hidden]{ display:none; }
+  #licht svg{ width:20px; height:20px; }
+  #licht[aria-pressed="true"]{ background:#fff; color:var(--tinte); border-color:#fff; }
 
   button{
     font:inherit; font-size:17px; font-weight:600; cursor:pointer;
@@ -154,6 +171,8 @@
     <div id="buehne">
       <div id="halter"></div>
       <div id="rahmen"><span>Datum in den Rahmen halten</span></div>
+      <span id="scan-linie" aria-hidden="true"></span>
+      <button type="button" id="licht" hidden aria-pressed="false" aria-label="Licht einschalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8v4l-2 4v11a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6z"/><path d="M8 6h8M12 13v2"/></svg><span data-licht-text>Licht an</span></button>
     </div>
 
     <div id="pruefen" hidden>
@@ -199,6 +218,7 @@
 
 <script src="gs1.js"></script>
 <script src="mhd-scan.js"></script>
+<script src="licht.js"></script>
 
 <!-- Code-Erkennung: dieselbe Engine wie in der App -->
 <script type="module">
@@ -231,6 +251,7 @@
     { gesamt:0, ausCode:0, ausText:0, korrigiert:0 });
 
   var el = function(id){ return document.getElementById(id); };
+  var licht = window.KameraLicht ? KameraLicht.knopfVerbinden(el('licht'), function(){ return stream; }) : null;
 
   function lade(schluessel, standard){
     try {
@@ -273,6 +294,9 @@
     el('hilfe').textContent = t.hilfe;
 
     el('rahmen').style.display = (s === 'mhd') ? 'block' : 'none';
+    el('buehne').classList.toggle('datum', s === 'mhd');
+    // Linie nur, solange wirklich gelesen wird
+    el('scan-linie').hidden = !(s === 'barcode' || s === 'mhd');
     el('pruefen').hidden       = (s !== 'pruefen');
     // Das Bild bleibt auch beim Bestätigen sichtbar: display:none lässt
     // Safari die Kamera einfrieren.
@@ -340,6 +364,7 @@
       });
       video.srcObject = stream;
       await video.play();
+      if (licht) licht.pruefen();
 
       laufend = true;
       setStatus('');
@@ -348,12 +373,15 @@
     } catch (err) {
       // Erst zurücksetzen, dann melden – sonst löscht der Reset die Meldung.
       kameraAus();
-      setStatus('Kamera nicht verfügbar (' + (err.name || err.message) + ').', 'fehler');
+      setStatus((err && (err.name === 'NotAllowedError' || err.name === 'SecurityError'))
+        ? 'Die App darf die Kamera gerade nicht benutzen. Erlaube den Kamerazugriff in den Einstellungen deines Telefons.'
+        : 'Die Kamera ließ sich gerade nicht starten. Bitte noch einmal versuchen.', 'fehler');
     }
   }
 
   function kameraAus(){
     laufend = false;
+    if (licht) licht.aus();
     if (stream) { stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
     el('halter').innerHTML = '';
     video = null;

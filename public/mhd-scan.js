@@ -142,6 +142,7 @@
   }
 
   function zwei(n) { return String(n).padStart(2, '0'); }
+  var jahrErgaenzt = {};   // Daten, deren Jahr nicht auf der Packung stand
 
   /* Liefert Funde als { datum: 'TT.MM.JJJJ' | 'MM.JJJJ', gewicht }. */
   function ausText(roh) {
@@ -169,7 +170,7 @@
 
     // Monat/Jahr: MM.JJJJ oder MM/JJ – nur wenn kein volles Datum dasteht
     if (!funde.length) {
-      re = /(?:^|[^\d.\/\-])(\d{1,2})\s?[.\/\-]\s?(20\d{2}|\d{2})(?![\d.\/\-])/g;
+      re = /(?:^|[^\d.\/\-])(\d{1,2})\s?[.\/\-]\s?(20\d{2}|\d{2})(?![\d.\/\-]|\s?(?:%|€|eur|g|kg|mg|ml|l|cl|kcal|kj)(?![a-zäöü]))/gi;
       while ((m = re.exec(text)) !== null) {
         var mo3 = +m[1], j3 = +m[2];
         if (j3 < 100) j3 += 2000;
@@ -179,6 +180,31 @@
         }
       }
     }
+
+    // Tag.Monat ohne Jahr, z. B. "14.11." bei Frischware (Milch, Fleisch).
+    // Das Jahr wird ergänzt: dieses Jahr, außer das Datum läge dann mehr als
+    // 30 Tage zurück – dann nächstes Jahr. Wenig Gewicht, damit erst mehrere
+    // gleiche Lesungen zählen, und als "Jahr ergänzt" markiert.
+    if (!funde.length) {
+      // Monat zweistellig oder mit Punkt danach ("14.11", "3.5."), aber
+      // keine Preise, Prozente oder Mengen ("2,10 €", "3,5 % Fett", "0,25 kg").
+      re = /(?:^|[^\d.\/\-])(\d{1,2})\s?[.\/]\s?(\d{2}|\d\.)\.?(?![\d\/\-]|\.\d|\s?(?:%|€|eur|g|kg|mg|ml|l|cl|kcal|kj)(?![a-zäöü]))/gi;
+      while ((m = re.exec(text)) !== null) {
+        var t4 = +m[1], mo4 = parseInt(m[2], 10);
+        if (t4 < 1 || t4 > 31 || mo4 < 1 || mo4 > 12) continue;
+        var heute = new Date(); heute.setHours(0, 0, 0, 0);
+        var j4 = heute.getFullYear();
+        var kandidat = new Date(j4, mo4 - 1, t4);
+        if (kandidat < new Date(heute.getTime() - 30 * 86400000)) j4++;
+        if (plausibel(t4, mo4, j4)) {
+          var d4 = zwei(t4) + '.' + zwei(mo4) + '.' + j4;
+          jahrErgaenzt[d4] = true;
+          funde.push({ datum: d4, gewicht: 0.5, ohneJahr: true });
+        }
+      }
+    }
+    // Ein vollständig gelesenes Datum hebt die Markierung "Jahr ergänzt" auf
+    funde.forEach(function (f) { if (!f.ohneJahr) delete jahrErgaenzt[f.datum]; });
     return funde;
   }
 
@@ -534,6 +560,7 @@
     lesenText: lesenText,
     imRahmen: imRahmen,
     alsIso: alsIso,
+    jahrErgaenzt: function (datum) { return !!jahrErgaenzt[datum]; },
     ocrKorrektur: ocrKorrektur,
     feldFormatieren: feldFormatieren,
     zustand: function () { return zustand; },

@@ -59,6 +59,7 @@
     --danger: var(--warn);
     --toast-bg: #2E3333;
     --scanner-bg: #111414;
+    --scan-linie: #8FD3FF;     /* nur auf dem dunklen Kamerabild, hell wie dunkel gleich */
     --scanner-fehler: #FFB4A3;
 
     --radius-s: 10px;
@@ -685,6 +686,22 @@
     display: grid; place-items: center;
   }
   .scanner-close svg { width: 20px; height: 20px; }
+  .scanner-licht {
+    margin-left: auto; margin-right: 10px; min-height: 44px; padding: 0 14px; border-radius: 22px;
+    background: transparent; color: var(--on-primary); border: 1.5px solid rgba(255,255,255,.45);
+    display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .scanner-licht[hidden] { display: none; }
+  .scanner-licht svg { width: 20px; height: 20px; }
+  .scanner-licht[aria-pressed="true"] { background: var(--on-primary); color: var(--scanner-bg); border-color: var(--on-primary); }
+  /* Feine Scan-Linie: zeigt, dass gerade gelesen wird. Gleichmäßig, ohne Federn. */
+  .scan-linie {
+    position: absolute; left: 6%; right: 6%; top: 10%; height: 1px;
+    background: var(--scan-linie); opacity: .9;
+    animation: scanlinie 2.2s ease-in-out infinite alternate;
+  }
+  @keyframes scanlinie { from { top: 10%; } to { top: 90%; } }
+  @media (prefers-reduced-motion: reduce) { .scan-linie { animation: none; top: 50%; } }
   .scanner-stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
   #video-container { position: absolute; inset: 0; background: var(--scanner-bg); }
   #video-container video { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -727,7 +744,7 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   }
   .scanner-manual-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
-  .scanner-manual-btn.wide { grid-column: 1 / -1; background: var(--on-primary); border-color: var(--on-primary); color: var(--text); }
+  .scanner-manual-btn.wide { grid-column: 1 / -1; background: var(--on-primary); border-color: var(--on-primary); color: var(--scanner-bg); }
 
   /* ---------------------------------------------- Abfrage (Bottom Sheet) */
   .modal-overlay {
@@ -848,11 +865,12 @@
 <div class="scanner-overlay" id="scanner-overlay" role="dialog" aria-modal="true" aria-label="Barcode scannen">
   <div class="scanner-header">
     <span id="scanner-titel">Barcode scannen</span>
+    <button type="button" class="scanner-licht" id="scanner-licht" hidden aria-pressed="false" aria-label="Licht einschalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8v4l-2 4v11a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6z"/><path d="M8 6h8M12 13v2"/></svg><span data-licht-text>Licht an</span></button>
     <button class="scanner-close" onclick="closeScanner()" aria-label="Scanner schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="scanner-stage">
     <div id="video-container"></div>
-    <div class="viewfinder" id="viewfinder" aria-hidden="true"></div>
+    <div class="viewfinder" id="viewfinder" aria-hidden="true"><span class="scan-linie"></span></div>
   </div>
   <div class="scanner-panel-wrap">
     <div class="scanner-panel">
@@ -1165,6 +1183,7 @@
      Muss vor dem Hauptskript stehen, damit window.Schutzcheck verfügbar ist. -->
 <script src="gs1.js"></script>
 <script src="mhd-scan.js"></script>
+<script src="licht.js"></script>
 <script src="safety/safetyEngine.js"></script>
 <script src="schutzcheck.js"></script>
 
@@ -1200,6 +1219,8 @@
   const MHD_VERSUCHE_PRO_ANLAUF = 30;   // etwa 10–15 Sekunden Kamerabild
   const MHD_MAX_FEHLVERSUCHE = 2;
   let mhdFehlversuche = 0;
+  const scannerLicht = window.KameraLicht
+    ? KameraLicht.knopfVerbinden(document.getElementById('scanner-licht'), () => currentStream) : null;
 
   function scannerModusSetzen(modus) {
     scanModus = modus;
@@ -1324,6 +1345,7 @@
       video.srcObject = currentStream;
       await video.play();
       if (scanModus === 'mhd') kameraZoom(2);
+      if (scannerLicht) scannerLicht.pruefen();
 
       errorEl.textContent = '';
       scanning = true;
@@ -1459,6 +1481,7 @@
 
   function releaseCamera() {
     scanning = false;
+    if (scannerLicht) scannerLicht.aus();
 
     if (currentStream) {
       currentStream.getTracks().forEach(t => {
@@ -1551,7 +1574,9 @@
     const hinweis = mhdFeld('mhd-hinweis');
     hinweis.classList.toggle('erkannt', !!quelle && !!s);
     hinweis.textContent = !s ? ''
-      : quelle === 'ocr' ? 'Von der Kamera gelesen: ' + s + '. Bitte mit der Packung vergleichen und bei Bedarf korrigieren. Erst mit „Jetzt prüfen“ wird es verwendet.'
+      : quelle === 'ocr' ? 'Von der Kamera gelesen: ' + s + '. '
+          + (window.MHDScan && MHDScan.jahrErgaenzt(s) ? 'Auf der Packung stand kein Jahr – es wurde ergänzt. ' : '')
+          + 'Bitte mit der Packung vergleichen und bei Bedarf korrigieren. Erst mit „Jetzt prüfen“ wird es verwendet.'
       : quelle === 'code' ? 'Aus dem Code auf der Packung übernommen. Bitte kurz vergleichen.'
       : '';
     mhdAusFeldern();
