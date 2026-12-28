@@ -71,7 +71,11 @@
 
   #buehne{ position:relative; border-radius:16px; overflow:hidden;
            background:#000; display:none; }
-  #buehne video{ width:100%; display:block; max-height:52vh; object-fit:cover; }
+  /* Kleiner gehalten, damit Anweisung, Kamerabild und die Knöpfe darunter
+     zusammen auf den Bildschirm passen */
+  #buehne video{ width:100%; display:block; height:30vh; max-height:30vh; object-fit:cover; }
+  #arbeit{ scroll-margin-top:calc(64px + env(safe-area-inset-top)); }
+  #pruefen .reihe{ scroll-margin-bottom:20px; }
   #rahmen{
     position:absolute; left:10%; right:10%; top:32%; height:30%;
     border:2.5px solid #fff; border-radius:7px; display:none;
@@ -443,6 +447,7 @@
       setStatus('');
       neuesProdukt();
       schleife();
+      zurArbeit();
     } catch (err) {
       // Erst zurücksetzen, dann melden – sonst löscht der Reset die Meldung.
       kameraAus();
@@ -471,6 +476,12 @@
     aktuell = null;
     kandidaten = {};
     zeigeSchritt('barcode');
+  }
+
+  // Ansicht auf Anweisung, Kamerabild und Knöpfe ausrichten – ohne dass
+  // man selbst scrollen muss
+  function zurArbeit(){
+    requestAnimationFrame(function(){ el('arbeit').scrollIntoView({ block:'start', behavior:'smooth' }); });
   }
 
   // ------------------------------------------------------- Hauptschleife
@@ -610,13 +621,17 @@
     hinweis.style.display = text ? 'block' : 'none';
 
     zeigeSchritt('pruefen');
+    // Barcode und Datum sind da: Eingaben und "Übernehmen" ins Bild holen
+    requestAnimationFrame(function(){
+      el('btn-uebernehmen').parentNode.scrollIntoView({ block:'end', behavior:'smooth' });
+    });
   }
 
   // ------------------------------------------------------- Bedienung
 
   el('btn-start').addEventListener('click', kameraAn);
   el('btn-fertig').addEventListener('click', fertig);
-  el('btn-verwerfen').addEventListener('click', neuesProdukt);
+  el('btn-verwerfen').addEventListener('click', function(){ neuesProdukt(); zurArbeit(); });
   // Barcode von Hand: Feld zeigen und ohne eigenes Scrollen hinholen
   el('btn-barcode-tippen').addEventListener('click', function(){
     var f = el('manuell');
@@ -672,6 +687,8 @@
                             ziel: kueche ? 'kueche' : 'privat', dauer: 2500 });
     }
     neuesProdukt();
+    // Zurück zur ersten Ansicht: Schritt 1, Kamerabild, "Barcode eintippen"
+    zurArbeit();
   });
 
   // In dieselbe Produktliste schreiben, die die App unter "Produkte" zeigt.

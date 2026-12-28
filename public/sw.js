@@ -23,10 +23,23 @@ self.addEventListener('push', event => {
     icon: '/icon-192.png',
     badge: '/icon-192.png',
     data: { url: data.url || '/' },
-    requireInteraction: true
+    requireInteraction: true,
+    // Eigenes Muster statt kurzem Standard-Summen (Android). Einen eigenen
+    // Ton erlauben Web-Mitteilungen nicht – iPhone und Android nutzen den
+    // Ton des Systems. Ist die App offen, spielt sie selbst einen Warnton.
+    vibrate: [500, 200, 500, 200, 900],
+    tag: 'rueckruf',
+    renotify: true,
+    silent: false
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(Promise.all([
+    self.registration.showNotification(title, options),
+    // Offene App benachrichtigen: dort ertönt der Warnton
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(liste => {
+      liste.forEach(c => c.postMessage({ type: 'rueckruf-push' }));
+    })
+  ]));
 });
 
 self.addEventListener('notificationclick', event => {

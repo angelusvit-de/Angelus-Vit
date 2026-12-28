@@ -39,6 +39,11 @@
     '.av-sum small{display:block;font-size:15px;line-height:1.4;margin-top:3px;color:var(--text,var(--tinte))}' +
     '.av-best-fuss{margin:0 0 14px;font-size:13px;line-height:1.4;color:var(--text-2,var(--leise))}' +
     '.av-best-knoepfe{display:grid;gap:10px}' +
+    '.av-best-text{margin:0 0 18px;font-size:17px;line-height:1.45;text-align:left}' +
+    '.av-best-details{text-align:left;margin:0 0 14px}' +
+    '.av-best-details[hidden]{display:none}' +
+    '.av-best-details .result{margin:0 0 12px}' +
+    '.av-best-leise{width:100%;min-height:48px;border:0;background:transparent;color:var(--link);font:inherit;font-size:17px;font-weight:600;cursor:pointer}' +
     '.av-best-ok,.av-best-haupt{width:100%;min-height:52px;border-radius:14px;font:inherit;font-size:17px;font-weight:600;cursor:pointer}' +
     '.av-best-ok{background:transparent;color:var(--link);border:1.5px solid var(--line-strong,var(--linie-stark))}' +
     '.av-best-haupt{background:var(--primary);color:var(--on-primary,white);border:0}' +
@@ -82,9 +87,19 @@
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-live', 'polite');
     el.addEventListener('click', function (e) {
-      var knopf = e.target.closest && e.target.closest('button');
-      if (knopf && knopf.dataset.aktion === 'weiter' && aktuell && aktuell.weiter) {
-        var f = aktuell.weiter; schliessen(); f(); return;
+      // Nur die eigenen Knöpfe des Fensters – nicht die Bedienelemente in den
+      // Details (z. B. "Durcherhitzt" im Schutzcheck)
+      var knopf = e.target.closest && e.target.closest('.av-best-knoepfe button, .av-best-box > .av-best-ok');
+      var aktion = knopf && knopf.dataset.aktion;
+      if (aktion === 'details') { detailsUmschalten(); return; }
+      if (aktion && aktuell) {
+        // weiter / fertig / frei gewählte Knöpfe einer Frage
+        var f = aktion === 'weiter' ? aktuell.weiter
+          : aktion === 'fertig' ? aktuell.fertig
+          : (aktuell.knoepfe && aktuell.knoepfe[+aktion] && aktuell.knoepfe[+aktion].aktion);
+        schliessen();
+        if (typeof f === 'function') f();
+        return;
       }
       // Übersicht ist ein Dialog: nur über die Knöpfe schließen, damit sie
       // nicht versehentlich weggetippt wird
@@ -119,8 +134,38 @@
     global.scrollTo(0, g.y);
   }
 
+  // "Details ansehen": das vorhandene Ergebnis (mit Schutzcheck und seinen
+  // Bedienelementen) wird ins Fenster geholt und beim Schließen zurückgelegt.
+  var platzhalter = null;
+  function detailsUmschalten(ohneScroll) {
+    var box = el.querySelector('.av-best-details');
+    var knopf = el.querySelector('[data-aktion="details"]');
+    if (!box || !aktuell || !aktuell.detailsElement) return;
+    if (box.hidden) {
+      if (!platzhalter) {
+        platzhalter = document.createComment('details');
+        aktuell.detailsElement.parentNode.insertBefore(platzhalter, aktuell.detailsElement);
+        box.appendChild(aktuell.detailsElement);
+      }
+      box.hidden = false;
+      knopf.textContent = 'Details ausblenden';
+      if (!ohneScroll) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    } else {
+      box.hidden = true;
+      knopf.textContent = 'Details ansehen';
+    }
+  }
+  function detailsZurueck() {
+    if (platzhalter && aktuell && aktuell.detailsElement) {
+      platzhalter.parentNode.insertBefore(aktuell.detailsElement, platzhalter);
+      platzhalter.remove();
+    }
+    platzhalter = null;
+  }
+
   function schliessen() {
     clearTimeout(timer);
+    detailsZurueck();
     if (el) el.hidden = true;
     freigeben();
     var nachher = aktuell && aktuell.beimSchliessen;
@@ -167,9 +212,11 @@
         html += '<li><span>Schutzcheck</span><strong>Wird berechnet …</strong></li>';
       }
       html += '</ul><p class="av-best-fuss">Einschätzung nach Regelkatalog, keine Diagnose. Bei Fragen sprich mit deinem Behandlungsteam.</p>' +
+        '<div class="av-best-details" hidden></div>' +
         '<div class="av-best-knoepfe">' +
         (o.weiter ? '<button type="button" class="av-best-haupt" data-aktion="weiter">Nächstes Produkt scannen</button>' : '') +
-        '<button type="button" class="av-best-ok">Details ansehen</button></div>';
+        (o.detailsElement ? '<button type="button" class="av-best-ok" data-aktion="details">Details ansehen</button>' : '') +
+        '<button type="button" class="av-best-leise" data-aktion="fertig">Fertig</button></div>';
     } else {
       html += '<p class="av-best-ziel">' + esc(warn ? 'Nicht verwenden. Details stehen unter dem Ergebnis.' : ziel) + '</p>' +
         '<button type="button" class="av-best-ok">' + (warn ? 'Details ansehen' : 'Weiter') + '</button>';
@@ -195,15 +242,38 @@
     if (k) try { k.focus({ preventScroll: true }); } catch (x) {}
   }
 
+  /* Frage mit eigenen Knöpfen, z. B. "Mitteilungen erlauben?".
+   * opt: { titel, text, knoepfe: [{ text, haupt, aktion }] } – höchstens
+   * ein Knopf mit haupt:true (eine gefüllte Hauptaktion pro Screen). */
+  function frage(opt) {
+    aufbauen();
+    detailsZurueck();
+    aktuell = { uebersicht: true, knoepfe: opt.knoepfe || [] };
+    el.className = 'av-best';
+    el.innerHTML = '<div class="av-best-box"><p class="av-best-name">' + esc(opt.titel || '') + '</p>' +
+      '<p class="av-best-text">' + esc(opt.text || '') + '</p><div class="av-best-knoepfe">' +
+      aktuell.knoepfe.map(function (k, i) {
+        return '<button type="button" class="' + (k.haupt ? 'av-best-haupt' : (k.leise ? 'av-best-leise' : 'av-best-ok')) +
+          '" data-aktion="' + i + '">' + esc(k.text) + '</button>';
+      }).join('') + '</div></div>';
+    el.hidden = false;
+    sperren();
+    var k = el.querySelector('button');
+    if (k) try { k.focus({ preventScroll: true }); } catch (x) {}
+  }
+
   /* Schutzcheck-Ergebnis nachreichen (es kommt kurz nach dem Rückruf-Ergebnis) */
   function ampel(bericht) {
-    if (!aktuell || !aktuell.uebersicht || el.hidden) return;
+    if (!aktuell || !aktuell.uebersicht || el.hidden || aktuell.knoepfe) return;
     aktuell.bericht = bericht;
+    var offen = !!platzhalter && !el.querySelector('.av-best-details').hidden;
+    detailsZurueck();
     zeichnen();
+    if (offen) detailsUmschalten(true);
   }
 
   global.Bestaetigung = {
-    zeigen: zeigen, ampel: ampel, schliessen: schliessen,
+    zeigen: zeigen, ampel: ampel, schliessen: schliessen, frage: frage,
     // für die Zusammenfassung in "Einkauf erfassen": [Art, Text] oder null
     zubereitungsHinweis: zubereitung
   };

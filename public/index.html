@@ -246,11 +246,6 @@
 
   /* Notruf: sicherheitskritisch, daher rot – als Outline, damit er nicht mit der Hauptaktion konkurriert */
   .btn.btn-notruf { margin-top: 10px; background: transparent; color: var(--warn); border-color: var(--warn); }
-  .klinik-slot .clinic-btn { margin-top: 16px; }
-  .clinic-btn.einrichten { background: transparent; color: var(--link); border: 1.5px solid var(--line-strong); width: 100%; cursor: pointer; }
-  .clinic-btn.einrichten::before { content: none; }
-  /* Wo der Klinik-Anruf die Hauptaktion ist (Abfrage "gegessen"), wird er gefüllt */
-  .klinik-slot.haupt .clinic-btn:not(.einrichten) { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 
   .product-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .chip-btn {
@@ -458,20 +453,6 @@
   }
   .kandidat-titel { font-size: 16px; font-weight: 600; line-height: 1.35; }
   .kandidat-meta { font-size: 14px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
-
-  .clinic-btn {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    min-height: var(--tap); margin-top: 14px; padding: 12px 18px;
-    border-radius: var(--radius); background: transparent; color: var(--link);
-    border: 1.5px solid var(--primary);
-    font-size: 17px; font-weight: 600; text-decoration: none;
-  }
-  /* Telefon als Strich-Icon (statt Emoji), Farbe folgt dem Text */
-  .clinic-btn::before {
-    content: ''; width: 20px; height: 20px; flex: 0 0 auto; background: currentColor;
-    -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E");
-            mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E");
-  }
 
   .loading-hint {
     display: flex; align-items: center; gap: 12px;
@@ -983,13 +964,11 @@
       <li><span class="onb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>
         <span><strong>Später gewarnt werden</strong>Wird ein Produkt nachträglich zurückgerufen, bekommst du eine Mitteilung.</span></li>
       <li><span class="onb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
-        <span><strong>Ohne Konto, ohne Diagnose</strong>Kein Name, keine E-Mail, keine Gesundheitsfragen.</span></li>
+        <span><strong>Ohne Konto, ohne Diagnose</strong>Kein Konto, keine E-Mail, keine Gesundheitsfragen.</span></li>
     </ul>
     <label for="onb-name">Wie dürfen wir dich nennen? <span class="opt">– optional</span></label>
     <input type="text" id="onb-name" autocomplete="given-name" placeholder="z. B. Anna">
-    <label for="onb-klinik">Telefonnummer deiner Klinik <span class="opt">– optional</span></label>
-    <input type="tel" id="onb-klinik" autocomplete="tel" inputmode="tel" placeholder="z. B. 0221 123456">
-    <p class="field-hint">Damit du bei einer Warnung mit einem Tipp anrufen kannst. Bleibt nur auf diesem Gerät.</p>
+    <p class="field-hint">Nur für die Begrüßung. Bleibt auf diesem Gerät.</p>
     <button class="primary" onclick="onboardingFertig()">Los geht's</button>
     <p class="onb-fuss">Angelus Vit ersetzt keine ärztliche Beratung. Quelle der Rückrufe: lebensmittelwarnung.de</p>
     </div>
@@ -1238,8 +1217,7 @@
     <details class="guide-section">
       <summary>Wann du dich sofort melden solltest</summary>
       <div class="guide-body">
-        <p>Kontaktiere dein Behandlungsteam zeitnah bei Fieber, Schüttelfrost, anhaltendem Durchfall, Erbrechen oder starkem Unwohlsein nach dem Essen – insbesondere, wenn ein verzehrtes Produkt in dieser App als zurückgerufen markiert wurde. Warte im Zweifel nicht ab, sondern rufe vorher an.</p>
-        <div class="klinik-slot"></div>
+        <p>Kontaktiere dein Behandlungsteam zeitnah bei Fieber, Schüttelfrost, anhaltendem Durchfall, Erbrechen oder starkem Unwohlsein nach dem Essen – insbesondere, wenn ein verzehrtes Produkt in dieser App als zurückgerufen markiert wurde. Warte im Zweifel nicht ab.</p>
         <a class="btn btn-notruf" href="tel:112">Notruf 112</a>
       </div>
     </details>
@@ -1258,15 +1236,6 @@
         Warnungen aktivieren
       </button>
       <div id="push-status" class="backend-status" style="margin-top:12px;"></div>
-    </div>
-
-    <h2 class="group-title">Notfallkontakt</h2>
-    <div class="card setting-card">
-      <h3>Telefonnummer deiner Klinik</h3>
-      <p>Erscheint als Anruf-Knopf, sobald ein Rückruf dich betrifft. Bleibt nur auf diesem Gerät.</p>
-      <input type="tel" id="klinik-tel" autocomplete="tel" inputmode="tel" placeholder="z. B. 0221 123456">
-      <button class="button-secondary" onclick="klinikSpeichern()">Nummer speichern</button>
-      <div id="klinik-status" class="backend-status" style="margin-top:12px;"></div>
     </div>
 
     <h2 class="group-title">Darstellung</h2>
@@ -1312,7 +1281,7 @@
       <ul class="daten-liste">
         <li class="ja">Erfasste Produkte (Barcode, Name, Datum, Charge) unter einer zufälligen Gerätekennung – nur so kann dich eine Warnung erreichen.</li>
         <li class="nein">Kein Name, keine E-Mail, keine Adresse.</li>
-        <li class="nein">Keine Diagnose. Schutzcheck, Klinik-Nummer und Textgröße bleiben auf diesem Gerät.</li>
+        <li class="nein">Keine Diagnose. Schutzcheck, Name und Textgröße bleiben auf diesem Gerät.</li>
         <li class="ja">Einkäufe werden zwei Monate nach dem Mindesthaltbarkeitsdatum automatisch gelöscht.</li>
       </ul>
       <button class="btn btn-danger" id="btn-daten-loeschen" onclick="datenLoeschen()">Alle meine Daten löschen</button>
@@ -1936,36 +1905,8 @@
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  // ---- Klinik-Telefonnummer (nur auf dem Gerät) ----
-  const KLINIK_SPEICHER = 'angelus-klinik-tel';
-  function klinikNummer() {
-    try { return (localStorage.getItem(KLINIK_SPEICHER) || '').trim(); } catch (e) { return ''; }
-  }
-  function klinikKnopf() {
-    const nr = klinikNummer();
-    if (nr) {
-      return `<a class="clinic-btn" href="tel:${esc(nr.replace(/[^\d+]/g, ''))}">Klinik anrufen</a>`;
-    }
-    return `<button class="clinic-btn einrichten" onclick="schliesseVerzehrAbfrage(); switchTab('settings'); document.getElementById('klinik-tel').focus();">Klinik-Nummer hinterlegen</button>`;
-  }
-  function klinikSlotsAktualisieren() {
-    document.querySelectorAll('.klinik-slot').forEach(el => { el.innerHTML = klinikKnopf(); });
-    const feld = document.getElementById('klinik-tel');
-    if (feld && document.activeElement !== feld) feld.value = klinikNummer();
-  }
-  function klinikSpeichern() {
-    const nr = document.getElementById('klinik-tel').value.trim();
-    const status = document.getElementById('klinik-status');
-    if (nr && !/\d{3,}/.test(nr.replace(/\s/g, ''))) {
-      status.className = 'backend-status error';
-      status.textContent = 'Das sieht nicht nach einer Telefonnummer aus.';
-      return;
-    }
-    try { localStorage.setItem(KLINIK_SPEICHER, nr); } catch (e) {}
-    status.className = 'backend-status ok';
-    status.textContent = nr ? 'Gespeichert. Der Anruf-Knopf erscheint bei jeder Warnung.' : 'Nummer entfernt.';
-    klinikSlotsAktualisieren();
-  }
+  // Früher gespeicherte Klinik-Nummer entfernen (Funktion gibt es nicht mehr)
+  try { localStorage.removeItem('angelus-klinik-tel'); } catch (e) {}
 
   // ---- Textgröße ----
   function textgroesseWaehlen(wert) {
@@ -2007,19 +1948,57 @@
     document.getElementById('onb-privat').hidden = false;
   }
   function onboardingFertig() {
-    const nr = document.getElementById('onb-klinik').value.trim();
     nameSpeichern(document.getElementById('onb-name').value);
     try {
-      if (nr) localStorage.setItem(KLINIK_SPEICHER, nr);
       localStorage.setItem(ONBOARDING_SPEICHER, '1');
     } catch (e) {}
     document.getElementById('onboarding').hidden = true;
-    klinikSlotsAktualisieren();
   }
 
   // ---- Statuskarte auf der Startseite ----
   let datenStand = null;     // Zeitpunkt der letzten Rückruf-Aktualisierung
   let datenFehler = false;   // Backend nicht erreichbar
+
+  // ---------------------------------------------------------------------
+  // Warnton bei einem Rückruf, solange die App offen ist. Erzeugt im Browser
+  // (kein Audiodatei-Download): drei tiefe Doppeltöne, deutlich anders als
+  // ein normaler Hinweiston. Nur für Rückrufe, nie für andere Hinweise.
+  // iPhone gibt Ton erst nach einer Berührung frei – daher das Entsperren.
+  // ---------------------------------------------------------------------
+  let audioKontext = null;
+  function audioEntsperren() {
+    try {
+      if (!audioKontext) audioKontext = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioKontext.state === 'suspended') audioKontext.resume();
+    } catch (e) {}
+  }
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, audioEntsperren, { passive: true }));
+
+  function warnton() {
+    if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 900]);
+    try {
+      audioEntsperren();
+      const ctx = audioKontext;
+      if (!ctx) return;
+      const start = ctx.currentTime + 0.05;
+      for (let i = 0; i < 3; i++) {
+        [[622, 0], [466, 0.22]].forEach(([hz, versatz]) => {
+          const t = start + i * 0.62 + versatz;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(hz, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+          gain.gain.setValueAtTime(0.22, t + 0.17);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.21);
+        });
+      }
+    } catch (e) {}
+  }
 
   function pushAktiv() {
     try {
@@ -2129,7 +2108,7 @@
         if (serverStatus === 'warn' && p.status !== 'warn') {
           p.status = 'warn';
           geaendert = true;
-          if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+          warnton();
         } else if (serverStatus === 'unklar' && p.status === 'safe') {
           p.status = 'unklar';
           geaendert = true;
@@ -2211,7 +2190,7 @@
       statusEl.textContent = istInstalliert
         ? 'Push wird von diesem Browser nicht unterstützt.'
         : 'Auf dem iPhone nur möglich, wenn die App über „Teilen → Zum Home-Bildschirm“ installiert ist.';
-      return;
+      return false;
     }
 
     statusEl.className = 'backend-status pending';
@@ -2229,7 +2208,7 @@
       if (permission !== 'granted') {
         statusEl.className = 'backend-status error';
         statusEl.textContent = 'Benachrichtigungen wurden abgelehnt.';
-        return;
+        return false;
       }
 
       schritt = 'Schlüssel vom Server holen';
@@ -2269,11 +2248,13 @@
       statusEl.textContent = 'Warnungen aktiv – du wirst bei Rückrufen benachrichtigt.';
       try { localStorage.setItem('angelus-push-aktiv', '1'); } catch (e) {}
       renderStatus();
+      return true;
     } catch (err) {
       console.error('Push-Einrichtung fehlgeschlagen bei „' + schritt + '“:', err);
       statusEl.className = 'backend-status error';
       statusEl.textContent =
         'Fehlgeschlagen bei „' + schritt + '“: ' + (err?.name || '') + ' ' + (err?.message || 'unbekannter Fehler');
+      return false;
     }
   }
 
@@ -2358,11 +2339,52 @@
   // Test: gespeichertes Produkt zum Rückruf erklären und Push auslösen
   const TEST_VERZOEGERUNG_SEK = 10;
 
-  async function simulateRecall(serverId) {
+  /* Testfall: Sind Mitteilungen noch nicht erlaubt, fragt die App selbst –
+   * statt auf die Einstellungen zu verweisen. Der Tipp auf "Erlauben" löst
+   * die Systemabfrage aus (die braucht eine Berührung). */
+  function simulateRecall(serverId) {
     if (!serverId) {
       showBanner('Dieser Eintrag ist nicht auf dem Server gespeichert.', true);
       return;
     }
+    if (pushAktiv() || !window.Bestaetigung) return testRueckrufStarten(serverId);
+
+    const istInstalliert = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const unterstuetzt = 'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined';
+    const abgelehnt = unterstuetzt && Notification.permission === 'denied';
+    const ohne = { text: 'Ohne Mitteilung testen', aktion: () => testRueckrufStarten(serverId) };
+    const abbrechen = { text: 'Abbrechen', leise: true, aktion: () => {} };
+
+    if (!unterstuetzt) {
+      Bestaetigung.frage({
+        titel: 'Mitteilungen sind hier nicht möglich',
+        text: istInstalliert ? 'Dieser Browser unterstützt keine Mitteilungen. Die Testwarnung erscheint nur, solange die App offen ist.'
+          : 'Auf dem iPhone gehen Mitteilungen nur, wenn die App über „Teilen → Zum Home-Bildschirm“ installiert ist. Die Testwarnung erscheint sonst nur, solange die App offen ist.',
+        knoepfe: [ohne, abbrechen]
+      });
+    } else if (abgelehnt) {
+      Bestaetigung.frage({
+        titel: 'Mitteilungen sind ausgeschaltet',
+        text: 'Du hast Mitteilungen für Angelus Vit abgelehnt. Einschalten geht nur in den Einstellungen deines Telefons unter „Mitteilungen“. Ohne sie erscheint die Testwarnung nur, solange die App offen ist.',
+        knoepfe: [ohne, abbrechen]
+      });
+    } else {
+      Bestaetigung.frage({
+        titel: 'Mitteilungen erlauben?',
+        text: 'Damit dich eine Rückrufwarnung auch bei geschlossener App erreicht, braucht Angelus Vit deine Erlaubnis. Dein Telefon fragt gleich einmal nach.',
+        knoepfe: [
+          { text: 'Erlauben', haupt: true, aktion: async () => {
+              const ok = await enablePush();
+              if (!ok) showBanner('Mitteilungen ließen sich nicht einschalten. Die Testwarnung erscheint in der App.', true);
+              testRueckrufStarten(serverId);
+            } },
+          ohne, abbrechen
+        ]
+      });
+    }
+  }
+
+  async function testRueckrufStarten(serverId) {
     showBanner(`Testrückruf wird gestartet …`, true);
     try {
       const res = await fetch(`${apiBase}/api/test/recall`, {
@@ -2525,7 +2547,7 @@
     if (data.status === 'treffer_bestaetigt') {
       const r = data.treffer;
       listenStatus = 'warn';
-      if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+      warnton();
       // Nennt die Meldung weder Charge noch MHD, ist die ganze Produktion
       // betroffen – dann gibt es nichts zu vergleichen und der Produktname
       // allein ist bereits die Warnung.
@@ -2552,7 +2574,6 @@
           ${betroffen ? `<p><strong>Laut Meldung betroffen:</strong> ${esc(betroffen).replace(/\n/g, '<br>')}</p>` : ''}
           <p class="treffer-hinweis">Passt etwas davon nicht zu deiner Packung, etwa der Hersteller, dann ist es vermutlich ein anderes Produkt. Korrigiere oben Namen, MHD oder Charge und prüfe erneut.</p>
         </div>
-        ${klinikKnopf()}
         <div class="meta">Gemeldet am ${r.published ? new Date(r.published).toLocaleDateString('de-DE') : '–'} · Quelle: lebensmittelwarnung.de</div>
       </div>`;
 
@@ -2677,11 +2698,10 @@
         uebersicht: true,
         bericht: ampelZiel.bericht || null,
         weiter: () => { neuesProduktVorbereiten(); openScanner(); },
-        // "Details ansehen": zum Ergebnis, Eingabefelder sind schon leer
-        beimSchliessen: () => {
-          const erg = document.querySelector('#result-slot .result');
-          if (erg && !document.getElementById('pruef-bereich').hidden) erg.scrollIntoView({ block: 'start' });
-        }
+        // "Details ansehen" klappt das Ergebnis im Fenster auf;
+        // erst "Fertig" führt zurück zur Startseite
+        detailsElement: document.getElementById('result-slot'),
+        fertig: () => { neuesProduktVorbereiten(); switchTab('scan'); }
       });
     }
 
@@ -3048,17 +3068,16 @@
         ${produktKopf(p)}
         ${wann ? `<p class="verzehr-info">Zuletzt gegessen: ${WANN[wann]}</p>` : ''}
         <ol class="schritte">
-          <li><strong>Klinik anrufen – auch ohne Beschwerden.</strong>Sag, welches Produkt du wann gegessen hast. Fahr nicht ungeplant in die Notaufnahme, sondern ruf vorher an.</li>
+          <li><strong>Behandlungsteam informieren – auch ohne Beschwerden.</strong>Sag, welches Produkt du wann gegessen hast. Spätestens beim nächsten Termin ansprechen.</li>
           <li><strong>Nichts mehr davon essen.</strong>Reste nicht wegwerfen, sondern verschlossen aufbewahren – mit Verpackung. Sie kann für Rückfragen wichtig sein.</li>
           <li><strong>Auf dich achten.</strong>${esc(zeitRat)}</li>
         </ol>
         <div class="rat-box warn">
-          <strong>Sofort Klinik oder 112 anrufen bei:</strong>
+          <strong>Sofort ärztliche Hilfe holen oder 112 anrufen bei:</strong>
           <div class="symptome"><span>Fieber über 38 °C</span><span>Schüttelfrost</span><span>Durchfall</span><span>Erbrechen</span><span>Starke Bauchschmerzen</span><span>Kopf- oder Nackenschmerzen</span><span>Verwirrtheit</span><span>Atemnot</span></div>
         </div>
-        <div class="klinik-slot haupt">${klinikKnopf()}</div>
         <a class="btn btn-notruf" href="tel:112">Notruf 112</a>
-        <button class="btn btn-secondary" style="margin-top:10px;" onclick="schliesseVerzehrAbfrage()">Fertig</button>
+        <button class="btn btn-primary" style="margin-top:10px;" onclick="schliesseVerzehrAbfrage()">Fertig</button>
         <button class="text-link" onclick="verzehrSchritt('frage')">Antwort ändern</button>`;
 
     } else if (schritt === 'nein') {
@@ -3074,8 +3093,7 @@
           <li><strong>Hände gründlich waschen.</strong>Mindestens 20 Sekunden mit Seife, nachdem du das Produkt angefasst hast.</li>
           <li><strong>Mitbewohner fragen.</strong>Hat jemand anderes im Haushalt davon gegessen? Dann sollte er oder sie das wissen.</li>
         </ol>
-        <div class="rat-box info"><p>Fühlst du dich trotzdem unwohl oder bist unsicher, ob du doch etwas davon gegessen hast, ruf deine Klinik an.</p></div>
-        <div class="klinik-slot">${klinikKnopf()}</div>
+        <div class="rat-box info"><p>Fühlst du dich trotzdem unwohl oder bist unsicher, ob du doch etwas davon gegessen hast, sprich mit deinem Behandlungsteam.</p></div>
         <button class="text-link" onclick="verzehrSchritt('frage')">Antwort ändern</button>
         <button class="btn btn-primary" style="margin-top:6px;" onclick="schliesseVerzehrAbfrage()">Fertig</button>`;
     }
@@ -3128,13 +3146,17 @@
       if (event.data && event.data.type === 'rueckruf-warnung') {
         pruefeWarnungAusUrl(event.data.url);
       }
+      // Mitteilung kam, während die App offen ist: Warnton und Liste abgleichen
+      if (event.data && event.data.type === 'rueckruf-push') {
+        warnton();
+        produkteVomServerAbgleichen();
+      }
     });
   }
 
   renderProducts();
   textgroesseAnzeigen();
   mhdFelderVerbinden();
-  klinikSlotsAktualisieren();
   // Küchen-Modus: Anmeldung vor allem anderen
   if (window.Kueche) {
     Kueche.start({
