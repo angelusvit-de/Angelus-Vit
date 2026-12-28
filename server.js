@@ -12,6 +12,9 @@ import { promisify } from 'node:util';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import webpush from 'web-push';
+import {
+  pruefe, bewerteTreffer, recallContainsCharge, recallGrenztEin, ersteZeile
+} from './abgleich.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const execFileAsync = promisify(execFile);
@@ -35,7 +38,6 @@ app.use((req, res, next) => {
 
 const PORT = process.env.PORT || 3001;
 const RECALL_REFRESH_MS = 20 * 60 * 1000; // alle 20 Minuten neu laden
-const SIMILARITY_THRESHOLD = 0.45; // Prototyp-Schwellenwert – mit echten Daten kalibrieren
 
 let recallCache = [];
 let lastRefresh = null;
@@ -47,7 +49,19 @@ let lastRefresh = null;
 // ---------------------------------------------------------------------------
 const purchases = [];      // { id, deviceId, barcode, name, charge, status, date, notified[] }
 const subscriptions = {};  // deviceId -> Push-Abo des Browsers
-const testRecalls = [];    // manuell zu Testzwecken erzeugte "Rückrufe"
+// Zu Testzwecken erzeugte "Rückrufe". Sie gelten NUR für das Gerät und den
+// Einkauf, die sie ausgelöst haben, und verfallen nach zwei Stunden. Früher
+// galten sie für alle Geräte bis zum nächsten Neustart: Nach einem Test mit
+// "Nutella" wurde dann jedes Nutella bei jedem als Rückruf gemeldet.
+const testRecalls = [];
+const TEST_GUELTIG_MS = 2 * 60 * 60 * 1000;
+function testRueckrufeFuer(deviceId) {
+  const jetzt = Date.now();
+  for (let i = testRecalls.length - 1; i >= 0; i--) {
+    if (jetzt - testRecalls[i].erzeugt > TEST_GUELTIG_MS) testRecalls.splice(i, 1);
+  }
+  return deviceId ? testRecalls.filter(r => r.deviceId === deviceId) : [];
+}
 let purchaseId = 1;
 
 // VAPID-Schlüssel: weisen den Server gegenüber Apple/Google als Absender aus.
@@ -108,35 +122,6 @@ async function refreshRecalls() {
 }
 
 // ---------------------------------------------------------------------------
-// 2) Einfache Textähnlichkeit (Dice-Koeffizient über Bigramme)
-//    – bewusst simpel gehalten, kein externes Paket nötig.
-//    Für den echten Betrieb: durch eine geprüfte Fuzzy-Matching-Bibliothek
-//    ersetzen und mit echten Rückruf-/Produktnamen-Paaren testen.
-// ---------------------------------------------------------------------------
-function bigrams(str) {
-  const s = str.toLowerCase().replace(/[^a-zäöüß0-9 ]/g, '').trim();
-  const result = [];
-  for (let i = 0; i < s.length - 1; i++) result.push(s.slice(i, i + 2));
-  return result;
-}
-
-function similarity(a, b) {
-  const bgA = bigrams(a);
-  const bgB = bigrams(b);
-  if (!bgA.length || !bgB.length) return 0;
-  const pool = [...bgB];
-  let matches = 0;
-  for (const bg of bgA) {
-    const idx = pool.indexOf(bg);
-    if (idx !== -1) {
-      matches++;
-      pool.splice(idx, 1);
-    }
-  }
-  return (2 * matches) / (bgA.length + bgB.length);
-}
-
-// ---------------------------------------------------------------------------
 // 3) Barcode -> Produktname (Open Food Facts – offiziell, kostenlos, kein Key)
 // ---------------------------------------------------------------------------
 // Die zusätzlichen Felder (Kategorien, Zutaten, Labels) braucht der
@@ -181,7 +166,8 @@ app.get('/api/status', (req, res) => {
 });
 
 app.get('/api/recalls', (req, res) => {
-  const alle = [...testRecalls, ...recallCache];
+  // Testrückrufe erscheinen nicht in der öffentlichen Liste
+  const alle = recallCache;
   res.json({ updated: lastRefresh, count: alle.length, recalls: alle });
 });
 
@@ -239,7 +225,7 @@ function absteigend(zaehler, wieviele) {
 }
 
 app.get('/api/cockpit', (req, res) => {
-  const alle = [...testRecalls, ...recallCache];
+  const alle = recallCache;
   const jetzt = Date.now();
   const TAG = 86400000;
 
@@ -411,153 +397,7 @@ app.get('/api/lookup', async (req, res) => {
 // Grund: je nach Datenquelle steht die Charge mal in einem eigenen Feld,
 // mal nur im Fließtext der Meldung.
 // ---------------------------------------------------------------------------
-function recallContainsCharge(recall, charge) {
-  const needle = charge.toLowerCase().trim();
-  if (needle.length < 3) return false; // zu kurz → zu viele Zufallstreffer
-  const haystack = JSON.stringify(recall).toLowerCase();
-  return haystack.includes(needle);
-}
-
-// ---------------------------------------------------------------------------
-// Mindesthaltbarkeitsdatum.
-//
-// Aus den echten Meldungen ausgezählt: 204 von 223 nennen ein MHD, aber nur
-// 155 eine Chargennummer. Das MHD ist also das häufigere Merkmal – und auf der
-// Packung das deutlich besser lesbare. Nach § 2 der Los-Kennzeichnungs-
-// Verordnung darf es die Losnummer sogar ersetzen, weshalb es Produkte gibt,
-// auf denen gar keine Charge steht.
-//
-// Die Angaben kommen in gemischter Form ("31.08.2028", "Mindesthaltbarkeits-
-// datum: 09.06.2028", mehrere Daten untereinander), deshalb werden schlicht
-// alle Datumsangaben aus der Meldung gezogen und verglichen.
-// ---------------------------------------------------------------------------
-const DATUM_MUSTER = /\b(\d{1,2})\.(\d{1,2})\.(\d{2,4})\b/g;
-
-function datumNormal(tag, monat, jahr) {
-  const j = jahr.length === 2 ? '20' + jahr : jahr;
-  return `${tag.padStart(2, '0')}.${monat.padStart(2, '0')}.${j}`;
-}
-
-function datenAus(text) {
-  const treffer = new Set();
-  let m;
-  DATUM_MUSTER.lastIndex = 0;
-  while ((m = DATUM_MUSTER.exec(String(text || ''))) !== null) {
-    treffer.add(datumNormal(m[1], m[2], m[3]));
-  }
-  return treffer;
-}
-
-function recallContainsMhd(recall, mhd) {
-  const gesucht = datenAus(mhd);
-  if (!gesucht.size) return false;
-  const vorhanden = datenAus(JSON.stringify(recall));
-  for (const d of gesucht) if (vorhanden.has(d)) return true;
-  return false;
-}
-
-// Grenzt die Meldung die betroffene Ware überhaupt ein? Sieben der 223
-// Meldungen nennen weder Charge noch MHD – dort ist die gesamte Produktion
-// betroffen und ein Namenstreffer allein genügt für eine echte Warnung.
-function recallGrenztEin(recall) {
-  const charge = String(recall.lotNumbers || '').trim();
-  const mhd = String(recall.bestBefore || '').trim();
-  return !!(charge || mhd);
-}
-
-// Erste verwertbare Zeile eines mehrzeiligen Feldes. Beim Hersteller folgt
-// darunter die Anschrift, die für den Namensabgleich nur Rauschen wäre.
-//
-// Vorsicht: Manche Meldungen setzen die Beschriftung in eine eigene Zeile
-// ("Hersteller:" und erst darunter die Firma). Eine solche Zeile als
-// Vergleichsname zu nehmen, würde zu Fehltreffern führen – sie wird deshalb
-// übersprungen, ebenso ein vorangestelltes "Hersteller:" in derselben Zeile.
-const NUR_BESCHRIFTUNG = /^(hersteller|inverkehrbringer|firma|kontakt|anschrift)\s*[:\-]?\s*$/i;
-
-function ersteZeile(wert) {
-  const zeilen = String(wert || '')
-    .split('\n')
-    .map(s => s.trim())
-    .filter(Boolean)
-    .filter(z => !NUR_BESCHRIFTUNG.test(z));
-  const erste = zeilen[0] || '';
-  return erste.replace(/^(hersteller|inverkehrbringer|firma)\s*[:\-]\s*/i, '').trim();
-}
-
-// ---------------------------------------------------------------------------
-// Namensabgleich mit Wortgewichtung.
-// Reine Zeichenketten-Ähnlichkeit scheitert an Produktnamen wie
-// "Kölln Zauberfleks Schoko (375g)" vs. "Kölln Müsli Schoko". Deshalb wird
-// hier über Wörter verglichen: lange Wörter (Marke, Produktlinie) zählen mehr
-// als kurze, Mengenangaben und Füllwörter fallen raus.
-// ---------------------------------------------------------------------------
-const NOISE_WORDS = new Set([
-  'g', 'kg', 'mg', 'ml', 'cl', 'l', 'stk', 'stueck', 'stück', 'packung', 'pack',
-  'beutel', 'dose', 'glas', 'flasche', 'becher', 'tafel', 'der', 'die', 'das',
-  'und', 'mit', 'im', 'in', 'von', 'vom', 'fuer', 'für', 'pro', 'ca', 'je'
-]);
-
-function normalizeTokens(text) {
-  return String(text || '')
-    .toLowerCase()
-    .replace(/[®™©]/g, ' ')
-    .replace(/[^a-zäöüß0-9]+/g, ' ')
-    .split(' ')
-    .filter(t => t.length >= 2 && !NOISE_WORDS.has(t) && !/^\d+$/.test(t));
-}
-
-function nameScore(name, recallTitle) {
-  const a = normalizeTokens(name);
-  const b = normalizeTokens(recallTitle);
-  if (!a.length || !b.length) return 0;
-
-  let gewichtGesamt = 0;
-  let gewichtTreffer = 0;
-
-  for (const token of a) {
-    const gewicht = token.length >= 5 ? 2 : 1; // längere Wörter sind aussagekräftiger
-    gewichtGesamt += gewicht;
-
-    if (b.includes(token)) {
-      gewichtTreffer += gewicht;
-      continue;
-    }
-    // Teiltreffer: "Zauberfleks" vs. "Zauberflek", "Schokolade" vs. "Schoko"
-    const stamm = token.slice(0, 5);
-    if (b.some(other => other.startsWith(stamm) || token.startsWith(other.slice(0, 5)))) {
-      gewichtTreffer += gewicht * 0.6;
-    }
-  }
-
-  const wortScore = gewichtGesamt ? gewichtTreffer / gewichtGesamt : 0;
-  const zeichenScore = similarity(name, recallTitle) * 0.9; // Rückfallebene
-  return Math.max(wortScore, zeichenScore);
-}
-
-// Eine Meldung beschreibt dasselbe Produkt in mehreren Feldern: "title" ist
-// die Überschrift, "product" die ausführliche Bezeichnung, "manufacturer" die
-// Herstellerzeile (hilfreich bei Marken wie Kölln oder Wurzener, die im
-// Produktnamen stehen). Verglichen wird gegen alle drei, der beste Wert zählt.
-function besterNameScore(name, recall) {
-  if (!name) return 0;
-  const felder = [recall.title, recall.product, ersteZeile(recall.manufacturer)];
-  let best = 0;
-  for (const f of felder) {
-    if (!f) continue;
-    const s = nameScore(name, f);
-    if (s > best) best = s;
-  }
-  return best;
-}
-
-// Liefert die nach Namen passenden Rückrufe, beste zuerst.
-function findeKandidaten(name, rueckrufe) {
-  if (!name) return [];
-  return rueckrufe
-    .map(r => ({ recall: r, score: besterNameScore(name, r) }))
-    .filter(c => c.score >= SIMILARITY_THRESHOLD)
-    .sort((a, b) => b.score - a.score);
-}
+// Der eigentliche Abgleich steht in abgleich.js (mit Tests in test/abgleich.test.js).
 
 // ---------------------------------------------------------------------------
 // Zweistufige Prüfung:
@@ -586,8 +426,12 @@ app.post('/api/check', async (req, res) => {
   const name = bezeichnung || product?.name || null;
   const nameQuelle = bezeichnung ? 'manuell' : (product?.name ? 'datenbank' : null);
 
-  const alleRueckrufe = [...testRecalls, ...recallCache];
-  const kandidaten = findeKandidaten(name, alleRueckrufe);
+  const deviceId = req.body?.deviceId ? String(req.body.deviceId) : '';
+  const alleRueckrufe = [...testRueckrufeFuer(deviceId), ...recallCache];
+  // Marke nur aus der Datenbank – wer selbst eintippt, schreibt sie meist mit
+  const marke = bezeichnung ? '' : (product?.brand || '');
+  const urteil = pruefe({ name, marke, charge, mhd }, alleRueckrufe);
+  const kandidaten = urteil.kandidaten;
 
   // Die Meldungen tragen mehr verwertbare Angaben, als bisher weitergereicht
   // wurden: MHD, Verpackungseinheit, Hersteller und die betroffenen
@@ -611,55 +455,12 @@ app.post('/api/check', async (req, res) => {
 
   // ---- Fall A: Name vorhanden ------------------------------------------
   if (name) {
-    if (kandidaten.length) {
-      // Eine Meldung ohne Charge und ohne MHD betrifft die ganze Produktion.
-      // Dann gibt es nichts zu vergleichen und der Namenstreffer genügt.
-      const pauschal = kandidaten.find(c => !recallGrenztEin(c.recall));
-      if (pauschal) {
-        return res.json({
-          status: 'treffer_bestaetigt',
-          barcode: barcode || null, charge: charge || null, mhd: mhd || null,
-          name, nameQuelle, produkt: product, treffer: pauschal.recall,
-          pauschal: true, kandidaten: kandidatenAusgabe
-        });
-      }
-    }
-
-    if (kandidaten.length && (charge || mhd)) {
-      const bestaetigt = kandidaten.find(c =>
-        (charge && recallContainsCharge(c.recall, charge)) ||
-        (mhd && recallContainsMhd(c.recall, mhd))
-      );
-      if (bestaetigt) {
-        return res.json({
-          status: 'treffer_bestaetigt',
-          barcode: barcode || null, charge: charge || null, mhd: mhd || null,
-          name, nameQuelle, produkt: product, treffer: bestaetigt.recall,
-          pauschal: false, kandidaten: kandidatenAusgabe
-        });
-      }
-      return res.json({
-        status: 'charge_weicht_ab',
-        barcode: barcode || null, charge: charge || null, mhd: mhd || null,
-        name, nameQuelle, produkt: product, treffer: null,
-        kandidaten: kandidatenAusgabe
-      });
-    }
-
-    if (kandidaten.length) {
-      // Name passt, Merkmal fehlt noch – nachfragen statt warnen.
-      return res.json({
-        status: 'rueckfrage',
-        barcode: barcode || null, charge: null, mhd: null, name, nameQuelle,
-        produkt: product, treffer: null,
-        kandidaten: kandidatenAusgabe
-      });
-    }
-
     return res.json({
-      status: 'kein_rueckruf',
+      status: urteil.status,
       barcode: barcode || null, charge: charge || null, mhd: mhd || null,
-      name, nameQuelle, produkt: product, treffer: null, kandidaten: []
+      name, nameQuelle, produkt: product, treffer: urteil.treffer,
+      pauschal: !!urteil.pauschal, gruende: urteil.gruende || [],
+      kandidaten: urteil.status === 'kein_rueckruf' ? [] : kandidatenAusgabe
     });
   }
 
@@ -865,7 +666,10 @@ app.post('/api/test/recall', async (req, res) => {
     lotNumbers: purchase.charge || '',
     barcode: purchase.barcode || '',
     published: new Date().toISOString(),
-    istTestfall: true
+    istTestfall: true,
+    deviceId,
+    purchaseId: purchase.id,
+    erzeugt: Date.now()
   };
 
   const delaySek = Number(verzoegerungSekunden) || 0;
@@ -875,7 +679,7 @@ app.post('/api/test/recall', async (req, res) => {
     // die App bereits geschlossen ist.
     setTimeout(async () => {
       testRecalls.unshift(fakeRecall);
-      const versendet = await matchPurchasesAgainstRecalls([fakeRecall]);
+      const versendet = await matchPurchasesAgainstRecalls([fakeRecall], [purchase]);
       console.log(`[test] Verzögerter Testrückruf ausgelöst, ${versendet} Benachrichtigung(en) versendet`);
     }, delaySek * 1000);
 
@@ -883,50 +687,19 @@ app.post('/api/test/recall', async (req, res) => {
   }
 
   testRecalls.unshift(fakeRecall);
-  const versendet = await matchPurchasesAgainstRecalls([fakeRecall]);
+  const versendet = await matchPurchasesAgainstRecalls([fakeRecall], [purchase]);
   res.json({ ok: true, recall: fakeRecall, benachrichtigungenVersendet: versendet });
 });
 
 // ---------------------------------------------------------------------------
 // Abgleich: neue Rückrufe gegen gespeicherte Einkäufe → Push verschicken
 // ---------------------------------------------------------------------------
-// Bewertet einen gespeicherten Einkauf gegen eine Rückrufmeldung.
-// Ergebnis: 'bestaetigt', 'verdacht' oder null.
-function bewerteTreffer(purchase, recall) {
-  // Hinweis: Früher stand hier ein Abgleich über recall.barcode. Die Auswertung
-  // der 223 echten Meldungen hat ergeben, dass die Quelle überhaupt kein
-  // Barcode- oder EAN-Feld liefert – der Zweig konnte nie zutreffen und ist
-  // deshalb entfallen.
-
-  const nameTrifft =
-    purchase.name && besterNameScore(purchase.name, recall) >= SIMILARITY_THRESHOLD;
-  const chargeTrifft =
-    purchase.charge && purchase.charge !== '–' &&
-    recallContainsCharge(recall, purchase.charge);
-  const mhdTrifft =
-    purchase.mhd && purchase.mhd !== '–' &&
-    recallContainsMhd(recall, purchase.mhd);
-
-  if (!nameTrifft && !chargeTrifft && !mhdTrifft) return null;
-
-  // Die Meldung nennt kein Eingrenzungsmerkmal: betroffen ist die gesamte
-  // Produktion. Dann ist jeder Käufer dieses Produkts betroffen und es gibt
-  // nichts zu vergleichen – der Namenstreffer ist die Warnung.
-  if (nameTrifft && !recallGrenztEin(recall)) return 'bestaetigt';
-
-  // Richtiges Produkt und passendes Merkmal.
-  if (nameTrifft && (chargeTrifft || mhdTrifft)) return 'bestaetigt';
-
-  // Nur eine Stufe: reicht für eine Warnung nicht aus, aber für eine Rückfrage.
-  // Der Name allein sagt nichts über die Charge, und Chargennummern sind nicht
-  // herstellerübergreifend eindeutig.
-  return 'verdacht';
-}
-
-async function matchPurchasesAgainstRecalls(newRecalls) {
+// "nur" begrenzt den Abgleich auf bestimmte Einkäufe (Testrückruf: nur der
+// eine Einkauf, der ihn ausgelöst hat).
+async function matchPurchasesAgainstRecalls(newRecalls, nur = purchases) {
   let count = 0;
 
-  for (const purchase of purchases) {
+  for (const purchase of nur) {
     for (const recall of newRecalls) {
       const recallId = recall.id || recall.title;
       if (purchase.notified.includes(recallId)) continue; // schon gemeldet

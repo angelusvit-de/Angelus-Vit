@@ -669,6 +669,9 @@
   .we-art input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
   #we-temp:disabled { opacity: .5; }
   .kue-erfasst { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+  .treffer-warum { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .treffer-warum p { margin: 4px 0; font-size: 15px; }
+  .treffer-hinweis { color: var(--muted); font-size: 14px !important; margin-top: 8px !important; }
 
   /* ------------------------------------------------------ Schutzcheck */
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1001,7 +1004,7 @@
   <div class="scanner-header">
     <span id="scanner-titel">Barcode scannen</span>
     <button type="button" class="scanner-licht" id="scanner-licht" hidden aria-pressed="false" aria-label="Licht einschalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8v4l-2 4v11a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6z"/><path d="M8 6h8M12 13v2"/></svg><span data-licht-text>Licht an</span></button>
-    <button class="scanner-close" onclick="closeScanner()" aria-label="Scanner schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="scanner-close" onclick="scannerSchliessen()" aria-label="Scanner schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="scanner-stage">
     <div id="video-container"></div>
@@ -1385,8 +1388,8 @@
   let currentStream = null;
   let scanning = false;
   let scannerStarting = false;
-  // 'barcode' oder 'mhd'. Nach einem Barcode ohne Datum im Code wechselt der
-  // Scanner selbst zum Datum – wie in der geführten Erfassung.
+  // 'barcode' oder 'mhd'. Nach einem Barcode ohne Datum im Code bleibt die
+  // Kamera offen und sucht gleich das Datum – wie in der geführten Erfassung.
   let scanModus = 'barcode';
   let mhdAbstimmung = null;
   let mhdLaeuft = false;
@@ -1416,7 +1419,7 @@
         MHDScan.bereit().then(ok => {
           if (scanModus !== 'mhd') return;
           fehlerEl.textContent = ok ? ''
-            : 'Datumserkennung konnte nicht geladen werden (Internet?). Nutze „Foto vom Datum“ oder tippe es ein.';
+            : 'Datumserkennung konnte nicht geladen werden (Internet?). Tippe es bitte selbst ein.';
         });
       }
     }
@@ -1436,9 +1439,13 @@
   }
 
   function scannerManuell() {
-    const feld = scanModus === 'mhd' ? 'mhd-tag' : 'input-barcode';
+    const datum = scanModus === 'mhd';
     closeScanner();
-    zuFeld(feld);
+    if (datum) {
+      mhdFeld('mhd-scan-btn').hidden = false;
+      mhdSchrittZeigen('');
+    }
+    zuFeld(datum ? 'mhd-tag' : 'input-barcode');
   }
 
   /* Angaben-Bereich zeigen und das Feld ohne eigenes Scrollen in die Mitte
@@ -1478,7 +1485,7 @@
         mhdFehlversuch();
       } else if (mhdAbstimmung.versuche >= 14 && !funde.text) {
         document.getElementById('scanner-error').textContent =
-          'Noch nichts erkannt. Etwa 15 cm Abstand, Packung gerade halten, gutes Licht – oder „Foto vom Datum“.';
+          'Noch nichts erkannt. Etwa 15 cm Abstand, Packung gerade halten, gutes Licht – oder selbst eintippen.';
       }
     } finally {
       mhdLaeuft = false;
@@ -1546,7 +1553,7 @@
         ? 'Die App darf die Kamera gerade nicht benutzen. Du kannst alles auch selbst eintippen – oder den Kamerazugriff in den Einstellungen deines Telefons erlauben.'
         : name === 'NotFoundError' || name === 'OverconstrainedError'
           ? 'Auf diesem Gerät wurde keine passende Kamera gefunden. Du kannst alles auch selbst eintippen.'
-          : 'Die Kamera ließ sich gerade nicht starten. Nutze „Foto“ oder tippe es selbst ein.';
+          : 'Die Kamera ließ sich gerade nicht starten. Du kannst alles auch selbst eintippen.';
       releaseCamera();
     } finally {
       scannerStarting = false;
@@ -1639,10 +1646,6 @@
     fBarcode.value = gs1 ? gs1.ean : roh;
     if (navigator.vibrate) navigator.vibrate(45);
 
-    // Barcode erfasst: Kamera schließen. Das Datum ist ein eigener,
-    // optionaler Schritt – die Kamera startet dafür nur auf Tippen (CLAUDE.md).
-    closeScanner();
-    pruefBereichZeigen();
     mhdFehlversuche = 0;
     mhdFeld('mhd-scan-btn').hidden = false;
     mhdSetzen('');
@@ -1658,7 +1661,11 @@
         document.getElementById('more-charge').open = true;
       }
 
-      if (datum || gs1.charge) {
+      if (datum) {
+        // Datum steht schon im Code: nichts mehr zu scannen
+        closeScanner();
+        pruefBereichZeigen();
+        mhdFeld('mhd-scan-btn').hidden = false;
         const was = [datum && 'Haltbarkeit', gs1.charge && 'Charge'].filter(Boolean).join(' und ');
         showBanner(was + ' kamen direkt aus dem Code auf der Packung.', true);
         fName.focus();
@@ -1666,7 +1673,25 @@
       }
     }
 
-    mhdSchrittZeigen('Barcode erfasst. Trag jetzt das Haltbarkeitsdatum von der Packung ein oder tippe auf „MHD scannen“ – oder prüfe direkt.');
+    // Die Kamera ist schon offen: gleich weiter mit dem Datum, wie bei
+    // "Ganzen Einkauf erfassen". Wer es nicht scannen kann, tippt unten auf
+    // "Datum selbst eintippen" oder schließt den Scanner.
+    scannerModusSetzen('mhd');
+    document.getElementById('scanner-titel').textContent = 'Barcode erfasst';
+    document.getElementById('scanner-hint').textContent =
+      'Jetzt das Mindesthaltbarkeitsdatum in den Rahmen halten. Nah ran, gerade halten, gutes Licht.';
+  }
+
+  // Schließen-Knopf: Im Datumsschritt ist der Barcode schon erfasst – dann
+  // geht es mit den Angaben weiter, das Datum lässt sich dort eintippen.
+  function scannerSchliessen() {
+    const barcodeDa = scanModus === 'mhd' && document.getElementById('input-barcode').value.trim();
+    closeScanner();
+    if (barcodeDa) {
+      pruefBereichZeigen();
+      mhdFeld('mhd-scan-btn').hidden = false;
+      mhdSchrittZeigen('Barcode erfasst. Trag das Haltbarkeitsdatum ein, tippe auf „MHD scannen“ – oder prüfe direkt.');
+    }
   }
 
   function releaseCamera() {
@@ -1773,6 +1798,8 @@
   }
 
   function mhdErkannt(datum) {
+    pruefBereichZeigen();
+    mhdFeld('mhd-scan-btn').hidden = false;
     mhdSetzen(datum, 'ocr');
     mhdSchrittZeigen('');
     mhdFeld('mhd-schritt').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2434,7 +2461,8 @@
       const res = await fetch(`${apiBase}/api/check`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ barcode, charge, mhd, bezeichnung })
+        // deviceId nur, damit eigene Testrückrufe greifen – sie gelten nie für andere Geräte
+        body: JSON.stringify({ barcode, charge, mhd, bezeichnung, deviceId })
       });
       data = await res.json();
     } catch (err) {
@@ -2465,13 +2493,29 @@
       // Nennt die Meldung weder Charge noch MHD, ist die ganze Produktion
       // betroffen – dann gibt es nichts zu vergleichen und der Produktname
       // allein ist bereits die Warnung.
+      // Begründen, worauf die Warnung beruht, damit man sie an der Packung
+      // nachprüfen kann (Hersteller, betroffene Daten oder Chargen)
+      const gruende = data.gruende || [];
+      const warum = data.pauschal ? 'Produktname'
+        : ['Produktname', gruende.includes('mhd') && 'MHD ' + mhd, gruende.includes('charge') && 'Charge ' + charge]
+            .filter(Boolean).join(' und ');
+      const betroffen = String(r.bestBefore || r.lotNumbers || '').trim();
+      const herst = String(r.manufacturer || '').split('\n').map(z => z.trim())
+        .filter(z => z && !/^(hersteller|inverkehrbringer)\s*:?$/i.test(z))[0] || '';
       html = `<div class="result warn">
         <div class="result-head">Rückruf bestätigt</div>
-        <p><strong>${name}</strong>${merkmal ? ', ' + merkmal : ''}</p>
+        <p><strong>${esc(name)}</strong>${merkmal ? ', ' + esc(merkmal) : ''}</p>
         <p>${data.pauschal
           ? 'Diese Meldung nennt weder Charge noch Mindesthaltbarkeitsdatum – betroffen ist die gesamte Produktion. Das Produkt ist damit unabhängig von der Packung betroffen.'
           : 'Produktname und Angabe von der Verpackung stimmen mit einer aktiven Meldung überein.'}</p>
-        <p>Gemeldeter Grund: ${r.reason || 'keine Angabe'}</p>
+        <p>Gemeldeter Grund: ${esc(r.reason || 'keine Angabe')}</p>
+        <div class="treffer-warum">
+          <p><strong>Übereinstimmung:</strong> ${esc(warum)}</p>
+          <p><strong>Meldung:</strong> ${esc(r.title || '')}</p>
+          ${herst ? `<p><strong>Hersteller:</strong> ${esc(herst.replace(/^(hersteller|inverkehrbringer)\s*:\s*/i, ''))}</p>` : ''}
+          ${betroffen ? `<p><strong>Laut Meldung betroffen:</strong> ${esc(betroffen).replace(/\n/g, '<br>')}</p>` : ''}
+          <p class="treffer-hinweis">Passt etwas davon nicht zu deiner Packung, etwa der Hersteller, dann ist es vermutlich ein anderes Produkt. Korrigiere oben Namen, MHD oder Charge und prüfe erneut.</p>
+        </div>
         ${klinikKnopf()}
         <div class="meta">Gemeldet am ${r.published ? new Date(r.published).toLocaleDateString('de-DE') : '–'} · Quelle: lebensmittelwarnung.de</div>
       </div>`;
@@ -2613,7 +2657,8 @@
         barcode: p.barcode === '–' ? '' : p.barcode,
         charge: p.charge === '–' ? '' : p.charge,
         mhd: (p.mhd && p.mhd !== '–') ? p.mhd : '',
-        bezeichnung: p.name && p.name !== 'Unbekanntes Produkt' ? p.name : ''
+        bezeichnung: p.name && p.name !== 'Unbekanntes Produkt' ? p.name : '',
+        deviceId
       })
     });
     const data = await res.json();
@@ -2656,7 +2701,8 @@
             barcode: p.barcode === '–' ? '' : p.barcode,
             charge: p.charge === '–' ? '' : p.charge,
             mhd: (p.mhd && p.mhd !== '–') ? p.mhd : '',
-            bezeichnung: p.name && p.name !== 'Unbekanntes Produkt' ? p.name : ''
+            bezeichnung: p.name && p.name !== 'Unbekanntes Produkt' ? p.name : '',
+            deviceId
           })
         });
         const data = await res.json();
