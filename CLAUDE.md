@@ -136,7 +136,7 @@ Anbindung gilt:
 - GRÜN heißt immer „Keine Warnzeichen erkannt“, nie „sicher“, „geeignet“
   oder „unbedenklich“.
 - Jedes Ergebnis zeigt, was geprüft wurde (Rückrufe · Zutaten · Alkohol ·
-  Medikamente · MHD), den gefundenen Text und eine konkrete Handlung.
+  MHD), den gefundenen Text und eine konkrete Handlung.
 - Der Hinweis „Unterstützendes Sicherheitstool – ersetzt keine individuelle
   ärztliche, apothekerische oder ernährungstherapeutische Beratung.“ steht
   unter jedem Ergebnis.
@@ -145,8 +145,11 @@ Anbindung gilt:
 
 **Datenschutz**
 
-- Personengruppen und Wirkstoffgruppen bleiben in `localStorage` des Geräts.
-  Sie gehen in keinen Request, kein Log, keine Push-Nachricht.
+- Personengruppen bleiben in `localStorage` des Geräts. Sie gehen in keinen
+  Request, kein Log, keine Push-Nachricht.
+- Medikamente werden nicht abgefragt und nicht abgeglichen (entfernt am
+  28.12.2026: verwirrend und datenschutzrechtlich heikel). Nicht wieder
+  einführen ohne neue Freigabe.
 - Der Server liefert nur Produktfakten und den Rückrufabgleich.
 
 **Quellen und Freigabe**

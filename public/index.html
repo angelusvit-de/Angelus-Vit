@@ -684,7 +684,6 @@
   .sc-wahl small { display: block; color: var(--muted); font-size: 14px; }
   .sc-erklaerung { font-size: 14px !important; color: var(--muted); margin: 8px 0 0 !important; }
   .sc-erklaerung:empty { display: none; }
-  .sc-wirkstoffe { margin-top: 12px; }
 
   .ampel { margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--line-strong); border-radius: var(--radius-l); padding: 18px; font-size: 16px; line-height: 1.5; }
   .ampel-red { border-left-color: var(--warn-border); }
@@ -1278,7 +1277,7 @@
       </div>
     </div>
 
-    <!-- Schutzcheck: Personengruppen und Wirkstoffgruppen.
+    <!-- Schutzcheck: Personengruppen.
          Die Auswahl bleibt in localStorage und wird nie an den Server
          geschickt – sie wäre ein Gesundheitsdatum. -->
     <h2 class="group-title" id="name-titel">Dein Name</h2>
@@ -1452,6 +1451,15 @@
    * holen. preventScroll, weil iOS sonst beim Fokussieren selbst springt. */
   function pruefBereichZeigen() {
     document.getElementById('pruef-bereich').hidden = false;
+  }
+  // Für "Nächstes Produkt scannen": Angaben des letzten Produkts leeren
+  function neuesProduktVorbereiten() {
+    ['input-barcode', 'input-name', 'input-charge'].forEach(id => { document.getElementById(id).value = ''; });
+    mhdSetzen('');
+    mhdFeld('mhd-schritt').classList.remove('aktiv');
+    document.getElementById('result-slot').innerHTML = '';
+    document.getElementById('pruef-bereich').hidden = true;
+    window.scrollTo({ top: 0 });
   }
   function zuFeld(id) {
     pruefBereichZeigen();
@@ -2576,7 +2584,7 @@
     const ergebnis = slot.querySelector('.result');
     if (ergebnis) ergebnis.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-    const ampelZiel = { ampel: null, eintrag: null };
+    const ampelZiel = { ampel: null, bericht: null, eintrag: null };
     // Schutzcheck unter das Rückrufergebnis hängen. Die Ampel berechnet die
     // Sicherheitsengine im Browser – der Server liefert nur Produktfakten und
     // den Rückrufabgleich und erfährt die Personengruppe nicht.
@@ -2584,12 +2592,20 @@
       const rueckruf = data.status === 'treffer_bestaetigt' ? 'active'
         : ['charge_weicht_ab', 'rueckfrage', 'nur_charge_hinweis'].includes(data.status) ? 'unclear'
         : data.status === 'name_noetig' ? 'unknown' : 'clear';
-      Schutzcheck.anzeigen(data.produkt, slot, apiBase, {
+      // Auch ohne Datenbankeintrag: ein eingetippter Name wird mitbewertet
+      // (z. B. "Weichkäse aus Rohmilch"). Fehlende Zutaten machen die Ampel
+      // dabei strenger, nie milder.
+      const fuerSchutzcheck = data.produkt
+        ? Object.assign({}, data.produkt, bezeichnung ? { name: bezeichnung } : {})
+        : (data.name ? { name: data.name } : null);
+      Schutzcheck.anzeigen(fuerSchutzcheck, slot, apiBase, {
         recallStatus: rueckruf, expiryText: mhd,
         // Ampel am gespeicherten Produkt merken (für "Produkte mit Risiko")
         beiErgebnis: bericht => {
           ampelZiel.ampel = bericht.ampel;
+          ampelZiel.bericht = bericht;
           if (ampelZiel.eintrag) { ampelZiel.eintrag.ampel = bericht.ampel; renderProducts(); }
+          if (window.Bestaetigung) Bestaetigung.ampel(bericht);
         }
       });
     }
@@ -2622,11 +2638,15 @@
     products.unshift(eintrag);
     renderProducts();
     if (window.Bestaetigung) {
+      // Kurzübersicht: Rückruf, Ampel (kommt gleich nach), Zubereitung
       Bestaetigung.zeigen({
         name: eintrag.name,
         zeile: eintrag.mhd && eintrag.mhd !== '–' ? 'MHD ' + eintrag.mhd : '',
         ziel: window.Kueche && Kueche.aktiv() ? 'kueche' : 'privat',
-        rueckruf: listenStatus === 'warn'
+        rueckruf: listenStatus,
+        uebersicht: true,
+        bericht: ampelZiel.bericht || null,
+        weiter: () => { neuesProduktVorbereiten(); openScanner(); }
       });
     }
 

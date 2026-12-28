@@ -10,8 +10,8 @@
  * gültiges Datum vorliegt und keine Regel Gelb oder Rot auslöst. Sonst
  * mindestens Gelb.
  *
- * Datenschutz: Läuft vollständig im Browser. Gewählte Personengruppen und
- * Wirkstoffgruppen werden nie an den Server geschickt.
+ * Datenschutz: Läuft vollständig im Browser. Gewählte Personengruppen
+ * werden nie an den Server geschickt. Medikamente werden nicht abgefragt.
  *
  * Läuft im Browser (window.SafetyEngine) und in Node-Tests (module.exports).
  */
@@ -28,7 +28,7 @@
     B: 'Pflanzliche Keime, Schimmel, Toxine',
     C: 'Verarbeitung, Verpackung, Theke',
     D: 'Alkohol, Koffein, Schadstoffe',
-    E: 'Medikamenten-Wechselwirkungen',
+    E: 'Pflanzenstoffe, Mineralien, Lebendkulturen',
     F: 'Datum und Kühlkette',
     Q: 'Datenlage'
   };
@@ -116,10 +116,10 @@
     return { liste: k, strikt: false };
   }
 
-  function stufeFuer(regel, kohorten, wirkstoffe) {
+  // Nur nach Personengruppe. Medikamente werden bewusst nicht abgefragt.
+  function stufeFuer(regel, kohorten) {
     var s = null;
     kohorten.forEach(function (k) { s = stufeMax(s, regel.severityByCohort[k]); });
-    liste(wirkstoffe).forEach(function (w) { s = stufeMax(s, (regel.medGroupTriggers || {})[w]); });
     return s;
   }
 
@@ -164,6 +164,8 @@
       reasonDe: regel.reasonDe,
       actionDe: regel.actionDe,
       hygieneTipDe: regel.hygieneTipDe || '',
+      // Würde vollständiges Durcherhitzen die Stufe senken? (Zubereitungshinweis)
+      heatable: !!regel.heatedLevel,
       matchedText: treffer ? treffer.matchedText : '',
       source: treffer ? treffer.quelle : '',
       sourceRef: regel.sourceRef || { status: 'ungeprüft', ref: null }
@@ -185,7 +187,7 @@
    *  product        { name, kategorien[], labels[], zutaten } oder null
    *  recallStatus   'active' | 'clear' | 'unclear' | 'unknown'
    *  recallCurrent  true, wenn der Abgleich gegen aktuelle Daten lief
-   *  cohorts[], medGroups[]
+   *  cohorts[]
    *  preparation    'unknown' | 'raw' | 'heated'
    *  labelText      Etikett-Text (Texterkennung oder eingetippt)
    *  ocrConfidence  0–1 oder null, wenn keine Texterkennung
@@ -199,7 +201,6 @@
     var p = eingabe.product || {};
     var regeln = (katalog && katalog.rules) || [];
     var koh = aktiveKohorten(eingabe.cohorts);
-    var wirkstoffe = liste(eingabe.medGroups);
     var erhitzt = eingabe.preparation === 'heated';
     var labelText = String(eingabe.labelText || '');
     var zutaten = String(p.zutaten || '');
@@ -226,7 +227,7 @@
     // ---- Regeln aus dem Katalog
     var datumsInfo = null;
     regeln.forEach(function (regel) {
-      var stufe = stufeFuer(regel, koh.liste, wirkstoffe);
+      var stufe = stufeFuer(regel, koh.liste);
       if (!stufe) return;
 
       if (regel.kind === 'packaging') {
@@ -285,7 +286,7 @@
       else datumGueltig = true;
       if (regelId) {
         var dr = regeln.filter(function (r) { return r.id === regelId; })[0];
-        var ds = dr && stufeFuer(dr, koh.liste, wirkstoffe);
+        var ds = dr && stufeFuer(dr, koh.liste);
         if (dr && ds) signale.push(signal(dr, ds, { quelle: 'datum', matchedText: datum.roh }));
         if (regelId === 'use_by_last_day') datumGueltig = true;
       }
@@ -367,7 +368,6 @@
       groupOrder: gruppenFolge,
       cohortsApplied: koh.liste,
       strictDefault: koh.strikt,
-      medGroupsApplied: wirkstoffe,
       preparation: eingabe.preparation || 'unknown',
       extracted: { expiry: datumsInfo, lot: los ? los[1] : null },
       audit: {
@@ -376,7 +376,6 @@
         expiryChecked: !!datum,
         tempChecked: !!(labelText.trim() || zutaten.trim()),
         alcoholChecked: hatZutaten || !!name.trim(),
-        medInteractionsChecked: hatZutaten || !!name.trim(),
         ocrUsed: eingabe.ocrConfidence != null,
         ruleCatalogVersion: katalog.catalogVersion,
         checkedAt: jetzt.toISOString()

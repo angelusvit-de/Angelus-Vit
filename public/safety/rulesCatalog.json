@@ -1,5 +1,5 @@
 {
- "catalogVersion": "1.0.0",
+ "catalogVersion": "1.1.0",
  "status": "ENTWURF – fachlich noch nicht freigegeben. Vor Einsatz bei Patienten Prüfung durch Arzt, Ernährungstherapie und Apotheke.",
  "approvedMatrix": "docs/schutzcheck-matrix.html (Freigabe Projektleitung 27.12.2026)",
  "cohorts": [
@@ -10,13 +10,6 @@
   "pregnancy_lactation",
   "elderly_frail",
   "infant_household"
- ],
- "medGroups": [
-  "med_cyp3a4_immunosupp",
-  "med_warfarin_vka",
-  "med_mtx_liver",
-  "med_maoi",
-  "med_nephro_kalium"
  ],
  "riskCategories": {
   "categories": [
@@ -73,7 +66,6 @@
     "elderly_frail": "red",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": "info",
    "heatedPhrases": [
     "vor\\s+(dem\\s+)?verzehr[^.]{0,40}(erhitz|abkoch)",
@@ -130,7 +122,6 @@
     "elderly_frail": "red",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": "info",
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -206,7 +197,6 @@
     "elderly_frail": "red",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": "info",
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -268,7 +258,6 @@
     "elderly_frail": "red",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": "info",
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -349,7 +338,6 @@
     "elderly_frail": "red",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": "info",
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -423,7 +411,6 @@
     "elderly_frail": "yellow",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": "info",
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -478,7 +465,6 @@
     "elderly_frail": "red",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": "info",
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -528,7 +514,6 @@
     "elderly_frail": "yellow",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": "info",
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -578,7 +563,6 @@
     "elderly_frail": null,
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -653,7 +637,6 @@
     "elderly_frail": "yellow",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -712,7 +695,6 @@
     "elderly_frail": "yellow",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": "info",
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -756,7 +738,6 @@
     "elderly_frail": "yellow",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": "info",
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -799,7 +780,6 @@
     "elderly_frail": "red",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": "info",
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -848,7 +828,6 @@
     "elderly_frail": "info",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -892,7 +871,6 @@
     "elderly_frail": "yellow",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -971,7 +949,6 @@
     "elderly_frail": "yellow",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1020,7 +997,6 @@
     "elderly_frail": "info",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1061,7 +1037,6 @@
     "elderly_frail": "red",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1098,9 +1073,6 @@
     "pregnancy_lactation": "red",
     "elderly_frail": "red",
     "infant_household": null
-   },
-   "medGroupTriggers": {
-    "med_mtx_liver": "red"
    },
    "heatedLevel": null,
    "heatedPhrases": [],
@@ -1179,7 +1151,7 @@
     "cancelIf": []
    },
    "titleDe": "Enthält Alkohol",
-   "reasonDe": "Alkohol belastet Leber und Schleimhäute und kann mit Medikamenten wechselwirken, z. B. Methotrexat oder Metronidazol.",
+   "reasonDe": "Alkohol belastet Leber und Schleimhäute und kann mit vielen Medikamenten wechselwirken.",
    "actionDe": "Nicht essen oder trinken.",
    "hygieneTipDe": "Auch beim Kochen verdampft Alkohol nicht vollständig.",
    "sourceRef": {
@@ -1201,7 +1173,6 @@
     "elderly_frail": "info",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1246,7 +1217,6 @@
     "elderly_frail": "info",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1294,7 +1264,6 @@
     "elderly_frail": null,
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1337,7 +1306,6 @@
     "elderly_frail": null,
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1393,7 +1361,6 @@
     "elderly_frail": null,
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1436,7 +1403,6 @@
     "elderly_frail": null,
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1489,7 +1455,6 @@
     "elderly_frail": "info",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1539,9 +1504,6 @@
     "elderly_frail": null,
     "infant_household": null
    },
-   "medGroupTriggers": {
-    "med_cyp3a4_immunosupp": "red"
-   },
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1589,9 +1551,6 @@
     "pregnancy_lactation": null,
     "elderly_frail": null,
     "infant_household": null
-   },
-   "medGroupTriggers": {
-    "med_cyp3a4_immunosupp": "red"
    },
    "heatedLevel": null,
    "heatedPhrases": [],
@@ -1647,7 +1606,6 @@
     "elderly_frail": "info",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1685,111 +1643,6 @@
    }
   },
   {
-   "id": "vitamin_k_vka",
-   "domain": "E",
-   "version": "1.0.0",
-   "kind": "text",
-   "severityByCohort": {
-    "chemo_neutropenia": null,
-    "transplant_immunosupp": null,
-    "biologics_autoimmune": null,
-    "hiv_primary_immunodef": null,
-    "pregnancy_lactation": null,
-    "elderly_frail": null,
-    "infant_household": null
-   },
-   "medGroupTriggers": {
-    "med_warfarin_vka": "info"
-   },
-   "heatedLevel": null,
-   "heatedPhrases": [],
-   "heatedOnlyByLabel": false,
-   "matchers": {
-    "terms": [
-     "spinat",
-     "grünkohl",
-     "rosenkohl",
-     "brokkoli",
-     "mangold",
-     "wirsing",
-     "petersilie",
-     "matcha",
-     "feldsalat",
-     "rucola"
-    ],
-    "categories": [],
-    "labels": []
-   },
-   "regex": [],
-   "offCategories": [],
-   "negations": {
-    "strip": [],
-    "cancelIf": []
-   },
-   "titleDe": "Viel Vitamin K",
-   "reasonDe": "Vitamin K wirkt Marcumar und Warfarin entgegen.",
-   "actionDe": "Vitamin-K-reiche Lebensmittel nicht weglassen, sondern gleichmäßig essen.",
-   "hygieneTipDe": "",
-   "sourceRef": {
-    "status": "ungeprüft",
-    "ref": null
-   }
-  },
-  {
-   "id": "tyramine_maoi",
-   "domain": "E",
-   "version": "1.0.0",
-   "kind": "text",
-   "severityByCohort": {
-    "chemo_neutropenia": null,
-    "transplant_immunosupp": null,
-    "biologics_autoimmune": null,
-    "hiv_primary_immunodef": null,
-    "pregnancy_lactation": null,
-    "elderly_frail": null,
-    "infant_household": null
-   },
-   "medGroupTriggers": {
-    "med_maoi": "red"
-   },
-   "heatedLevel": null,
-   "heatedPhrases": [],
-   "heatedOnlyByLabel": false,
-   "matchers": {
-    "terms": [
-     "gereift",
-     "parmesan",
-     "bergkäse",
-     "cheddar",
-     "salami",
-     "rotwein",
-     "sojasauce",
-     "sojasoße",
-     "sauerkraut",
-     "hefeextrakt",
-     "miso",
-     "fischsauce",
-     "kimchi"
-    ],
-    "categories": [],
-    "labels": []
-   },
-   "regex": [],
-   "offCategories": [],
-   "negations": {
-    "strip": [],
-    "cancelIf": []
-   },
-   "titleDe": "Tyraminreich",
-   "reasonDe": "Tyramin kann zusammen mit MAO-Hemmern gefährliche Blutdruckspitzen auslösen.",
-   "actionDe": "Nicht essen.",
-   "hygieneTipDe": "",
-   "sourceRef": {
-    "status": "ungeprüft",
-    "ref": null
-   }
-  },
-  {
    "id": "licorice_potassium",
    "domain": "E",
    "version": "1.0.0",
@@ -1802,9 +1655,6 @@
     "pregnancy_lactation": null,
     "elderly_frail": null,
     "infant_household": null
-   },
-   "medGroupTriggers": {
-    "med_nephro_kalium": "yellow"
    },
    "heatedLevel": null,
    "heatedPhrases": [],
@@ -1852,7 +1702,6 @@
     "elderly_frail": null,
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1905,7 +1754,6 @@
     "elderly_frail": "red",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1943,7 +1791,6 @@
     "elderly_frail": "info",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -1981,7 +1828,6 @@
     "elderly_frail": "red",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -2019,7 +1865,6 @@
     "elderly_frail": "info",
     "infant_household": null
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,
@@ -2057,7 +1902,6 @@
     "elderly_frail": null,
     "infant_household": "red"
    },
-   "medGroupTriggers": {},
    "heatedLevel": null,
    "heatedPhrases": [],
    "heatedOnlyByLabel": false,

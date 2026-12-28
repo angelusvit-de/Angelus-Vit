@@ -13,7 +13,7 @@ STUFE = {'R': 'red', 'Y': 'yellow', 'H': 'info', '-': None}
 UNGEPRUEFT = {'status': 'ungeprüft', 'ref': None}
 
 
-def regel(domain, id, stufen, titel, grund, tun, tipp='', med=None, erhitzt=None,
+def regel(domain, id, stufen, titel, grund, tun, tipp='', erhitzt=None,
           begriffe=(), regex=(), kategorien=(), labels=(), off=(), strip=(), cancel=(),
           art='text', infant=None, erhitztText=(), nurEtikettErhitzt=False):
     sev = {k: STUFE[s] for k, s in zip(KOHORTEN, stufen)}
@@ -21,7 +21,6 @@ def regel(domain, id, stufen, titel, grund, tun, tipp='', med=None, erhitzt=None
     return {
         'id': id, 'domain': domain, 'version': '1.0.0', 'kind': art,
         'severityByCohort': sev,
-        'medGroupTriggers': {k: STUFE[v] for k, v in (med or {}).items()},
         'heatedLevel': STUFE[erhitzt] if erhitzt else None,
         'heatedPhrases': list(erhitztText),
         'heatedOnlyByLabel': nurEtikettErhitzt,
@@ -171,9 +170,8 @@ R = [
           'Nicht essen, auch nicht erhitzt.', 'Ungeöffnet zurückgeben oder verschlossen entsorgen.', art='packaging'),
     # ---------------------------------------------------------------- D
     regel('D', 'alcohol_strict', 'RRRRRR', 'Enthält Alkohol',
-          'Alkohol belastet Leber und Schleimhäute und kann mit Medikamenten wechselwirken, z. B. Methotrexat oder Metronidazol.',
+          'Alkohol belastet Leber und Schleimhäute und kann mit vielen Medikamenten wechselwirken.',
           'Nicht essen oder trinken.', 'Auch beim Kochen verdampft Alkohol nicht vollständig.',
-          med={'med_mtx_liver': 'R'},
           begriffe=['alkohol', 'ethanol', 'weinbrand', 'likör', 'likoer', 'brandy', 'cognac', 'whisky', 'whiskey',
                     'wodka', 'vodka', 'schnaps', 'amaretto', 'kirschwasser', 'grappa', 'portwein', 'sherry', 'marsala',
                     'calvados', 'rotwein', 'weißwein', 'weisswein', 'sekt', 'champagner', 'prosecco', 'spirituose',
@@ -218,12 +216,12 @@ R = [
     # ---------------------------------------------------------------- E
     regel('E', 'cyp3a4_inhibitors', 'RR----', 'Grapefruit und verwandte Früchte',
           'Inhaltsstoffe hemmen den Abbau vieler Medikamente (CYP3A4), z. B. Tacrolimus oder Ciclosporin. Die Wirkung hält bis zu 72 Stunden an.',
-          'Nicht essen oder trinken.', med={'med_cyp3a4_immunosupp': 'R'},
+          'Nicht essen oder trinken.',
           begriffe=['grapefruit', 'pampelmuse', 'pomelo', 'bitterorange', 'pomeranze', 'sevilla-orange', 'sevillaorange',
                     'granatapfel', 'sternfrucht', 'karambole']),
     regel('E', 'cyp3a4_inducers_herbs', 'RR----', 'Johanniskraut oder wirksame Pflanzenextrakte',
           'Diese Pflanzenstoffe können den Abbau von Medikamenten beschleunigen und ihre Wirkung abschwächen, bis hin zur Abstoßungsgefahr.',
-          'Nicht einnehmen. Vorher mit Behandlungsteam oder Apotheke sprechen.', med={'med_cyp3a4_immunosupp': 'R'},
+          'Nicht einnehmen. Vorher mit Behandlungsteam oder Apotheke sprechen.',
           begriffe=['johanniskraut', "st. john", 'hypericum', 'grüntee-extrakt', 'grünteeextrakt', 'grüner tee extrakt',
                     'egcg', 'kurkuma-extrakt', 'kurkumaextrakt', 'curcuma-extrakt', 'knoblauch-extrakt',
                     'knoblauchextrakt', 'ginkgo', 'ginseng', 'echinacea', 'sonnenhut']),
@@ -233,19 +231,9 @@ R = [
           begriffe=['calciumreich', 'magnesiumreich', 'mit calcium', 'mit magnesium', 'mit eisen', 'eisenhaltig',
                     'calciumcitrat', 'magnesiumcitrat', 'eisen(ii)', 'eisengluconat'],
           kategorien=['en:mineral-waters']),
-    regel('E', 'vitamin_k_vka', '------', 'Viel Vitamin K',
-          'Vitamin K wirkt Marcumar und Warfarin entgegen.', 'Vitamin-K-reiche Lebensmittel nicht weglassen, sondern gleichmäßig essen.',
-          med={'med_warfarin_vka': 'H'},
-          begriffe=['spinat', 'grünkohl', 'rosenkohl', 'brokkoli', 'mangold', 'wirsing', 'petersilie', 'matcha',
-                    'feldsalat', 'rucola']),
-    regel('E', 'tyramine_maoi', '------', 'Tyraminreich',
-          'Tyramin kann zusammen mit MAO-Hemmern gefährliche Blutdruckspitzen auslösen.', 'Nicht essen.',
-          med={'med_maoi': 'R'},
-          begriffe=['gereift', 'parmesan', 'bergkäse', 'cheddar', 'salami', 'rotwein', 'sojasauce', 'sojasoße',
-                    'sauerkraut', 'hefeextrakt', 'miso', 'fischsauce', 'kimchi']),
     regel('E', 'licorice_potassium', '--H---', 'Lakritz, Kaliumsalz oder Konzentrate',
           'Süßholz kann Kalium senken und Blutdruck erhöhen; Kaliumsalz und Konzentrate liefern viel Kalium.',
-          'Nur nach Rücksprache mit Behandlungsteam.', med={'med_nephro_kalium': 'Y'},
+          'Nur nach Rücksprache mit Behandlungsteam.',
           begriffe=['lakritz', 'süßholz', 'kaliumchlorid', 'kochsalzersatz', 'diätsalz', 'tomatenmark',
                     'tomatenkonzentrat', 'bananenpulver']),
     regel('E', 'probiotics_supplements', 'RRYR--', 'Probiotika oder ungeklärte Lebendkulturen',
@@ -276,11 +264,11 @@ R = [
 ]
 
 KATALOG = {
-    'catalogVersion': '1.0.0',
+    # 1.1.0: Medikamenten-Abgleich entfernt (Entscheidung Projektleitung 28.12.2026)
+    'catalogVersion': '1.1.0',
     'status': 'ENTWURF – fachlich noch nicht freigegeben. Vor Einsatz bei Patienten Prüfung durch Arzt, Ernährungstherapie und Apotheke.',
     'approvedMatrix': 'docs/schutzcheck-matrix.html (Freigabe Projektleitung 27.12.2026)',
     'cohorts': KOHORTEN + ['infant_household'],
-    'medGroups': ['med_cyp3a4_immunosupp', 'med_warfarin_vka', 'med_mtx_liver', 'med_maoi', 'med_nephro_kalium'],
     'riskCategories': {
         'categories': ['en:cheeses', 'en:sausages', 'en:meats', 'en:prepared-meats', 'en:hams', 'en:fishes', 'en:seafood',
                        'en:salads', 'en:milks', 'en:dairies', 'en:eggs', 'en:meals', 'en:prepared-meals',

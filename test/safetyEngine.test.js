@@ -26,7 +26,7 @@ const NEUTRAL = { name: 'Haferflocken', kategorien: ['en:cereals'], zutaten: 'Ha
 
 // ------------------------------------------------------------ Katalog
 test('Katalog: jede Regel hat alle Pflichtfelder und eine Quelle (ggf. ungeprüft)', () => {
-  const pflicht = ['id', 'domain', 'version', 'severityByCohort', 'medGroupTriggers', 'matchers', 'regex',
+  const pflicht = ['id', 'domain', 'version', 'severityByCohort', 'matchers', 'regex',
                    'offCategories', 'negations', 'titleDe', 'reasonDe', 'actionDe', 'hygieneTipDe', 'sourceRef'];
   for (const r of KATALOG.rules) {
     for (const f of pflicht) assert.ok(f in r, `${r.id}: Feld ${f} fehlt`);
@@ -47,8 +47,7 @@ test('Katalog: Stufen entsprechen der freigegebenen Matrix (Stichproben)', () =>
   const r = id => KATALOG.rules.find(x => x.id === id);
   assert.equal(Object.values(r('hot_smoked_fish').severityByCohort).slice(0, 6).join(), ['red', 'red', 'yellow', 'red', 'red', 'yellow'].join());
   assert.equal(r('nuts_dried_fruit_aflatoxin').severityByCohort.biologics_autoimmune, null);
-  assert.equal(r('cyp3a4_inhibitors').medGroupTriggers.med_cyp3a4_immunosupp, 'red');
-  assert.equal(r('tyramine_maoi').medGroupTriggers.med_maoi, 'red');
+  assert.equal(r('cyp3a4_inhibitors').severityByCohort.transplant_immunosupp, 'red');
   assert.equal(r('storage_temp_over_5').severityByCohort.chemo_neutropenia, 'info');
 });
 
@@ -92,12 +91,11 @@ test('3. Alkohol: Likörpraline und Weinsauce ROT, „0,0 % alkoholfrei“ ohne 
   assert.equal(stufe(spur, 'alcohol_strict'), 'yellow');
 });
 
-test('4. Grapefruitsaft und Johanniskraut-Tee: ROT bei Transplantation und CYP3A4-Filter', () => {
+test('4. Grapefruitsaft und Johanniskraut-Tee: ROT bei Transplantation', () => {
   const saft = { name: 'Grapefruitsaft', kategorien: ['en:juices'], zutaten: 'Grapefruitsaft aus Grapefruitsaftkonzentrat' };
   const tee = { name: 'Johanniskraut-Tee', kategorien: ['en:herbal-teas'], zutaten: 'Johanniskraut (100 %)' };
   for (const p of [saft, tee]) {
     assert.equal(pruefe({ product: p, cohorts: ['transplant_immunosupp'], expiryText: '01.06.2027' }).ampel, 'red', p.name);
-    assert.equal(pruefe({ product: p, cohorts: ['biologics_autoimmune'], medGroups: ['med_cyp3a4_immunosupp'], expiryText: '01.06.2027' }).ampel, 'red', p.name + ' Filter');
   }
   // Ohne passende Gruppe und ohne Filter kein Wechselwirkungs-Signal
   assert.ok(!ids(pruefe({ product: saft, cohorts: ['pregnancy_lactation'], expiryText: '01.06.2027' })).includes('cyp3a4_inhibitors'));
@@ -182,12 +180,15 @@ test('Zubereitung: nur ausdrücklich „durcherhitzt“ stuft ab, unklar nie', (
   assert.equal(stufe(nuss, 'nuts_dried_fruit_aflatoxin'), 'yellow');
 });
 
-test('Wirkstoff-Filter greifen nur, wenn aktiv', () => {
+test('Medikamente werden nicht abgefragt: Katalog und Bericht enthalten nichts dazu', () => {
+  assert.ok(!('medGroups' in KATALOG));
+  for (const r of KATALOG.rules) assert.ok(!('medGroupTriggers' in r), r.id);
+  assert.ok(!KATALOG.rules.some(r => r.id === 'tyramine_maoi' || r.id === 'vitamin_k_vka'));
+  // Eine mitgeschickte Angabe wird ignoriert
   const kaese = { name: 'Parmesan gerieben', kategorien: ['en:cheeses'], zutaten: 'Parmigiano Reggiano (Milch, Salz, Lab), 24 Monate gereift' };
-  assert.ok(!ids(pruefe({ product: kaese, cohorts: ['elderly_frail'], expiryText: '01.06.2027' })).includes('tyramine_maoi'));
-  assert.equal(stufe(pruefe({ product: kaese, cohorts: ['elderly_frail'], medGroups: ['med_maoi'], expiryText: '01.06.2027' }), 'tyramine_maoi'), 'red');
-  const spinat = { name: 'Blattspinat', zutaten: 'Spinat' };
-  assert.equal(stufe(pruefe({ product: spinat, medGroups: ['med_warfarin_vka'], expiryText: '01.06.2027' }), 'vitamin_k_vka'), 'info');
+  const r = pruefe({ product: kaese, cohorts: ['elderly_frail'], medGroups: ['med_maoi'], expiryText: '01.06.2027' });
+  assert.ok(!('medGroupsApplied' in r));
+  assert.ok(!('medInteractionsChecked' in r.audit));
 });
 
 test('Ohne Auswahl gilt die strengste Stufe aller Gruppen', () => {
@@ -204,7 +205,7 @@ test('Säugling im Haushalt: Honig ROT, Honigmelone nicht', () => {
 test('Audit und Datenlage werden vollständig ausgegeben', () => {
   const r = pruefe({ product: NEUTRAL, expiryText: '01.06.2027', labelText: 'L2456A', ocrConfidence: 0.95 });
   for (const f of ['recallChecked', 'ingredientsChecked', 'expiryChecked', 'tempChecked', 'alcoholChecked',
-                   'medInteractionsChecked', 'ocrUsed', 'ruleCatalogVersion', 'checkedAt']) {
+                   'ocrUsed', 'ruleCatalogVersion', 'checkedAt']) {
     assert.ok(f in r.audit, f);
   }
   assert.equal(r.audit.ruleCatalogVersion, KATALOG.catalogVersion);

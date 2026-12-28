@@ -4,15 +4,17 @@
  * Auswahl der Personengruppen. Die Bewertung selbst passiert in der Engine,
  * deterministisch nach dem Regelkatalog (safety/rulesCatalog.json).
  *
- * Datenschutz: Personengruppen und Wirkstoffgruppen liegen nur in
- * localStorage dieses Geräts und werden nie an den Server geschickt. Der
- * Server liefert nur Produktfakten und den Rückrufabgleich.
+ * Datenschutz: Die Personengruppen liegen nur in localStorage dieses Geräts
+ * und werden nie an den Server geschickt. Medikamente werden bewusst nicht
+ * abgefragt (Datensparsamkeit, Art. 9 DSGVO). Der Server liefert nur
+ * Produktfakten und den Rückrufabgleich.
  */
 (function (global) {
   'use strict';
 
   var SCHLUESSEL_KOHORTEN = 'angelusvit.schutz.kohorten';
-  var SCHLUESSEL_WIRKSTOFFE = 'angelusvit.schutz.wirkstoffe';
+  // Frühere Version fragte Medikamente ab – eine gespeicherte Auswahl wird gelöscht
+  try { global.localStorage.removeItem('angelusvit.schutz.wirkstoffe'); } catch (e) {}
   var ALTER_SCHLUESSEL = 'angelusvit.empfindlichkeit';
 
   var KOHORTEN = [
@@ -24,14 +26,6 @@
     { id: 'elderly_frail', label: 'Hohes Alter oder viele Medikamente', hinweis: '' },
     { id: 'infant_household', label: 'Säugling unter 12 Monaten im Haushalt', hinweis: 'zusätzlich Honig' }
   ];
-  var WIRKSTOFFE = [
-    { id: 'med_cyp3a4_immunosupp', label: 'Tacrolimus, Ciclosporin, Sirolimus, Everolimus', hinweis: 'auch bestimmte Statine, Blutdruck- und Krebsmedikamente' },
-    { id: 'med_warfarin_vka', label: 'Marcumar oder Warfarin', hinweis: '' },
-    { id: 'med_mtx_liver', label: 'Methotrexat oder leberbelastende Therapie', hinweis: '' },
-    { id: 'med_maoi', label: 'MAO-Hemmer', hinweis: '' },
-    { id: 'med_nephro_kalium', label: 'Nierenschwäche oder kaliumsparende Medikamente', hinweis: '' }
-  ];
-
   var STUFE_TEXT = { red: 'Rot', yellow: 'Gelb', info: 'Hinweis' };
   var ICON = {
     red: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>',
@@ -73,7 +67,6 @@
   })();
 
   function getKohorten() { return lesenListe(SCHLUESSEL_KOHORTEN); }
-  function getWirkstoffe() { return lesenListe(SCHLUESSEL_WIRKSTOFFE); }
 
   function auswahlText() {
     var k = getKohorten();
@@ -120,7 +113,7 @@
     var a = bericht.audit;
     var geprueft = [
       ['Rückrufe', a.recallChecked], ['Zutaten', a.ingredientsChecked], ['Alkohol', a.alcoholChecked],
-      ['Medikamente', a.medInteractionsChecked], ['MHD', a.expiryChecked]
+      ['MHD', a.expiryChecked]
     ];
     var html = '<section class="ampel ampel-' + bericht.ampel + '" aria-live="polite">';
     html += '<div class="ampel-kopf">' + ICON[bericht.ampel] + '<div><span class="ampel-name">Schutzcheck</span>' +
@@ -159,7 +152,6 @@
     html += '</div>';
 
     html += '<p class="ampel-fuss">Gruppen: ' + esc(auswahlText()) +
-      (bericht.medGroupsApplied.length ? ' · Wirkstoff-Filter aktiv' : '') +
       ' · Regelkatalog ' + esc(katalog.catalogVersion) + ' (fachlich noch nicht freigegeben) · berechnet auf diesem Gerät</p>';
     html += '<p class="ampel-fuss">Unterstützendes Sicherheitstool – ersetzt keine individuelle ärztliche, apothekerische oder ernährungstherapeutische Beratung.</p>';
     return html + '</section>';
@@ -184,7 +176,6 @@
           recallCurrent: kontext.recallCurrent !== false,
           expiryText: kontext.expiryText || '',
           cohorts: getKohorten(),
-          medGroups: getWirkstoffe(),
           preparation: zustand.preparation,
           packagingDamage: zustand.packagingDamage,
           labelText: zustand.labelText,
@@ -240,7 +231,7 @@
   // ------------------------------------------------------------ Einstellungen
   function renderEinstellung(zielElement) {
     if (!zielElement) return;
-    var k = getKohorten(), w = getWirkstoffe();
+    var k = getKohorten();
     function zeile(art, e, an) {
       return '<label class="sc-wahl"><input type="checkbox" data-' + art + '="' + e.id + '"' + (an ? ' checked' : '') + '>' +
         '<span><strong>' + esc(e.label) + '</strong>' + (e.hinweis ? '<small>' + esc(e.hinweis) + '</small>' : '') + '</span></label>';
@@ -249,10 +240,6 @@
       '<fieldset class="sc-gruppe"><legend>Für wen wird geprüft?</legend>' +
       KOHORTEN.map(function (e) { return zeile('k', e, k.indexOf(e.id) !== -1); }).join('') +
       '<p class="sc-erklaerung" id="sc-auswahl-hinweis"></p></fieldset>' +
-      '<details class="more sc-wirkstoffe"' + (w.length ? ' open' : '') + '><summary>Medikamente berücksichtigen (optional)</summary>' +
-      '<fieldset class="sc-gruppe"><legend class="sr-only">Wirkstoffgruppen</legend>' +
-      WIRKSTOFFE.map(function (e) { return zeile('w', e, w.indexOf(e.id) !== -1); }).join('') +
-      '</fieldset></details>' +
       '<p class="sc-erklaerung">Mehrfachauswahl möglich, es gilt die strengste Regel. Die Auswahl bleibt nur auf diesem Gerät und wird nie an den Server geschickt.</p>';
 
     var hinweis = zielElement.querySelector('#sc-auswahl-hinweis');
@@ -267,19 +254,13 @@
         if (t.checked) liste.push(t.dataset.k);
         speichernListe(SCHLUESSEL_KOHORTEN, liste);
         aktualisieren();
-      } else if (t.dataset.w !== undefined) {
-        var lw = getWirkstoffe().filter(function (x) { return x !== t.dataset.w; });
-        if (t.checked) lw.push(t.dataset.w);
-        speichernListe(SCHLUESSEL_WIRKSTOFFE, lw);
       }
     });
   }
 
   global.Schutzcheck = {
     KOHORTEN: KOHORTEN,
-    WIRKSTOFFE: WIRKSTOFFE,
     getKohorten: getKohorten,
-    getWirkstoffe: getWirkstoffe,
     ladeKatalog: ladeKatalog,
     ausAntwort: ausAntwort,
     anzeigen: anzeigen,
