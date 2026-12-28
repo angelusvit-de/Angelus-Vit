@@ -49,19 +49,13 @@ let lastRefresh = null;
 // ---------------------------------------------------------------------------
 const purchases = [];      // { id, deviceId, barcode, name, charge, status, date, notified[] }
 const subscriptions = {};  // deviceId -> Push-Abo des Browsers
-// Zu Testzwecken erzeugte "Rückrufe". Sie gelten NUR für das Gerät und den
-// Einkauf, die sie ausgelöst haben, und verfallen nach zwei Stunden. Früher
-// galten sie für alle Geräte bis zum nächsten Neustart: Nach einem Test mit
-// "Nutella" wurde dann jedes Nutella bei jedem als Rückruf gemeldet.
+// Zu Testzwecken erzeugte "Rückrufe". Ein Testrückruf trifft AUSSCHLIESSLICH
+// den einen gespeicherten Einkauf, für den er ausgelöst wurde (Push und
+// Status). In den Abgleich neuer Scans (/api/check) und in die öffentliche
+// Rückrufliste gehen Testrückrufe nie ein: Wer dasselbe Produkt danach
+// erneut scannt, bekommt das echte Ergebnis. Wird der Einkauf gelöscht,
+// verschwindet auch sein Testrückruf.
 const testRecalls = [];
-const TEST_GUELTIG_MS = 2 * 60 * 60 * 1000;
-function testRueckrufeFuer(deviceId) {
-  const jetzt = Date.now();
-  for (let i = testRecalls.length - 1; i >= 0; i--) {
-    if (jetzt - testRecalls[i].erzeugt > TEST_GUELTIG_MS) testRecalls.splice(i, 1);
-  }
-  return deviceId ? testRecalls.filter(r => r.deviceId === deviceId) : [];
-}
 let purchaseId = 1;
 
 // VAPID-Schlüssel: weisen den Server gegenüber Apple/Google als Absender aus.
@@ -426,8 +420,8 @@ app.post('/api/check', async (req, res) => {
   const name = bezeichnung || product?.name || null;
   const nameQuelle = bezeichnung ? 'manuell' : (product?.name ? 'datenbank' : null);
 
-  const deviceId = req.body?.deviceId ? String(req.body.deviceId) : '';
-  const alleRueckrufe = [...testRueckrufeFuer(deviceId), ...recallCache];
+  // Nur echte Meldungen – Testrückrufe betreffen nie einen neuen Scan
+  const alleRueckrufe = recallCache;
   // Marke nur aus der Datenbank – wer selbst eintippt, schreibt sie meist mit
   const marke = bezeichnung ? '' : (product?.brand || '');
   const urteil = pruefe({ name, marke, charge, mhd }, alleRueckrufe);
@@ -590,6 +584,10 @@ app.post('/api/purchases/delete', (req, res) => {
   const { deviceId, id } = req.body || {};
   const idx = purchases.findIndex(p => p.id === id && p.deviceId === deviceId);
   if (idx >= 0) purchases.splice(idx, 1);
+  // Testrückruf dieses Einkaufs mit entfernen
+  for (let i = testRecalls.length - 1; i >= 0; i--) {
+    if (testRecalls[i].purchaseId === id && testRecalls[i].deviceId === deviceId) testRecalls.splice(i, 1);
+  }
   res.json({ ok: true });
 });
 
@@ -708,6 +706,8 @@ async function matchPurchasesAgainstRecalls(newRecalls, nur = purchases) {
       if (!stufe) continue;
 
       purchase.status = stufe === 'bestaetigt' ? 'warn' : 'verdacht';
+      // Damit die App einen Testfall nicht mit einem echten Rückruf verwechselt
+      if (recall.istTestfall) purchase.testfall = true;
       purchase.notified.push(recallId);
       // Grund mitliefern, damit die App ihn auch ohne Push-Mitteilung zeigt
       purchase.rueckrufGrund = recall.reason || '';

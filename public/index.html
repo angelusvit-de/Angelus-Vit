@@ -669,6 +669,9 @@
   .we-art input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
   #we-temp:disabled { opacity: .5; }
   .kue-erfasst { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+  /* Nach dem Hinzufügen: nur noch das Ergebnis, keine Eingabefelder */
+  #pruef-bereich.nur-ergebnis > #angaben,
+  #pruef-bereich.nur-ergebnis > .card:not(#result-slot) { display: none; }
   .treffer-warum { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
   .treffer-warum p { margin: 4px 0; font-size: 15px; }
   .treffer-hinweis { color: var(--muted); font-size: 14px !important; margin-top: 8px !important; }
@@ -1450,7 +1453,22 @@
   /* Angaben-Bereich zeigen und das Feld ohne eigenes Scrollen in die Mitte
    * holen. preventScroll, weil iOS sonst beim Fokussieren selbst springt. */
   function pruefBereichZeigen() {
-    document.getElementById('pruef-bereich').hidden = false;
+    const b = document.getElementById('pruef-bereich');
+    // Ein neues Produkt beginnt: das Ergebnis des letzten verschwindet
+    if (b.classList.contains('nur-ergebnis')) {
+      b.classList.remove('nur-ergebnis');
+      document.getElementById('result-slot').innerHTML = '';
+    }
+    b.hidden = false;
+  }
+
+  // Nach dem Hinzufügen: Eingabefelder leeren und ausblenden. Stehen bleibt
+  // nur das Ergebnis (mit Schutzcheck), falls man es sich ansehen möchte.
+  function angabenNachHinzufuegen() {
+    ['input-barcode', 'input-name', 'input-charge'].forEach(id => { document.getElementById(id).value = ''; });
+    mhdSetzen('');
+    mhdFeld('mhd-schritt').classList.remove('aktiv');
+    document.getElementById('pruef-bereich').classList.add('nur-ergebnis');
   }
   // Für "Nächstes Produkt scannen": Angaben des letzten Produkts leeren
   function neuesProduktVorbereiten() {
@@ -1458,6 +1476,7 @@
     mhdSetzen('');
     mhdFeld('mhd-schritt').classList.remove('aktiv');
     document.getElementById('result-slot').innerHTML = '';
+    document.getElementById('pruef-bereich').classList.remove('nur-ergebnis');
     document.getElementById('pruef-bereich').hidden = true;
     window.scrollTo({ top: 0 });
   }
@@ -1645,6 +1664,14 @@
     const fBarcode = document.getElementById('input-barcode');
     const fName    = document.getElementById('input-name');
     const fCharge  = document.getElementById('input-charge');
+
+    // Ergebnis des letzten Produkts weg, sobald ein neues beginnt
+    const bereich = document.getElementById('pruef-bereich');
+    if (bereich.classList.contains('nur-ergebnis')) {
+      bereich.classList.remove('nur-ergebnis');
+      document.getElementById('result-slot').innerHTML = '';
+      bereich.hidden = true;
+    }
 
     // Nichts vom vorherigen Produkt stehen lassen – es wuerde sonst
     // faelschlich auf den neuen Barcode angewendet.
@@ -2107,6 +2134,7 @@
           p.status = 'unklar';
           geaendert = true;
         }
+        if (sp.testfall && !p.testfall) { p.testfall = true; geaendert = true; }
         if (sp.rueckrufGrund && p.grund !== sp.rueckrufGrund) { p.grund = sp.rueckrufGrund; geaendert = true; }
         if (sp.rueckrufTitel && p.rueckrufTitel !== sp.rueckrufTitel) { p.rueckrufTitel = sp.rueckrufTitel; geaendert = true; }
         if (typeof sp.verzehrt === 'boolean' && p.verzehrt === undefined) {
@@ -2637,6 +2665,8 @@
     if (ampelZiel.ampel) eintrag.ampel = ampelZiel.ampel;
     products.unshift(eintrag);
     renderProducts();
+    // Das Produkt steht jetzt unter "Produkte" – nicht mehr in den Angaben
+    angabenNachHinzufuegen();
     if (window.Bestaetigung) {
       // Kurzübersicht: Rückruf, Ampel (kommt gleich nach), Zubereitung
       Bestaetigung.zeigen({
@@ -2646,7 +2676,12 @@
         rueckruf: listenStatus,
         uebersicht: true,
         bericht: ampelZiel.bericht || null,
-        weiter: () => { neuesProduktVorbereiten(); openScanner(); }
+        weiter: () => { neuesProduktVorbereiten(); openScanner(); },
+        // "Details ansehen": zum Ergebnis, Eingabefelder sind schon leer
+        beimSchliessen: () => {
+          const erg = document.querySelector('#result-slot .result');
+          if (erg && !document.getElementById('pruef-bereich').hidden) erg.scrollIntoView({ block: 'start' });
+        }
       });
     }
 
@@ -2713,6 +2748,8 @@
 
     let neueWarnungen = 0;
     for (const p of products) {
+      // Testrückruf: bleibt als Test stehen, der echte Abgleich kennt ihn nicht
+      if (p.testfall) continue;
       try {
         const res = await fetch(`${apiBase}/api/check`, {
           method: 'POST',
@@ -2774,6 +2811,7 @@
           </span>
         </div>
         ${p.ampel && p.ampel !== 'green' && p.status !== 'warn' ? `<p class="kue-erfasst">Schutzcheck: ${p.ampel === 'red' ? 'Rot – nicht essen' : 'Gelb – bitte prüfen'}</p>` : ''}
+        ${p.testfall ? '<p class="kue-erfasst">Testrückruf – kein echter Rückruf.</p>' : ''}
         ${p.erfasstVon ? `<p class="kue-erfasst">Geprüft von ${esc(p.erfasstVon)}${p.wareneingang && p.wareneingang.lieferant ? ' · Lieferant ' + esc(p.wareneingang.lieferant) : ''}</p>` : ''}
         ${p.status === 'warn' && window.Kueche && Kueche.aktiv() ? `
           ${p.grund ? `<p style="margin:10px 0 0;">Grund: ${esc(p.grund)}</p>` : ''}

@@ -12,7 +12,8 @@
 
   var CSS = '' +
     '.av-best{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;' +
-    'padding:20px;background:rgba(0,0,0,.35);animation:av-best-ein .2s ease-out;overflow-y:auto}' +
+    'padding:20px;background:rgba(0,0,0,.35);animation:av-best-ein .2s ease-out;overflow-y:auto;' +
+    'overscroll-behavior:contain;-webkit-overflow-scrolling:touch}' +
     '.av-best[hidden]{display:none}' +
     '.av-best-box{width:100%;max-width:380px;text-align:center;padding:26px 20px 20px;border-radius:24px;margin:auto;' +
     'background:var(--surface,var(--karte));color:var(--text,var(--tinte));' +
@@ -85,6 +86,9 @@
       if (knopf && knopf.dataset.aktion === 'weiter' && aktuell && aktuell.weiter) {
         var f = aktuell.weiter; schliessen(); f(); return;
       }
+      // Übersicht ist ein Dialog: nur über die Knöpfe schließen, damit sie
+      // nicht versehentlich weggetippt wird
+      if (aktuell && aktuell.uebersicht && !knopf) return;
       // Kurzform: Tippen irgendwo schließt. Übersicht: nur der Knopf oder der Rand.
       if (knopf || !aktuell || !aktuell.uebersicht || e.target === el) schliessen();
     });
@@ -92,10 +96,36 @@
     return el;
   }
 
+  // Solange das Fenster offen ist, steht die Seite dahinter still. Auf dem
+  // iPhone genügt overflow:hidden allein nicht – deshalb wird der Körper
+  // fixiert und die Scrollposition danach wiederhergestellt.
+  var gesperrt = null;
+  function sperren() {
+    if (gesperrt) return;
+    var b = document.body;
+    gesperrt = { y: global.scrollY, pos: b.style.position, top: b.style.top, w: b.style.width,
+                 ov: document.documentElement.style.overflow };
+    document.documentElement.style.overflow = 'hidden';
+    b.style.position = 'fixed';
+    b.style.top = -gesperrt.y + 'px';
+    b.style.width = '100%';
+  }
+  function freigeben() {
+    if (!gesperrt) return;
+    var b = document.body, g = gesperrt;
+    gesperrt = null;
+    b.style.position = g.pos; b.style.top = g.top; b.style.width = g.w;
+    document.documentElement.style.overflow = g.ov;
+    global.scrollTo(0, g.y);
+  }
+
   function schliessen() {
     clearTimeout(timer);
     if (el) el.hidden = true;
+    freigeben();
+    var nachher = aktuell && aktuell.beimSchliessen;
     aktuell = null;
+    if (nachher) nachher();
   }
 
   // Zubereitungshinweis: nur, wenn vollständiges Durcherhitzen die Stufe
@@ -157,6 +187,7 @@
     aktuell = Object.assign({}, opt || {});
     zeichnen();
     el.hidden = false;
+    if (aktuell.uebersicht) sperren();
     clearTimeout(timer);
     var warn = aktuell.rueckruf === 'warn' || aktuell.rueckruf === true;
     if (!aktuell.uebersicht && !warn) timer = setTimeout(schliessen, aktuell.dauer || 3500);
