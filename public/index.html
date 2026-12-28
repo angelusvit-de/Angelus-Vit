@@ -354,7 +354,7 @@
     margin: 0 0 8px 2px;
   }
   label .opt { font-weight: 400; color: var(--muted); }
-  input[type="text"], input[type="tel"] {
+  input[type="text"], input[type="tel"], input[type="password"], select {
     width: 100%; min-height: var(--tap);
     padding: 13px 16px;
     border: 1.5px solid var(--line-strong);
@@ -366,7 +366,7 @@
     transition: border-color .15s, box-shadow .15s;
   }
   input[type="text"]::placeholder, input[type="tel"]::placeholder { color: var(--muted); opacity: .7; }
-  input[type="text"]:focus, input[type="tel"]:focus {
+  input[type="text"]:focus, input[type="tel"]:focus, input[type="password"]:focus, select:focus {
     outline: none; border-color: var(--link);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--link) 18%, transparent);
   }
@@ -550,6 +550,113 @@
   .setting-card { padding: 18px; }
   .setting-card h3 { margin: 0 0 4px; font-size: 17px; font-weight: 650; }
   .setting-card p { margin: 0 0 10px; font-size: 15px; color: var(--muted); line-height: 1.5; }
+  /* ------------------------------------------------------ Küchen-Modus */
+  .kue-modus {
+    display: block; width: 100%; text-align: left; margin-bottom: 12px; padding: 16px 18px; min-height: 44px;
+    background: var(--surface); color: var(--text); border: 1.5px solid var(--line-strong); border-radius: var(--radius-l);
+    font: inherit; cursor: pointer;
+  }
+  .kue-modus strong { display: block; font-size: 17px; margin-bottom: 4px; }
+  .kue-modus span { display: block; font-size: 15px; color: var(--muted); line-height: 1.45; }
+  @media (hover: hover) { .kue-modus:hover { border-color: var(--primary); } }
+  .kue-schritt { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .kue-fehler { margin: 0 0 12px; font-size: 15px; color: var(--ask-text); min-height: 0; }
+  .kue-fehler:empty { display: none; }
+  .kue-text-btn {
+    background: none; border: 0; color: var(--link); font: inherit; font-size: 15px; font-weight: 600;
+    min-height: 44px; padding: 8px 6px; cursor: pointer;
+  }
+  .onboarding-box > .kue-text-btn { display: block; margin: 8px auto 0; }
+  .onboarding-box > .button-secondary { width: 100%; margin-bottom: 12px; }
+  .kue-gefahr { color: var(--warn); padding-left: 0; text-align: left; }
+  .kue-gruppe { border: 0; padding: 0; margin: 0 0 14px; }
+  .kue-gruppe legend { font-size: 15px; font-weight: 600; margin-bottom: 8px; padding: 0; line-height: 1.4; }
+  .kue-wahl { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; min-height: 44px; border-bottom: 1px solid var(--line); font-weight: 400; cursor: pointer; margin: 0; }
+  .kue-wahl input { width: 22px; height: 22px; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--primary); }
+  .kue-wahl strong { display: block; font-size: 16px; font-weight: 550; }
+  .kue-wahl small { display: block; font-size: 14px; color: var(--muted); }
+  .kue-hinweis { margin-top: 0 !important; }
+  .kue-zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kue-liste { list-style: none; margin: 0 0 12px; padding: 0; }
+  .kue-liste li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .kue-liste li:last-child { border-bottom: 0; }
+  .kue-liste-text { flex: 1; min-width: 0; text-align: left; }
+  .kue-liste-text strong { display: block; font-size: 16px; }
+  .kue-liste-text small { display: block; font-size: 14px; color: var(--muted); }
+  .kue-avatar {
+    width: 40px; height: 40px; border-radius: 50%; flex: 0 0 auto; display: grid; place-items: center;
+    background: var(--primary-soft); color: var(--link); font-weight: 700; font-size: 15px;
+  }
+  .kue-avatar.gross { width: 72px; height: 72px; font-size: 26px; margin: 12px auto 12px; }
+  .kue-avatar.klein { width: 30px; height: 30px; font-size: 12px; }
+  .kue-neu { margin-top: 4px !important; }
+  .kue-neu > .button-secondary { width: 100%; }
+  .kue-personen { display: grid; gap: 10px; margin: 8px 0 18px; }
+  .kue-person {
+    display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px;
+    background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: var(--radius-l);
+    font: inherit; color: var(--text); cursor: pointer;
+  }
+  @media (hover: hover) { .kue-person:hover { border-color: var(--primary); } }
+  .kue-pin-titel { text-align: center; }
+  .kue-mitte { text-align: center; }
+  .kue-punkte { display: flex; justify-content: center; gap: 16px; margin: 4px 0 18px; }
+  .kue-punkte span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--text-2); }
+  .kue-punkte span.voll { background: var(--text); border-color: var(--text); }
+  .kue-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 300px; margin: 0 auto; }
+  .kue-taste {
+    min-height: 64px; border-radius: var(--radius-l); border: 1.5px solid var(--line-strong); background: var(--surface);
+    color: var(--text); font: inherit; font-size: 26px; font-weight: 500; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .kue-taste svg { width: 28px; height: 28px; }
+  .kue-taste:active { background: var(--surface-2); }
+  .kue-mitte-btn { display: block; margin: 14px auto 0 !important; }
+  .kueche-person {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 6px;
+    border-radius: 22px; border: 1.5px solid var(--line-strong); background: var(--surface);
+    color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .kueche-person[hidden] { display: none; }
+  .kue-karte { display: flex; flex-direction: column; gap: 4px; }
+  .kue-karte > label { margin-top: 4px; }
+  .kue-karte > select, .kue-karte .kue-zwei input, .kue-karte .kue-zwei select { margin-bottom: 12px; }
+  .kue-leer { margin: 0 0 8px; font-size: 15px; color: var(--muted); line-height: 1.45; }
+  .kue-aufgabe { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 12px 12px; border-left: 3px solid var(--line-strong); margin-bottom: 8px; }
+  .kue-aufgabe.rueckruf { border-left-color: var(--warn-border); }
+  .kue-aufgabe-text strong { display: block; font-size: 16px; }
+  .kue-aufgabe-text small { display: block; font-size: 14px; color: var(--muted); line-height: 1.4; }
+  .kue-label { display: block; font-size: 13px; font-weight: 650; color: var(--ask-text); }
+  .kue-label.warn { color: var(--warn); }
+  .kue-temp { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .kue-temp:last-child { border-bottom: 0; }
+  .kue-temp-kopf strong { display: block; font-size: 16px; }
+  .kue-temp-kopf small { display: block; font-size: 14px; color: var(--muted); }
+  .kue-temp-zeile { display: flex; gap: 10px; margin-top: 8px; }
+  .kue-temp-zeile input { margin: 0; flex: 1; min-width: 0; }
+  .kue-temp-zeile button { flex: 0 0 auto; }
+  .kue-temp-hinweis { margin: 8px 0 0; font-size: 14px; line-height: 1.45; }
+  .kue-temp-hinweis:empty { display: none; }
+  .kue-temp-hinweis.achtung, .kue-achtung { color: var(--ask-text) !important; font-weight: 600; }
+  .kue-temp-hinweis.ok { color: var(--muted); }
+  .kue-prot { list-style: none; margin: 0 0 12px; padding: 0; font-size: 14px; }
+  .kue-prot li { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); line-height: 1.4; }
+  .kue-prot-zeit { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .kue-prot small { display: block; color: var(--muted); }
+  .wareneingang { border: 0; margin: 0 0 18px; padding: 14px 0 0; border-top: 1px solid var(--line); }
+  .wareneingang legend { font-weight: 600; padding: 0; margin-bottom: 10px; }
+  .we-art { margin-bottom: 14px; }
+  .we-art label { margin: 0; position: relative; display: flex; }
+  .we-art input { position: absolute; opacity: 0; pointer-events: none; }
+  .we-art span {
+    flex: 1; display: grid; place-items: center; min-height: 44px; border-radius: 10px;
+    font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer;
+  }
+  .we-art input:checked + span { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+  .we-art input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
+  #we-temp:disabled { opacity: .5; }
+  .kue-erfasst { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+
   /* ------------------------------------------------------ Schutzcheck */
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .sc-gruppe { border: 0; margin: 0; padding: 0; }
@@ -839,6 +946,18 @@
   <div class="onboarding-box">
     <span class="onb-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
     <h1 id="onb-titel">Willkommen bei Angelus&nbsp;Vit</h1>
+    <div id="onb-wahl">
+      <p class="onb-lead">Wofür möchtest du die App nutzen?</p>
+      <button type="button" class="kue-modus" onclick="nutzungWaehlen('privat')">
+        <strong>Für mich oder meine Familie</strong>
+        <span>Einkäufe prüfen und bei Rückrufen gewarnt werden. Ohne Konto.</span>
+      </button>
+      <button type="button" class="kue-modus" onclick="nutzungWaehlen('kueche')">
+        <strong>Für eine Küche</strong>
+        <span>Senioren- oder Pflegeheim, Klinik, Kita: Team mit Anmeldung, Wareneingang, Temperaturkontrolle, Protokoll.</span>
+      </button>
+    </div>
+    <div id="onb-privat" hidden>
     <p class="onb-lead">Dein Begleiter für sicheres Essen bei geschwächtem Immunsystem.</p>
     <ul class="onb-liste">
       <li><span class="onb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></span>
@@ -853,6 +972,7 @@
     <p class="field-hint">Damit du bei einer Warnung mit einem Tipp anrufen kannst. Bleibt nur auf diesem Gerät.</p>
     <button class="primary" onclick="onboardingFertig()">Los geht's</button>
     <p class="onb-fuss">Angelus Vit ersetzt keine ärztliche Beratung. Quelle der Rückrufe: lebensmittelwarnung.de</p>
+    </div>
   </div>
 </div>
 
@@ -986,10 +1106,33 @@
         <p class="field-hint">Steht meist neben dem Datum. Fehlt sie, genügt das Datum.</p>
       </details>
 
+      <!-- Küchen-Modus: Wareneingangskontrolle. Wird mit "Jetzt prüfen"
+           zusammen mit Person und Uhrzeit ins Küchenprotokoll geschrieben. -->
+      <fieldset class="wareneingang" id="wareneingang" hidden>
+        <legend>Wareneingang <span class="opt">– optional</span></legend>
+        <label for="we-lieferant">Lieferant</label>
+        <input type="text" id="we-lieferant" list="we-lieferanten" autocomplete="off" placeholder="z. B. Frischedienst Müller">
+        <datalist id="we-lieferanten"></datalist>
+        <div class="segmented we-art" role="radiogroup" aria-label="Art der Ware">
+          <label><input type="radio" name="we-art" value="kuehl" checked><span>Kühlware</span></label>
+          <label><input type="radio" name="we-art" value="tk"><span>Tiefkühl</span></label>
+          <label><input type="radio" name="we-art" value="trocken"><span>Ungekühlt</span></label>
+        </div>
+        <label for="we-temp">Temperatur bei Anlieferung (°C)</label>
+        <input type="text" id="we-temp" inputmode="decimal" autocomplete="off" placeholder="z. B. 4">
+        <p class="mhd-hinweis" id="we-hinweis" aria-live="polite"></p>
+        <label class="sc-check"><input type="checkbox" id="we-verpackung" checked> Verpackung unbeschädigt</label>
+      </fieldset>
+
       <button class="button-secondary" onclick="checkProduct()">Jetzt prüfen</button>
     </div>
 
     <div id="result-slot" aria-live="polite"></div>
+  </section>
+
+  <!-- KÜCHE (nur im Küchen-Modus) – Inhalt baut kueche.js -->
+  <section class="view" id="view-kueche">
+    <div id="kueche-inhalt"></div>
   </section>
 
   <!-- MEINE PRODUKTE -->
@@ -1121,6 +1264,13 @@
     <!-- Schutzcheck: Personengruppen und Wirkstoffgruppen.
          Die Auswahl bleibt in localStorage und wird nie an den Server
          geschickt – sie wäre ein Gesundheitsdatum. -->
+    <h2 class="group-title">Nutzung</h2>
+    <div class="card setting-card" id="nutzung-karte">
+      <h3>Für eine Küche nutzen</h3>
+      <p>Für Senioren- und Pflegeheime, Kliniken und Kitas: Team mit eigener PIN, Wareneingang, Temperaturkontrolle und Protokoll.</p>
+      <button class="button-secondary" onclick="Kueche.einrichten()">Küche einrichten</button>
+    </div>
+
     <h2 class="group-title">Schutzcheck</h2>
     <div class="card setting-card">
       <h3>Wie streng soll bewertet werden?</h3>
@@ -1168,6 +1318,10 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>
     <span class="nav-label">Rückrufe</span>
   </button>
+  <button id="tab-kueche" onclick="switchTab('kueche')" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.9A4 4 0 0 1 7 6.1 5 5 0 0 1 17 6.1a4 4 0 0 1 1 7.8V20H6z"/><path d="M6 17h12"/></svg>
+    <span class="nav-label">Küche</span>
+  </button>
   <button id="tab-guide" onclick="switchTab('guide')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>
     <span class="nav-label">Ratgeber</span>
@@ -1186,6 +1340,7 @@
 <script src="licht.js"></script>
 <script src="safety/safetyEngine.js"></script>
 <script src="schutzcheck.js"></script>
+<script src="kueche.js"></script>
 
 <script type="module">
   // Stärkere Erkennungs-Engine: ZXing-C++ als WebAssembly, eingebunden über
@@ -1732,6 +1887,16 @@
   function onboardingNoetig() {
     try { return !localStorage.getItem(ONBOARDING_SPEICHER); } catch (e) { return false; }
   }
+  function nutzungWaehlen(art) {
+    if (art === 'kueche') {
+      document.getElementById('onboarding').hidden = true;
+      Kueche.einrichten();
+      return;
+    }
+    Kueche.setzeModus('privat');
+    document.getElementById('onb-wahl').hidden = true;
+    document.getElementById('onb-privat').hidden = false;
+  }
   function onboardingFertig() {
     const nr = document.getElementById('onb-klinik').value.trim();
     try {
@@ -1761,9 +1926,11 @@
   function renderStatus() {
     const karte = document.getElementById('status-card');
     if (!karte) return;
-    document.getElementById('gruss').textContent = begruessung();
+    const angemeldet = window.Kueche && Kueche.aktiv() && Kueche.person();
+    document.getElementById('gruss').textContent = begruessung() + (angemeldet ? ', ' + angemeldet.name.split(' ')[0] : '');
 
-    const rueckrufe = products.filter(p => p.status === 'warn');
+    // In der Küche gilt ein Rückruf als erledigt, sobald die Ware ausgesondert ist
+    const rueckrufe = products.filter(p => p.status === 'warn' && !p.ausgesondert);
     const unklar = products.filter(p => p.status === 'unklar');
     const titel = document.getElementById('status-title');
     const text = document.getElementById('status-text');
@@ -1869,6 +2036,8 @@
   function offeneWarnungAbfragen() {
     if (document.getElementById('consumed-modal').classList.contains('open')) return;
     if (!document.getElementById('onboarding').hidden) return;
+    // Küche: statt "Hast du davon gegessen?" läuft das Aussondern über die Küchen-Ansicht
+    if (window.Kueche && Kueche.aktiv()) return;
     const offen = products.find(p => p.status === 'warn' && p.verzehrt === undefined && !p.spaeter);
     if (offen) zeigeVerzehrAbfrage(offen.id, null, true);
   }
@@ -2000,7 +2169,10 @@
       const res = await fetch(`${apiBase}/api/purchases`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId, ...entry })
+        // Nur, was der Server für den Rückruf-Abgleich braucht – keine Namen
+        // von Mitarbeitenden, kein Wareneingang, keine Verzehrangaben.
+        body: JSON.stringify({ deviceId, barcode: entry.barcode, name: entry.name,
+                               charge: entry.charge, mhd: entry.mhd, status: entry.status })
       });
       const data = await res.json();
       return data.purchase ? data.purchase.id : null;
@@ -2339,6 +2511,8 @@
       eintrag.rueckrufTitel = data.treffer.title || '';
       eintrag.grund = data.treffer.reason || '';
     }
+    // Küchen-Modus: wer hat geprüft, Wareneingang, Protokoll (bleibt lokal)
+    if (window.Kueche && Kueche.aktiv()) Kueche.nachPruefung(eintrag, listenStatus);
     products.unshift(eintrag);
     renderProducts();
 
@@ -2463,7 +2637,11 @@
             ${p.status === 'safe' ? 'Unbedenklich' : p.status === 'warn' ? 'Rückruf' : p.status === 'unbekannt' ? 'Unbekannt' : p.status === 'ungeprueft' ? 'Wird geprüft' : 'Bitte prüfen'}
           </span>
         </div>
-        ${p.status === 'warn' ? `
+        ${p.erfasstVon ? `<p class="kue-erfasst">Geprüft von ${esc(p.erfasstVon)}${p.wareneingang && p.wareneingang.lieferant ? ' · Lieferant ' + esc(p.wareneingang.lieferant) : ''}</p>` : ''}
+        ${p.status === 'warn' && window.Kueche && Kueche.aktiv() ? `
+          ${p.grund ? `<p style="margin:10px 0 0;">Grund: ${esc(p.grund)}</p>` : ''}
+          <p class="verzehr-info">${p.ausgesondert ? 'Ausgesondert von ' + esc(p.ausgesondert.von) + ' am ' + esc(new Date(p.ausgesondert.zeit).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })) : 'Noch nicht ausgesondert. Ware sperren und unter „Küche“ bestätigen. Wurde davon schon ausgegeben, Pflege- oder Heimleitung informieren.'}</p>
+          ${p.ausgesondert ? '' : `<button class="btn btn-secondary" style="margin-top:12px;" onclick="switchTab('kueche')">Zur Küche</button>`}` : p.status === 'warn' ? `
           ${p.grund ? `<p style="margin:10px 0 0;">Grund: ${esc(p.grund)}</p>` : ''}
           <p class="verzehr-info">${p.verzehrt === true ? 'Gegessen' + (p.verzehrtWann ? ': ' + WANN[p.verzehrtWann] : '') : p.verzehrt === false ? '' : 'Noch offen: Hast du davon gegessen?'}</p>
           ${p.verzehrt === false ? '<p style="margin:6px 0 0;color:var(--safe-text);font-weight:600;">Nicht gegessen</p>' : ''}
@@ -2577,7 +2755,7 @@
     window._bannerTimeout = setTimeout(() => banner.style.display = 'none', 6000);
   }
 
-  const ANSICHTEN = ['scan', 'products', 'recalls', 'guide', 'settings'];
+  const ANSICHTEN = ['scan', 'kueche', 'products', 'recalls', 'guide', 'settings'];
 
   function switchTab(name) {
     ANSICHTEN.forEach(v => {
@@ -2592,6 +2770,7 @@
     document.getElementById('tab-settings-mobil').classList.toggle('active', name === 'settings');
     if (name === 'recalls' && !allRecalls.length) loadRecalls();
     if (name === 'scan') renderStatus();
+    if (name === 'kueche' && window.Kueche) Kueche.renderAnsicht();
     closeScanner();
     window.scrollTo(0, 0);
   }
@@ -2781,6 +2960,16 @@
   textgroesseAnzeigen();
   mhdFelderVerbinden();
   klinikSlotsAktualisieren();
+  // Küchen-Modus: Anmeldung vor allem anderen
+  if (window.Kueche) {
+    Kueche.start({
+      produkte: () => products,
+      speichern: () => renderProducts(),
+      banner: showBanner,
+      nachAnmeldung: () => { renderProducts(); switchTab('kueche'); }
+    });
+    document.getElementById('nutzung-karte').hidden = Kueche.aktiv();
+  }
   if (onboardingNoetig() && !new URL(location.href).searchParams.get('warnung')) {
     document.getElementById('onboarding').hidden = false;
   }

@@ -158,6 +158,20 @@ Anbindung gilt:
   Apotheke Pflicht; erst dann darf der Hinweis „fachlich noch nicht
   freigegeben“ aus der Oberfläche entfernt werden.
 
+## Küchen-Modus (Gemeinschaftsverpflegung)
+
+`public/kueche.js` – für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas.
+
+- Namen des Teams, PINs, Kühlgeräte, Wareneingang und Küchenprotokoll bleiben
+  in `localStorage` des Geräts. An den Server gehen weiterhin nur Barcode,
+  Name, MHD, Charge und Status eines Produkts.
+- Die PIN (gehasht mit Salz) ist eine Bediensperre gegen Verwechslung, kein
+  Schutz gegen Angriffe. So auch gegenüber Nutzern formulieren.
+- Rückrufe gelten in der Küche erst als erledigt, wenn die Ware mit Person und
+  Uhrzeit als ausgesondert bestätigt ist. Grenzwerte (Kühlung 7 °C,
+  Tiefkühlung −18 °C, Anlieferung Tiefkühlware bis −15 °C) sind Hinweise;
+  Entscheidungen trifft die Küchenleitung.
+
 ## Review-Checkliste
 
 Vor jedem Commit an UI-Code abhaken:
