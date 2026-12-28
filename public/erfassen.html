@@ -191,10 +191,15 @@
 
     <div class="reihe" id="knoepfe">
       <button class="haupt" id="btn-start">Kamera starten</button>
-      <button id="btn-foto" hidden>Foto vom Datum</button>
       <button id="btn-ueberspringen" hidden>Datum eintippen</button>
-      <input type="file" id="foto-datum" accept="image/*" capture="environment" hidden>
+      <button id="btn-barcode-tippen" hidden>Barcode eintippen</button>
     </div>
+    <!-- Ohne Kamera: Barcode von Hand, danach geht es normal weiter -->
+    <form id="manuell" hidden>
+      <label for="feld-barcode">Barcode von der Packung</label>
+      <input id="feld-barcode" inputmode="numeric" autocomplete="off" placeholder="z. B. 4311501867658">
+      <button type="submit">Weiter</button>
+    </form>
     <!-- Immer erreichbar, sobald die Kamera läuft oder etwas erfasst ist:
          beendet das Scannen und führt zu den Produkten. -->
     <button id="btn-fertig" class="fertig" hidden>Fertig</button>
@@ -219,6 +224,7 @@
 <script src="gs1.js"></script>
 <script src="mhd-scan.js"></script>
 <script src="licht.js"></script>
+<script src="bestaetigung.js"></script>
 
 <!-- Code-Erkennung: dieselbe Engine wie in der App -->
 <script type="module">
@@ -251,6 +257,29 @@
     { gesamt:0, ausCode:0, ausText:0, korrigiert:0 });
 
   var el = function(id){ return document.getElementById(id); };
+
+  // Küchen-Modus: nur mit gültiger Anmeldung (sonst zur Anmeldung in der App)
+  function kuechenPerson(){
+    try {
+      if (localStorage.getItem('angelusvit.modus') !== 'kueche') return null;
+      var d = JSON.parse(localStorage.getItem('angelusvit.kueche'));
+      var s = JSON.parse(sessionStorage.getItem('angelusvit.kueche.sitzung'));
+      if (!d || !s) return null;
+      if (Date.now() - (s.zuletzt || 0) > (d.abmeldenNachMin || 10) * 60000) return null;
+      var p = d.team.filter(function(t){ return t.id === s.personId; })[0];
+      return p ? p.name : null;
+    } catch (e) { return null; }
+  }
+  try {
+    if (localStorage.getItem('angelusvit.modus') === 'kueche' && !kuechenPerson()) location.replace('index.html');
+  } catch (e) {}
+  // Bedienung hier zählt als Aktivität, damit die Anmeldung nicht abläuft
+  document.addEventListener('pointerdown', function(){
+    try {
+      var s = JSON.parse(sessionStorage.getItem('angelusvit.kueche.sitzung'));
+      if (s) { s.zuletzt = Date.now(); sessionStorage.setItem('angelusvit.kueche.sitzung', JSON.stringify(s)); }
+    } catch (e) {}
+  }, { passive:true });
   var licht = window.KameraLicht ? KameraLicht.knopfVerbinden(el('licht'), function(){ return stream; }) : null;
 
   function lade(schluessel, standard){
@@ -304,7 +333,11 @@
     el('btn-start').hidden         = (s !== 'aus');
     fertigKnopf();
     el('btn-ueberspringen').hidden = (s !== 'mhd');
-    el('btn-foto').hidden = (s !== 'mhd');
+    // Barcode von Hand geht immer, wenn gerade kein Produkt in Arbeit ist –
+    // auch wenn die Kamera nicht startet
+    var ohneProdukt = (s === 'barcode' || s === 'aus');
+    el('btn-barcode-tippen').hidden = !ohneProdukt;
+    if (!ohneProdukt) el('manuell').hidden = true;
     if (s !== 'mhd') setStatus('');
   }
 
@@ -544,21 +577,22 @@
   el('btn-start').addEventListener('click', kameraAn);
   el('btn-fertig').addEventListener('click', fertig);
   el('btn-verwerfen').addEventListener('click', neuesProdukt);
-  el('btn-foto').addEventListener('click', function(){ el('foto-datum').click(); });
-  el('foto-datum').addEventListener('change', async function(e){
-    var datei = e.target.files && e.target.files[0];
-    e.target.value = '';
-    if (!datei || !aktuell) return;
-    setStatus('Datum wird im Foto gesucht …', 'arbeitet');
-    var datum = await MHDScan.lesenFoto(datei);
-    if (datum && aktuell) {
-      aktuell.mhd = datum;
-      aktuell.herkunft = 'text';
-      rueckmeldung();
-      zeigeBestaetigung();
-    } else {
-      setStatus('Kein Datum im Foto gefunden. Näher ran, sodass das Datum groß und scharf ist – oder eintippen.', 'fehler');
-    }
+  // Barcode von Hand: Feld zeigen und ohne eigenes Scrollen hinholen
+  el('btn-barcode-tippen').addEventListener('click', function(){
+    var f = el('manuell');
+    f.hidden = false;
+    requestAnimationFrame(function(){
+      el('feld-barcode').scrollIntoView({ behavior:'smooth', block:'center' });
+      try { el('feld-barcode').focus({ preventScroll:true }); } catch (e) { el('feld-barcode').focus(); }
+    });
+  });
+  el('manuell').addEventListener('submit', function(e){
+    e.preventDefault();
+    var code = el('feld-barcode').value.replace(/\D/g, '');
+    if (code.length < 8) { setStatus('Bitte den ganzen Barcode eintippen (8 oder 13 Ziffern).', 'fehler'); return; }
+    el('feld-barcode').value = '';
+    el('manuell').hidden = true;
+    codeErkannt(code);
   });
   MHDScan.feldFormatieren(el('feld-mhd'));
   el('btn-ueberspringen').addEventListener('click', function(){
@@ -587,6 +621,12 @@
     });
     zeichne();
     speichern(aktuell.barcode, name, mhd, charge);
+    if (window.Bestaetigung) {
+      var kueche = false;
+      try { kueche = localStorage.getItem('angelusvit.modus') === 'kueche'; } catch (e) {}
+      Bestaetigung.zeigen({ name: name || 'Unbekanntes Produkt', zeile: mhd ? 'MHD ' + mhd : '',
+                            ziel: kueche ? 'kueche' : 'privat', dauer: 2500 });
+    }
     neuesProdukt();
   });
 
@@ -606,8 +646,21 @@
     var eintrag = {
       barcode: barcode || '–', name: name || 'Unbekanntes Produkt',
       charge: charge || '–', mhd: mhd || '–', status: 'ungeprueft',
+      mhdIso: (window.MHDScan && MHDScan.alsIso(mhd)) || '',
       date: new Date().toLocaleDateString('de-DE'), serverId: null
     };
+    var wer = kuechenPerson();
+    if (wer) {
+      eintrag.erfasstVon = wer;
+      // Ins Küchenprotokoll (bleibt auf dem Gerät)
+      try {
+        var prot = JSON.parse(localStorage.getItem('angelusvit.kueche.protokoll')) || [];
+        prot.unshift({ zeit: new Date().toISOString(), person: wer, rolle: '', typ: 'pruefung',
+                       text: eintrag.name + (mhd ? ', MHD ' + mhd : '') + ' – beim Einkauf erfassen aufgenommen' });
+        if (prot.length > 3000) prot.length = 3000;
+        localStorage.setItem('angelusvit.kueche.protokoll', JSON.stringify(prot));
+      } catch (e) {}
+    }
     try {
       var res = await fetch(API + '/api/purchases', {
         method:'POST', headers:{ 'Content-Type':'application/json' },

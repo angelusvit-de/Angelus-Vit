@@ -185,6 +185,7 @@
   .fact-zahl { font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .fact-zahl.an { color: var(--safe-text); }
   .fact-zahl.aus { color: var(--ask-text); }
+  .fact-zahl.warn { color: var(--warn); }
   .fact-label { font-size: 13px; color: var(--muted); line-height: 1.3; }
 
   /* ----------------------------------------------------- Ersteinrichtung */
@@ -311,6 +312,18 @@
     border: 0; width: 100%; text-align: left; cursor: pointer;
   }
   .row-link:active { background: var(--neutral-bg); }
+  .start-aktionen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .start-kachel {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    min-height: 104px; padding: 14px 10px; border-radius: var(--radius-l);
+    border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--link);
+    font: inherit; font-size: 16px; font-weight: 650; line-height: 1.25; text-align: center;
+    text-decoration: none; cursor: pointer;
+  }
+  .start-kachel svg { width: 30px; height: 30px; }
+  .start-kachel.haupt { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  .start-kachel:active { transform: scale(.98); }
+  @media (hover: hover) { .start-kachel:not(.haupt):hover { background: var(--surface-2); } .start-kachel.haupt:hover { background: var(--primary-dark); } }
   .row-icon {
     width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
     background: var(--primary-soft); color: var(--link);
@@ -967,6 +980,8 @@
       <li><span class="onb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
         <span><strong>Ohne Konto, ohne Diagnose</strong>Kein Name, keine E-Mail, keine Gesundheitsfragen.</span></li>
     </ul>
+    <label for="onb-name">Wie dürfen wir dich nennen? <span class="opt">– optional</span></label>
+    <input type="text" id="onb-name" autocomplete="given-name" placeholder="z. B. Anna">
     <label for="onb-klinik">Telefonnummer deiner Klinik <span class="opt">– optional</span></label>
     <input type="tel" id="onb-klinik" autocomplete="tel" inputmode="tel" placeholder="z. B. 0221 123456">
     <p class="field-hint">Damit du bei einer Warnung mit einem Tipp anrufen kannst. Bleibt nur auf diesem Gerät.</p>
@@ -998,10 +1013,6 @@
       <div id="scanner-error" class="scanner-error"></div>
       <input type="file" id="photo-input" accept="image/*" capture="environment" hidden onchange="decodeFromPhoto(event)">
       <div class="scanner-actions">
-        <button class="scanner-manual-btn" onclick="document.getElementById('photo-input').click()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span id="scanner-foto-text">Foto machen</span></button>
-        <button class="scanner-manual-btn" onclick="restartScanner()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Neu starten</button>
         <button class="scanner-manual-btn wide" id="scanner-manuell" onclick="scannerManuell()">Barcode selbst eintippen</button>
       </div>
     </div>
@@ -1028,31 +1039,33 @@
         <span class="fact-zahl" id="fact-produkte">0</span>
         <span class="fact-label">Produkte überwacht</span>
       </button>
-      <button class="fact" onclick="switchTab('settings')">
-        <span class="fact-zahl" id="fact-push">Aus</span>
-        <span class="fact-label">Warnungen</span>
+      <button class="fact" onclick="switchTab('products')">
+        <span class="fact-zahl" id="fact-risiko">0</span>
+        <span class="fact-label">Produkte mit Risiko</span>
       </button>
-      <button class="fact" onclick="switchTab('recalls')">
-        <span class="fact-zahl" id="fact-daten">…</span>
-        <span class="fact-label">Rückrufdaten</span>
-      </button>
-    </div>
-
-    <div class="btn-stack">
-      <button type="button" class="btn btn-primary btn-xl" onclick="openScanner()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
-        Produkt scannen
+      <button class="fact" onclick="switchTab('products')">
+        <span class="fact-zahl" id="fact-rueckruf">0</span>
+        <span class="fact-label">Produkte im Rückruf</span>
       </button>
     </div>
 
-    <!-- Der geführte Durchlauf für zuhause: ganzer Einkauf am Stück. -->
-    <a class="row-link" href="erfassen.html">
-      <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14l-1.5 10.5a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg></span>
-      <span class="row-text"><strong>Ganzen Einkauf erfassen</strong><span>Produkt für Produkt, Schritt für Schritt</span></span>
-      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>
-    </a>
+    <!-- Zwei Wege nebeneinander: ein Produkt (Hauptaktion, gefüllt) oder der
+         ganze Einkauf (Outline). Eingabe von Hand gibt es in beiden Wegen. -->
+    <div class="start-aktionen">
+      <button type="button" class="start-kachel haupt" onclick="openScanner()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
+        <span>Produkt scannen</span>
+      </button>
+      <a class="start-kachel" href="erfassen.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14l-1.5 10.5a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg>
+        <span>Ganzen Einkauf erfassen</span>
+      </a>
+    </div>
 
-    <h2 class="group-title" id="angaben">Ohne Kamera prüfen</h2>
+    <!-- Angaben zum Produkt: erscheint erst nach dem Scannen oder wenn im
+         Scanner "selbst eintippen" gewählt wurde. -->
+    <div id="pruef-bereich" hidden>
+    <h2 class="group-title" id="angaben">Angaben zum Produkt</h2>
     <div class="card">
       <div hidden>
         <label for="input-backend">Backend-Adresse</label>
@@ -1128,6 +1141,7 @@
     </div>
 
     <div id="result-slot" aria-live="polite"></div>
+    </div>
   </section>
 
   <!-- KÜCHE (nur im Küchen-Modus) – Inhalt baut kueche.js -->
@@ -1264,6 +1278,12 @@
     <!-- Schutzcheck: Personengruppen und Wirkstoffgruppen.
          Die Auswahl bleibt in localStorage und wird nie an den Server
          geschickt – sie wäre ein Gesundheitsdatum. -->
+    <h2 class="group-title" id="name-titel">Dein Name</h2>
+    <div class="card setting-card" id="name-karte">
+      <label for="einst-name">So begrüßt dich die App <span class="opt">– bleibt auf diesem Gerät</span></label>
+      <input type="text" id="einst-name" autocomplete="given-name" placeholder="z. B. Anna" onchange="nameSpeichern(this.value)">
+    </div>
+
     <h2 class="group-title">Nutzung</h2>
     <div class="card setting-card" id="nutzung-karte">
       <h3>Für eine Küche nutzen</h3>
@@ -1341,6 +1361,7 @@
 <script src="safety/safetyEngine.js"></script>
 <script src="schutzcheck.js"></script>
 <script src="kueche.js"></script>
+<script src="bestaetigung.js"></script>
 
 <script type="module">
   // Stärkere Erkennungs-Engine: ZXing-C++ als WebAssembly, eingebunden über
@@ -1386,7 +1407,6 @@
       ? 'Das Mindesthaltbarkeitsdatum in den Rahmen halten. Nah ran, gerade halten, gutes Licht.'
       : 'Barcode in den Rahmen halten – er wird automatisch erkannt.';
     document.getElementById('scanner-manuell').textContent = datum ? 'Datum selbst eintippen' : 'Barcode selbst eintippen';
-    document.getElementById('scanner-foto-text').textContent = datum ? 'Foto vom Datum' : 'Foto machen';
     kameraZoom(datum ? 2 : 1);
     if (datum) {
       mhdAbstimmung = window.MHDScan ? new MHDScan.Abstimmung() : null;
@@ -1418,7 +1438,21 @@
   function scannerManuell() {
     const feld = scanModus === 'mhd' ? 'mhd-tag' : 'input-barcode';
     closeScanner();
-    document.getElementById(feld).focus();
+    zuFeld(feld);
+  }
+
+  /* Angaben-Bereich zeigen und das Feld ohne eigenes Scrollen in die Mitte
+   * holen. preventScroll, weil iOS sonst beim Fokussieren selbst springt. */
+  function pruefBereichZeigen() {
+    document.getElementById('pruef-bereich').hidden = false;
+  }
+  function zuFeld(id) {
+    pruefBereichZeigen();
+    const f = document.getElementById(id);
+    requestAnimationFrame(() => {
+      f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); }
+    });
   }
 
   async function datumLesen(video) {
@@ -1608,6 +1642,7 @@
     // Barcode erfasst: Kamera schließen. Das Datum ist ein eigener,
     // optionaler Schritt – die Kamera startet dafür nur auf Tippen (CLAUDE.md).
     closeScanner();
+    pruefBereichZeigen();
     mhdFehlversuche = 0;
     mhdFeld('mhd-scan-btn').hidden = false;
     mhdSetzen('');
@@ -1756,7 +1791,7 @@
     closeScanner();
     mhdSchrittZeigen('Das Datum ließ sich nicht sicher lesen. Bitte tippe es von der Packung ab – das geht schnell.');
     mhdFeld('mhd-scan-btn').hidden = true;
-    mhdFeld('mhd-tag').focus();
+    zuFeld('mhd-tag');
     return true;
   }
 
@@ -1887,6 +1922,18 @@
   function onboardingNoetig() {
     try { return !localStorage.getItem(ONBOARDING_SPEICHER); } catch (e) { return false; }
   }
+  // Name für die Begrüßung: bleibt nur auf diesem Gerät
+  const NAME_SPEICHER = 'angelusvit.name';
+  function nameSpeichern(text) {
+    const n = String(text || '').trim().slice(0, 40);
+    try { if (n) localStorage.setItem(NAME_SPEICHER, n); else localStorage.removeItem(NAME_SPEICHER); } catch (e) {}
+    const feld = document.getElementById('einst-name');
+    if (feld) feld.value = n;
+    renderStatus();
+  }
+  function gespeicherterName() {
+    try { return localStorage.getItem(NAME_SPEICHER) || ''; } catch (e) { return ''; }
+  }
   function nutzungWaehlen(art) {
     if (art === 'kueche') {
       document.getElementById('onboarding').hidden = true;
@@ -1899,6 +1946,7 @@
   }
   function onboardingFertig() {
     const nr = document.getElementById('onb-klinik').value.trim();
+    nameSpeichern(document.getElementById('onb-name').value);
     try {
       if (nr) localStorage.setItem(KLINIK_SPEICHER, nr);
       localStorage.setItem(ONBOARDING_SPEICHER, '1');
@@ -1927,7 +1975,8 @@
     const karte = document.getElementById('status-card');
     if (!karte) return;
     const angemeldet = window.Kueche && Kueche.aktiv() && Kueche.person();
-    document.getElementById('gruss').textContent = begruessung() + (angemeldet ? ', ' + angemeldet.name.split(' ')[0] : '');
+    const wer = angemeldet ? angemeldet.name.split(' ')[0] : gespeicherterName();
+    document.getElementById('gruss').textContent = begruessung() + (wer ? ', ' + wer : '');
 
     // In der Küche gilt ein Rückruf als erledigt, sobald die Ware ausgesondert ist
     const rueckrufe = products.filter(p => p.status === 'warn' && !p.ausgesondert);
@@ -1957,20 +2006,23 @@
     }
 
     document.getElementById('fact-produkte').textContent = products.length;
-    const push = document.getElementById('fact-push');
-    const an = pushAktiv();
-    push.textContent = an ? 'An' : 'Aus';
-    push.className = 'fact-zahl ' + (an ? 'an' : 'aus');
-    document.getElementById('fact-daten').textContent = datenFehler ? 'Offline'
-      : datenStand ? new Date(datenStand).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
-      : '…';
+    // Risiko im Sinne der Ampel: Schutzcheck Rot oder Gelb, ohne Rückrufe
+    // (die zählen extra) und ohne Erledigtes
+    const risiko = products.filter(p => (p.ampel === 'red' || p.ampel === 'yellow')
+      && p.status !== 'warn' && !p.erledigt && !p.ausgesondert).length;
+    const fr = document.getElementById('fact-risiko');
+    fr.textContent = risiko;
+    fr.className = 'fact-zahl' + (risiko ? ' aus' : '');
+    const frr = document.getElementById('fact-rueckruf');
+    frr.textContent = rueckrufe.length;
+    frr.className = 'fact-zahl' + (rueckrufe.length ? ' warn' : '');
 
     const badge = document.getElementById('nav-badge');
     badge.hidden = !rueckrufe.length;
     badge.textContent = rueckrufe.length;
 
     const knopf = document.getElementById('btn-push');
-    if (knopf && an) knopf.lastChild.textContent = ' Warnungen sind aktiv';
+    if (knopf && pushAktiv()) knopf.lastChild.textContent = ' Warnungen sind aktiv';
   }
 
   function statusKarteTippen() {
@@ -2480,6 +2532,7 @@
     const ergebnis = slot.querySelector('.result');
     if (ergebnis) ergebnis.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
+    const ampelZiel = { ampel: null, eintrag: null };
     // Schutzcheck unter das Rückrufergebnis hängen. Die Ampel berechnet die
     // Sicherheitsengine im Browser – der Server liefert nur Produktfakten und
     // den Rückrufabgleich und erfährt die Personengruppe nicht.
@@ -2487,7 +2540,14 @@
       const rueckruf = data.status === 'treffer_bestaetigt' ? 'active'
         : ['charge_weicht_ab', 'rueckfrage', 'nur_charge_hinweis'].includes(data.status) ? 'unclear'
         : data.status === 'name_noetig' ? 'unknown' : 'clear';
-      Schutzcheck.anzeigen(data.produkt, slot, apiBase, { recallStatus: rueckruf, expiryText: mhd });
+      Schutzcheck.anzeigen(data.produkt, slot, apiBase, {
+        recallStatus: rueckruf, expiryText: mhd,
+        // Ampel am gespeicherten Produkt merken (für "Produkte mit Risiko")
+        beiErgebnis: bericht => {
+          ampelZiel.ampel = bericht.ampel;
+          if (ampelZiel.eintrag) { ampelZiel.eintrag.ampel = bericht.ampel; renderProducts(); }
+        }
+      });
     }
 
     // Ohne verwertbare Angaben nichts speichern.
@@ -2513,8 +2573,18 @@
     }
     // Küchen-Modus: wer hat geprüft, Wareneingang, Protokoll (bleibt lokal)
     if (window.Kueche && Kueche.aktiv()) Kueche.nachPruefung(eintrag, listenStatus);
+    ampelZiel.eintrag = eintrag;
+    if (ampelZiel.ampel) eintrag.ampel = ampelZiel.ampel;
     products.unshift(eintrag);
     renderProducts();
+    if (window.Bestaetigung) {
+      Bestaetigung.zeigen({
+        name: eintrag.name,
+        zeile: eintrag.mhd && eintrag.mhd !== '–' ? 'MHD ' + eintrag.mhd : '',
+        ziel: window.Kueche && Kueche.aktiv() ? 'kueche' : 'privat',
+        rueckruf: listenStatus === 'warn'
+      });
+    }
 
     // Serverseitig sichern (für Push-Abgleich im Hintergrund)
     savePurchaseToServer({
@@ -2637,6 +2707,7 @@
             ${p.status === 'safe' ? 'Unbedenklich' : p.status === 'warn' ? 'Rückruf' : p.status === 'unbekannt' ? 'Unbekannt' : p.status === 'ungeprueft' ? 'Wird geprüft' : 'Bitte prüfen'}
           </span>
         </div>
+        ${p.ampel && p.ampel !== 'green' && p.status !== 'warn' ? `<p class="kue-erfasst">Schutzcheck: ${p.ampel === 'red' ? 'Rot – nicht essen' : 'Gelb – bitte prüfen'}</p>` : ''}
         ${p.erfasstVon ? `<p class="kue-erfasst">Geprüft von ${esc(p.erfasstVon)}${p.wareneingang && p.wareneingang.lieferant ? ' · Lieferant ' + esc(p.wareneingang.lieferant) : ''}</p>` : ''}
         ${p.status === 'warn' && window.Kueche && Kueche.aktiv() ? `
           ${p.grund ? `<p style="margin:10px 0 0;">Grund: ${esc(p.grund)}</p>` : ''}
@@ -2969,6 +3040,9 @@
       nachAnmeldung: () => { renderProducts(); switchTab('kueche'); }
     });
     document.getElementById('nutzung-karte').hidden = Kueche.aktiv();
+    // In der Küche kommt der Name aus der Anmeldung
+    document.getElementById('name-karte').hidden = document.getElementById('name-titel').hidden = Kueche.aktiv();
+    document.getElementById('einst-name').value = gespeicherterName();
   }
   if (onboardingNoetig() && !new URL(location.href).searchParams.get('warnung')) {
     document.getElementById('onboarding').hidden = false;

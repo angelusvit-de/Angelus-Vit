@@ -192,6 +192,7 @@
         }, katalog);
         box.innerHTML = render(bericht, zustand, katalog);
         binden();
+        if (typeof kontext.beiErgebnis === 'function') kontext.beiErgebnis(bericht);
         return bericht;
       }
 
