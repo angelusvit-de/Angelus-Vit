@@ -650,6 +650,13 @@
   .we-art input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
   #we-temp:disabled { opacity: .5; }
   .kue-erfasst { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+  /* Fehlende Angabe nach dem Scan: roter Rahmen plus Text, keine Fläche */
+  .fehlt-text { display: none; margin: 4px 0 8px; font-size: 15px; font-weight: 600; color: var(--warn); }
+  .fehlt .fehlt-text { display: block; }
+  .name-feld.fehlt input, .mhd-schritt.fehlt .mhd-felder input { border: 2px solid var(--warn-border); }
+  .name-feld.fehlt label, .mhd-schritt.fehlt legend { color: var(--warn); }
+  .mhd-schritt.fehlt legend .opt { display: none; }
+  #btn-jetzt-pruefen { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom)); }
   /* Nach dem Hinzufügen: nur noch das Ergebnis, keine Eingabefelder */
   #pruef-bereich.nur-ergebnis > #angaben,
   #pruef-bereich.nur-ergebnis > .card:not(#result-slot) { display: none; }
@@ -1078,6 +1085,7 @@
         <legend>Mindesthaltbarkeitsdatum <span class="opt">– optional</span></legend>
         <p class="mhd-hinweis mhd-erklaerung">Macht den Abgleich genauer. Steht auf der Packung nur Monat und Jahr, den Tag leer lassen.</p>
         <p class="mhd-status" id="mhd-status" aria-live="polite"></p>
+        <p class="fehlt-text" id="mhd-fehlt">Das Datum fehlt. Bitte von der Packung abtippen.</p>
         <div class="mhd-felder">
           <label>Tag
             <input type="text" id="mhd-tag" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="TT"></label>
@@ -1094,8 +1102,13 @@
         </button>
       </fieldset>
 
-      <label for="input-name">Produktname <span class="opt">– wird automatisch ergänzt</span></label>
-      <input type="text" id="input-name" autocomplete="off" placeholder="z. B. Kölln Zauberfleks Schoko">
+      <!-- Produktname: kommt normalerweise aus dem Barcode. Das Feld erscheint
+           nur, wenn der Barcode keinen Namen liefert oder er zu korrigieren ist. -->
+      <div class="name-feld" id="name-feld" hidden>
+        <label for="input-name">Produktname</label>
+        <p class="fehlt-text" id="name-fehlt">Zu diesem Barcode ist kein Name hinterlegt. Bitte von der Packung abschreiben.</p>
+        <input type="text" id="input-name" autocomplete="off" placeholder="z. B. Kölln Zauberfleks Schoko">
+      </div>
 
       <details class="more" id="more-charge">
         <summary>Chargennummer hinzufügen</summary>
@@ -1121,7 +1134,7 @@
         <label class="sc-check"><input type="checkbox" id="we-verpackung" checked> Verpackung unbeschädigt</label>
       </fieldset>
 
-      <button class="button-secondary" onclick="checkProduct()">Jetzt prüfen</button>
+      <button class="button-secondary" id="btn-jetzt-pruefen" onclick="checkProduct()">Jetzt prüfen</button>
     </div>
 
     <div id="result-slot" aria-live="polite"></div>
@@ -1437,6 +1450,7 @@
     ['input-barcode', 'input-name', 'input-charge'].forEach(id => { document.getElementById(id).value = ''; });
     mhdSetzen('');
     mhdFeld('mhd-schritt').classList.remove('aktiv');
+    fehlmarkenZuruecksetzen();
     document.getElementById('pruef-bereich').classList.add('nur-ergebnis');
   }
   // Für "Nächstes Produkt scannen": Angaben des letzten Produkts leeren
@@ -1445,10 +1459,61 @@
     mhdSetzen('');
     mhdFeld('mhd-schritt').classList.remove('aktiv');
     document.getElementById('result-slot').innerHTML = '';
+    fehlmarkenZuruecksetzen();
     document.getElementById('pruef-bereich').classList.remove('nur-ergebnis');
     document.getElementById('pruef-bereich').hidden = true;
     window.scrollTo({ top: 0 });
   }
+  // ---------------------------------------------------------------------
+  // Nach dem Scan: Fehlt der Name oder das Datum, wird das Feld rot
+  // umrandet und angesteuert. Sonst geht es direkt zu "Jetzt prüfen".
+  // ---------------------------------------------------------------------
+  let namensSuche = null;   // Promise: Name zum Barcode oder null
+  function nameNachschlagen(barcode) {
+    namensSuche = fetch(`${apiBase}/api/check`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ barcode })
+    }).then(r => r.json()).then(d => ({ name: d.name || '', fehlt: d.status === 'name_noetig' }))
+      .catch(() => ({ name: '', fehlt: false }));
+  }
+  function nameFehltSetzen(an) {
+    const f = document.getElementById('name-feld');
+    f.classList.toggle('fehlt', an);
+    if (an) f.hidden = false;
+    document.getElementById('input-name').setAttribute('aria-invalid', an ? 'true' : 'false');
+  }
+  function mhdFehltSetzen(an) {
+    mhdFeld('mhd-schritt').classList.toggle('fehlt', an);
+  }
+  function fehlmarkenZuruecksetzen() {
+    nameFehltSetzen(false);
+    mhdFehltSetzen(false);
+    document.getElementById('name-feld').hidden = true;
+    namensSuche = null;
+  }
+  async function nachDemScan() {
+    pruefBereichZeigen();
+    const mhdFehlt = !mhdFeld('input-mhd').value;
+    mhdFehltSetzen(mhdFehlt);
+    let nameFehlt = false;
+    if (namensSuche && !document.getElementById('input-name').value.trim()) {
+      const zeit = new Promise(r => setTimeout(() => r({ fehlt: false }), 5000));
+      nameFehlt = (await Promise.race([namensSuche, zeit])).fehlt;
+    }
+    if (nameFehlt) nameFehltSetzen(true);
+    requestAnimationFrame(() => {
+      const ziel = mhdFehlt ? mhdFeld('mhd-schritt')
+        : nameFehlt ? document.getElementById('name-feld') : null;
+      if (ziel) {
+        ziel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const feld = mhdFehlt ? mhdFeld('mhd-tag') : document.getElementById('input-name');
+        try { feld.focus({ preventScroll: true }); } catch (e) {}
+      } else {
+        document.getElementById('btn-jetzt-pruefen').scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }
+    });
+  }
+
   function zuFeld(id) {
     pruefBereichZeigen();
     const f = document.getElementById(id);
@@ -1649,6 +1714,9 @@
 
     fBarcode.value = gs1 ? gs1.ean : roh;
     if (navigator.vibrate) navigator.vibrate(45);
+    // Name schon jetzt nachschlagen, während das Datum gescannt wird
+    fehlmarkenZuruecksetzen();
+    nameNachschlagen(fBarcode.value);
 
     mhdFehlversuche = 0;
     mhdFeld('mhd-scan-btn').hidden = false;
@@ -1672,7 +1740,7 @@
         mhdFeld('mhd-scan-btn').hidden = false;
         const was = [datum && 'Haltbarkeit', gs1.charge && 'Charge'].filter(Boolean).join(' und ');
         showBanner(was + ' kamen direkt aus dem Code auf der Packung.', true);
-        fName.focus();
+        nachDemScan();
         return;
       }
     }
@@ -1694,7 +1762,9 @@
     if (barcodeDa) {
       pruefBereichZeigen();
       mhdFeld('mhd-scan-btn').hidden = false;
-      mhdSchrittZeigen('Barcode erfasst. Trag das Haltbarkeitsdatum ein, tippe auf „MHD scannen“ – oder prüfe direkt.');
+      mhdFeld('mhd-schritt').classList.add('aktiv');
+      mhdFeld('mhd-status').textContent = '';
+      nachDemScan();
     }
   }
 
@@ -1806,7 +1876,8 @@
     mhdFeld('mhd-scan-btn').hidden = false;
     mhdSetzen(datum, 'ocr');
     mhdSchrittZeigen('');
-    mhdFeld('mhd-schritt').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Barcode und MHD da: fehlt der Name, dorthin – sonst zu "Jetzt prüfen"
+    nachDemScan();
   }
 
   /* Zählt einen gescheiterten Leseanlauf. Gibt true zurück, wenn jetzt auf
@@ -1820,9 +1891,10 @@
       return false;
     }
     closeScanner();
-    mhdSchrittZeigen('Das Datum ließ sich nicht sicher lesen. Bitte tippe es von der Packung ab – das geht schnell.');
+    mhdFeld('mhd-schritt').classList.add('aktiv');
+    mhdFeld('mhd-status').textContent = '';
     mhdFeld('mhd-scan-btn').hidden = true;
-    zuFeld('mhd-tag');
+    nachDemScan();
     return true;
   }
 
@@ -1840,12 +1912,16 @@
         f.value = f.value.replace(/\D/g, '');
         // Von Hand geändert: kein Kamera-Vorschlag mehr
         mhdFeld('mhd-hinweis').classList.remove('erkannt');
-        mhdAusFeldern();
+        if (mhdAusFeldern()) mhdFehltSetzen(false);
         if (i < 2 && f.value.length === 2) felder[i + 1].focus();
       });
       f.addEventListener('keydown', e => {
         if (e.key === 'Backspace' && !f.value && i > 0) felder[i - 1].focus();
       });
+    });
+    // Name eingetragen: rote Markierung weg, Feld bleibt zum Korrigieren
+    document.getElementById('input-name').addEventListener('input', e => {
+      if (e.target.value.trim()) nameFehltSetzen(false);
     });
     // Neues Produkt im Barcodefeld: Datum-Schritt zurücksetzen
     document.getElementById('input-barcode').addEventListener('input', () => {
@@ -2616,7 +2692,7 @@
       listenStatus = 'unbekannt';
       html = `<div class="result ask">
         <div class="result-head ask-head">Produkt noch nicht bekannt</div>
-        <p>Zu diesem Barcode ist in den Produktdatenbanken nichts hinterlegt. Trag oben den Produktnamen von der Packung ein, dann kann geprüft werden.</p>
+        <p>Zu diesem Barcode ist in den Produktdatenbanken nichts hinterlegt. Trag oben den Produktnamen von der Packung ein und tippe noch einmal auf „Jetzt prüfen“.</p>
         <p style="font-size:12px; color:var(--muted);">Damit ist das Produkt auch für den späteren Abgleich erfasst.</p>
       </div>`;
 
@@ -2630,8 +2706,18 @@
     }
 
     slot.innerHTML = html;
-    const ergebnis = slot.querySelector('.result');
-    if (ergebnis) ergebnis.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (data.status === 'name_noetig' && !bezeichnung) {
+      // Kein Name zum Barcode: Feld rot markieren und dorthin
+      nameFehltSetzen(true);
+      const feld = document.getElementById('input-name');
+      document.getElementById('name-feld').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      try { feld.focus({ preventScroll: true }); } catch (e) {}
+    } else {
+      // Zum Korrigieren sichtbar machen, wenn das Ergebnis darum bittet
+      if (listenStatus !== 'safe' || bezeichnung) document.getElementById('name-feld').hidden = false;
+      const ergebnis = slot.querySelector('.result');
+      if (ergebnis) ergebnis.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 
     const ampelZiel = { ampel: null, bericht: null, eintrag: null };
     // Schutzcheck unter das Rückrufergebnis hängen. Die Ampel berechnet die
