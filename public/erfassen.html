@@ -236,10 +236,6 @@
       <span class="zahl-label">Produkte erfasst</span>
     </div>
     <ul id="liste"></ul>
-    <div class="quote" id="quote">
-      Noch keine Messung. Die App zählt selbst mit, woher das Datum kam —
-      aus dem Code, aus der Texterkennung oder von Hand.
-    </div>
   </div>
 
   <!-- Zusammenfassung: erscheint, wenn der Einkauf vollständig gescannt ist -->
@@ -882,7 +878,9 @@
              '</span></li>';
     }).join('');
 
-    if (messung.gesamt) {
+    // Die Auswertung (woher das Datum kam) ist ein Werkzeug fürs Team und
+    // wird hier nicht angezeigt; gezählt wird weiter auf dem Gerät.
+    if (messung.gesamt && el('quote')) {
       var teile = [];
       if (messung.ausCode) teile.push('<b>' + messung.ausCode + '</b> aus dem Code');
       if (messung.ausText) teile.push('<b>' + messung.ausText + '</b> aus der Texterkennung');

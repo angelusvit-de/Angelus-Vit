@@ -156,25 +156,37 @@
   .appbar-btn.active { background: var(--primary-soft); }
 
   /* ----------------------------------------------------- Statuskarte */
+  /* Ruhige Karte mit farbigem Streifen links statt gefüllter Fläche.
+     Farbe trägt nur Streifen, Symbol und Titel. */
   .status-card {
-    display: flex; align-items: center; gap: 16px; width: 100%;
-    padding: 20px; margin: 4px 0 12px; border: 0; border-radius: 24px;
-    background: var(--primary); color: var(--on-primary); text-align: left; cursor: pointer;
+    --akzent: var(--primary);
+    display: flex; align-items: center; gap: 14px; width: 100%;
+    padding: 18px 16px 18px 18px; margin: 4px 0 12px; border: 1px solid var(--line);
+    border-left: 4px solid var(--akzent); border-radius: var(--radius-l);
+    background: var(--surface); color: var(--ink); text-align: left; cursor: pointer;
   }
   .status-icon {
-    width: 52px; height: 52px; flex: 0 0 auto; border-radius: 50%;
-    background: rgba(255,255,255,.18) center / 28px no-repeat
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z'/%3E%3Cpath d='M8.5 12l2.5 2.5 4.5-5'/%3E%3C/svg%3E");
+    width: 28px; height: 28px; flex: 0 0 auto; background: var(--akzent);
+    -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z'/%3E%3Cpath d='M8.5 12l2.5 2.5 4.5-5'/%3E%3C/svg%3E");
+            mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z'/%3E%3Cpath d='M8.5 12l2.5 2.5 4.5-5'/%3E%3C/svg%3E");
   }
-  .status-body { min-width: 0; }
-  .status-title { display: block; font-size: 21px; font-weight: 700; letter-spacing: -.015em; line-height: 1.25; }
-  .status-text { display: block; font-size: 15px; opacity: .9; margin-top: 3px; line-height: 1.4; }
+  .status-body { min-width: 0; flex: 1; }
+  .status-title { display: block; font-size: 19px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
+  .status-text { display: block; font-size: 15px; color: var(--text-2); margin-top: 3px; line-height: 1.4; }
+  /* Pfeil: die Karte führt weiter */
+  .status-card::after {
+    content: ''; width: 9px; height: 9px; flex: 0 0 auto; margin-right: 4px;
+    border-right: 2px solid var(--text-2); border-top: 2px solid var(--text-2); transform: rotate(45deg);
+  }
   /* Rot nur, wenn wirklich ein eigenes Produkt zurückgerufen ist */
-  .status-card.warn { background: var(--warn-fill); }
+  .status-card.warn { --akzent: var(--warn-border); }
+  .status-card.warn .status-title { color: var(--warn); }
   .status-card.warn .status-icon {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 2.5 20h19L12 3.5Z'/%3E%3Cpath d='M12 10v4.5M12 17.5v.01'/%3E%3C/svg%3E");
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 2.5 20h19L12 3.5Z'/%3E%3Cpath d='M12 10v4.5M12 17.5v.01'/%3E%3C/svg%3E");
+            mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 2.5 20h19L12 3.5Z'/%3E%3Cpath d='M12 10v4.5M12 17.5v.01'/%3E%3C/svg%3E");
   }
-  .status-card.hinweis { background: var(--ask-strong); }
+  .status-card.hinweis { --akzent: var(--ask-border); }
+  .status-card.hinweis .status-title { color: var(--ask-text); }
 
   .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
   .fact {
@@ -182,9 +194,7 @@
     padding: 14px; border: 0; border-radius: 18px; background: var(--surface);
     box-shadow: var(--shadow); text-align: left; cursor: pointer; color: var(--ink);
   }
-  .fact-zahl { font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; font-variant-numeric: tabular-nums; }
-  .fact-zahl.an { color: var(--safe-text); }
-  .fact-zahl.aus { color: var(--ask-text); }
+  .fact-zahl { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .fact-zahl.warn { color: var(--warn); }
   .fact-label { font-size: 13px; color: var(--muted); line-height: 1.3; }
 
@@ -252,7 +262,8 @@
     min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line-strong); cursor: pointer;
     background: transparent; color: var(--ink); font-size: 14px; font-weight: 500;
   }
-  .chip-btn.loeschen { color: var(--danger); }
+  /* Entfernen: dezenter Textknopf, Rot bleibt Rückrufen vorbehalten */
+  .chip-btn.loeschen { border-color: transparent; color: var(--text-2); padding-left: 0; }
 
   nav.tabbar button { position: relative; }
   .nav-icon { position: relative; display: inline-flex; flex: 0 0 auto; }
@@ -473,6 +484,9 @@
   }
   .product-card.warn { border-left-color: var(--warn-border); }
   .product-card.safe { border-left-color: var(--safe-border); }
+  /* Kein Rückruf, aber Schutzcheck-Hinweis: Streifen folgt der Ampel */
+  .product-card.ampel-gelb { border-left-color: var(--ask-border); }
+  .product-card.ampel-rot { border-left-color: var(--warn-border); }
   /* Amtliche Rückrufliste: ruhige Karte, feiner Rahmen, schmaler Akzent links.
      Viele Einträge untereinander sollen keine rote Fläche ergeben. */
   .product-card.rueckruf {
@@ -490,6 +504,36 @@
     width: auto; min-height: 44px; padding: 8px 16px !important; margin-top: 12px !important;
     font-size: 14px !important; font-weight: 500; border-radius: 999px;
   }
+
+  /* Weitere Angaben einer Produktkarte, eingeklappt */
+  .karte-mehr { margin-top: 8px; }
+  .karte-mehr summary {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer;
+    color: var(--link); font-size: 15px; font-weight: 600; list-style: none;
+  }
+  .karte-mehr summary::-webkit-details-marker { display: none; }
+  .karte-mehr summary::after {
+    content: ''; width: 7px; height: 7px; margin-top: -3px;
+    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg);
+  }
+  .karte-mehr[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
+  .karte-mehr .product-actions { margin-top: 4px; }
+
+  /* Start: zuletzt geprüft */
+  .zuletzt { margin: 6px 0 18px; }
+  .zuletzt-liste { background: var(--surface); border-radius: var(--radius-l); box-shadow: var(--shadow); overflow: hidden; }
+  .zuletzt-zeile {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 16px;
+    border: 0; border-top: 1px solid var(--line); border-left: 3px solid transparent;
+    background: transparent; color: var(--ink); text-align: left; cursor: pointer; font: inherit;
+  }
+  .zuletzt-zeile:first-child { border-top: 0; }
+  .zuletzt-zeile.warn { border-left-color: var(--warn-border); }
+  .zuletzt-text { flex: 1; min-width: 0; }
+  .zuletzt-name { display: block; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zuletzt-meta { display: block; font-size: 14px; color: var(--text-2); margin-top: 2px; }
+  .zuletzt-status { font-size: 14px; color: var(--text-2); white-space: nowrap; }
+  .zuletzt-zeile.warn .zuletzt-status { color: var(--warn); font-weight: 600; }
 
   .badge {
     font-size: 13px; padding: 5px 11px; border-radius: 999px;
@@ -857,7 +901,7 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   }
   .scanner-manual-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
-  .scanner-manual-btn.wide { grid-column: 1 / -1; background: var(--on-primary); border-color: var(--on-primary); color: var(--scanner-bg); }
+  .scanner-manual-btn.wide { grid-column: 1 / -1; }
 
   /* ---------------------------------------------- Abfrage (Bottom Sheet) */
   .modal-overlay {
@@ -882,7 +926,8 @@
   .modal-title { font-weight: 700; font-size: 22px; letter-spacing: -.015em; color: var(--warn-text); margin-bottom: 12px; }
   .modal-product {
     margin: 0 0 16px; font-size: 17px; font-weight: 600;
-    padding: 14px 16px; background: var(--warn-bg); border-radius: var(--radius); line-height: 1.4;
+    padding: 12px 14px; background: var(--surface-2); border-left: 3px solid var(--warn-border);
+    border-radius: var(--radius); line-height: 1.4;
   }
   .modal-product-name { font-size: 17px; font-weight: 600; }
   .modal-product-zeile { font-size: 14px; font-weight: 400; color: var(--text-2); margin-top: 3px; line-height: 1.4; overflow-wrap: break-word; }
@@ -1052,6 +1097,12 @@
         <span>Ganzen Einkauf erfassen</span>
       </a>
     </div>
+
+    <!-- Zuletzt geprüft: die letzten drei Produkte, Tipp führt zu "Produkte" -->
+    <section class="zuletzt" id="zuletzt" hidden aria-labelledby="zuletzt-titel">
+      <h2 class="group-title" id="zuletzt-titel">Zuletzt geprüft</h2>
+      <div class="zuletzt-liste" id="zuletzt-liste"></div>
+    </section>
 
     <!-- Angaben zum Produkt: erscheint erst nach dem Scannen oder wenn im
          Scanner "selbst eintippen" gewählt wurde. -->
@@ -2088,6 +2139,10 @@
     return h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend';
   }
 
+  // Status-Wörter: "Kein Rückruf" statt "unbedenklich" – die App beurteilt
+  // nur den Rückrufabgleich, nicht die Eignung (siehe Schutzcheck)
+  var STATUS_LABEL = { safe: 'Kein Rückruf', warn: 'Rückruf', unbekannt: 'Unbekannt', ungeprueft: 'Wird geprüft', unklar: 'Bitte prüfen' };
+
   function renderStatus() {
     const karte = document.getElementById('status-card');
     if (!karte) return;
@@ -2129,10 +2184,25 @@
       && p.status !== 'warn' && !p.erledigt && !p.ausgesondert).length;
     const fr = document.getElementById('fact-risiko');
     fr.textContent = risiko;
-    fr.className = 'fact-zahl' + (risiko ? ' aus' : '');
+    fr.className = 'fact-zahl';
     const frr = document.getElementById('fact-rueckruf');
     frr.textContent = rueckrufe.length;
     frr.className = 'fact-zahl' + (rueckrufe.length ? ' warn' : '');
+
+    // Zuletzt geprüft (neueste zuerst – neue Produkte stehen vorn)
+    const zuletzt = products.slice(0, 3);
+    document.getElementById('zuletzt').hidden = !zuletzt.length;
+    document.getElementById('zuletzt-liste').innerHTML = zuletzt.map(p => {
+      const ampel = p.status !== 'warn' && p.ampel === 'red' ? 'Schutzcheck Rot'
+        : p.status !== 'warn' && p.ampel === 'yellow' ? 'Schutzcheck Gelb' : '';
+      return `<button type="button" class="zuletzt-zeile ${p.status === 'warn' && !p.ausgesondert ? 'warn' : ''}" onclick="switchTab('products')">
+        <span class="zuletzt-text">
+          <span class="zuletzt-name">${esc(p.name)}</span>
+          <span class="zuletzt-meta">${esc([p.mhd && p.mhd !== '–' ? 'MHD ' + p.mhd : '', ampel].filter(Boolean).join(' · ') || 'Geprüft am ' + p.date)}</span>
+        </span>
+        <span class="zuletzt-status">${esc(STATUS_LABEL[p.status] || 'Bitte prüfen')}</span>
+      </button>`;
+    }).join('');
 
     const badge = document.getElementById('nav-badge');
     badge.hidden = !rueckrufe.length;
@@ -2900,20 +2970,22 @@
     const rang = { warn: 0, unklar: 1, unbekannt: 2, ungeprueft: 2, safe: 3 };
     const sortiert = products.slice().sort((a, b) => (rang[a.status] ?? 2) - (rang[b.status] ?? 2));
     list.innerHTML = sortiert.map(p => {
-      const meta = [
-        p.mhd && p.mhd !== '–' ? 'MHD ' + p.mhd : '',
+      // Auf der Karte nur das Nötige; der Rest steckt unter "Details"
+      const meta = p.mhd && p.mhd !== '–' ? 'MHD ' + p.mhd : 'Ohne MHD';
+      const mehr = [
         p.charge && p.charge !== '–' ? 'Charge ' + p.charge : '',
-        'geprüft am ' + p.date
+        p.barcode && p.barcode !== '–' ? 'Barcode ' + p.barcode : '',
+        'Geprüft am ' + p.date
       ].filter(Boolean).join(' · ');
       return `
-      <div class="product-card ${p.status === 'safe' || p.status === 'warn' ? p.status : ''}">
+      <div class="product-card ${p.status === 'warn' ? 'warn' : p.ampel === 'red' ? 'ampel-rot' : p.ampel === 'yellow' ? 'ampel-gelb' : p.status === 'safe' ? 'safe' : ''}">
         <div class="product-top">
           <div>
             <div class="product-name">${esc(p.name)}</div>
             <div class="product-meta">${esc(meta)}</div>
           </div>
           <span class="badge ${p.status === 'safe' || p.status === 'warn' ? p.status : 'neutral'}">
-            ${p.status === 'safe' ? 'Unbedenklich' : p.status === 'warn' ? 'Rückruf' : p.status === 'unbekannt' ? 'Unbekannt' : p.status === 'ungeprueft' ? 'Wird geprüft' : 'Bitte prüfen'}
+            ${STATUS_LABEL[p.status] || 'Bitte prüfen'}
           </span>
         </div>
         ${p.ampel && p.ampel !== 'green' && p.status !== 'warn' ? `<p class="kue-erfasst">Schutzcheck: ${p.ampel === 'red' ? 'Rot – nicht essen' : 'Gelb – bitte prüfen'}</p>` : ''}
@@ -2923,14 +2995,18 @@
           ${p.grund ? `<p style="margin:10px 0 0;">Grund: ${esc(p.grund)}</p>` : ''}
           <p class="verzehr-info">${p.ausgesondert ? 'Ausgesondert von ' + esc(p.ausgesondert.von) + ' am ' + esc(new Date(p.ausgesondert.zeit).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })) : 'Noch nicht ausgesondert. Ware sperren und unter „Küche“ bestätigen. Wurde davon schon ausgegeben, Pflege- oder Heimleitung informieren.'}</p>
           ${p.ausgesondert ? '' : `<button class="btn btn-secondary" style="margin-top:12px;" onclick="switchTab('kueche')">Zur Küche</button>`}` : p.status === 'warn' ? `
-          ${p.grund ? `<p style="margin:10px 0 0;">Grund: ${esc(p.grund)}</p>` : ''}
           <p class="verzehr-info">${p.verzehrt === true ? 'Gegessen' + (p.verzehrtWann ? ': ' + WANN[p.verzehrtWann] : '') : p.verzehrt === false ? '' : 'Noch offen: Hast du davon gegessen?'}</p>
           ${p.verzehrt === false ? '<p style="margin:6px 0 0;color:var(--safe-text);font-weight:600;">Nicht gegessen</p>' : ''}
           <button class="btn btn-secondary" style="margin-top:12px;" onclick="zeigeVerzehrAbfrage(${p.id}, null, true)">${p.verzehrt === undefined ? 'Jetzt beantworten' : 'Was jetzt tun?'}</button>` : ''}
-        <div class="product-actions">
-          ${p.status !== 'warn' && p.serverId ? `<button class="chip-btn" onclick="simulateRecall(${p.serverId})">Testfall: Rückruf in ${TEST_VERZOEGERUNG_SEK} Sek.</button>` : ''}
-          <button class="chip-btn loeschen" onclick="produktEntfernen(${p.id})" aria-label="${esc(p.name)} entfernen">Entfernen</button>
-        </div>
+        <details class="karte-mehr">
+          <summary>Details</summary>
+          ${p.status === 'warn' && p.grund && !(window.Kueche && Kueche.aktiv()) ? `<p class="kue-erfasst">Grund: ${esc(p.grund)}</p>` : ''}
+          <p class="kue-erfasst">${esc(mehr)}</p>
+          <div class="product-actions">
+            ${p.status !== 'warn' && p.serverId ? `<button class="chip-btn" onclick="simulateRecall(${p.serverId})">Testfall: Rückruf in ${TEST_VERZOEGERUNG_SEK} Sek.</button>` : ''}
+            <button class="chip-btn loeschen" onclick="produktEntfernen(${p.id})" aria-label="${esc(p.name)} entfernen">Entfernen</button>
+          </div>
+        </details>
       </div>`;
     }).join('');
   }
