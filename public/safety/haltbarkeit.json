@@ -1,0 +1,55 @@
+{
+  "version": "0.1.0",
+  "status": "Platzhalter, fachlich ungeprüft",
+  "hintergrund": "BfR: Leicht verderbliche Lebensmittel sollen Risikogruppen weit vor Ablauf des MHD verbrauchen (ohne feste Zahl). Geöffneter Aufschnitt: 2 bis 3 Tage. Weitere Zahlen oder Quellen sind nicht hinterlegt.",
+  "fristen": {
+    "kuehl": {
+      "tageVorMhd": 5,
+      "status": "Platzhalter, fachlich ungeprüft"
+    },
+    "haltbar": {
+      "tageVorMhd": 1,
+      "status": "Platzhalter, fachlich ungeprüft"
+    },
+    "kuehlGeoeffnet": {
+      "tageNachOeffnen": 2,
+      "status": "Platzhalter, fachlich ungeprüft"
+    }
+  },
+  "zuordnung": {
+    "status": "Platzhalter, fachlich ungeprüft",
+    "warenart": {
+      "kuehl": "kuehl",
+      "tk": "haltbar",
+      "trocken": "haltbar"
+    },
+    "haltbarSicherWoerter": [
+      "tiefkühl", "tiefgekühlt", "tiefgefroren", "gefroren", "h-milch", "haltbare milch",
+      "ultrahocherhitzt", "konserve", "dose"
+    ],
+    "haltbarSicherKategorien": [
+      "en:frozen-foods", "en:canned-foods", "en:uht-milks"
+    ],
+    "kuehlWoerter": [
+      "aufschnitt", "wurst", "schinken", "lachs", "räucherlachs", "fisch", "hackfleisch", "hack",
+      "geflügel", "hähnchen", "käse", "frischkäse", "mozzarella", "joghurt", "quark", "sahne",
+      "frischmilch", "milch", "feinkost", "salat", "sushi", "tofu", "pudding", "leberwurst", "mett"
+    ],
+    "kuehlKategorien": [
+      "en:dairies", "en:cheeses", "en:yogurts", "en:fresh-milks", "en:creams", "en:meats",
+      "en:prepared-meats", "en:hams", "en:sausages", "en:fishes", "en:seafood", "en:smoked-fishes",
+      "en:poultries", "en:salads", "en:fresh-foods", "en:chilled-foods", "en:desserts", "en:tofu"
+    ],
+    "haltbarWoerter": [
+      "nudeln", "pasta", "spaghetti", "reis", "mehl", "zucker", "müsli", "haferflocken", "zwieback",
+      "kekse", "schokolade", "honig", "marmelade", "konfitüre", "öl", "essig", "gewürz", "tee",
+      "kaffee", "linsen", "bohnen", "salz", "nuss-nougat", "knäckebrot", "cornflakes"
+    ],
+    "haltbarKategorien": [
+      "en:pastas", "en:rices", "en:cereals", "en:breakfast-cereals", "en:flours", "en:sugars",
+      "en:biscuits", "en:chocolates", "en:honeys", "en:jams", "en:spreads", "en:condiments",
+      "en:spices", "en:teas", "en:coffees", "en:dried-products", "en:snacks", "en:legumes",
+      "en:vegetable-oils"
+    ]
+  }
+}

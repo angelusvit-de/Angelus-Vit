@@ -254,6 +254,7 @@
 </main>
 
 <script src="safety/safetyEngine.js"></script>
+<script src="safety/haltbarkeit.js"></script>
 <script src="gs1.js"></script>
 <script src="mhd-scan.js"></script>
 <script src="licht.js"></script>
@@ -706,6 +707,8 @@
       mhdIso: (window.MHDScan && MHDScan.alsIso(mhd)) || '',
       date: new Date().toLocaleDateString('de-DE'), serverId: null
     };
+    // Haltbarkeit: zunächst nach dem Namen, nach der Prüfung mit Kategorien
+    if (window.Haltbarkeit) eintrag.gruppe = Haltbarkeit.ermitteln({ name: name }, Haltbarkeit.konfig());
     var wer = kuechenPerson();
     if (wer) {
       eintrag.erfasstVon = wer;
@@ -742,6 +745,7 @@
     return katalog;
   }
   katalogLaden();
+  if (window.Haltbarkeit) Haltbarkeit.laden();
 
   function kohorten(){
     try { var k = JSON.parse(localStorage.getItem('angelusvit.schutz.kohorten')); return Array.isArray(k) ? k : []; }
@@ -777,6 +781,11 @@
       posten.status = listenStatus(data.status);
       posten.treffer = data.treffer || null;
       var felder = { status: posten.status };
+      if (window.Haltbarkeit) {
+        var prd = data.produkt || {};
+        felder.gruppe = Haltbarkeit.ermitteln({ name: name || prd.name || data.name || '', kategorien: prd.kategorien || [] },
+                                              Haltbarkeit.konfig());
+      }
       if (data.treffer) { felder.rueckrufTitel = data.treffer.title || ''; felder.grund = data.treffer.reason || ''; }
 
       // Schutzcheck im Browser – Personengruppen verlassen das Gerät nicht

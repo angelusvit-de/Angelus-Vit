@@ -161,6 +161,25 @@ Anbindung gilt:
   Apotheke Pflicht; erst dann darf der Hinweis „fachlich noch nicht
   freigegeben“ aus der Oberfläche entfernt werden.
 
+## Frühe MHD-Warnung („Bald verbrauchen“)
+
+- Logik in `public/safety/haltbarkeit.js` (rein, testbar), alle Zahlen und
+  Wortlisten in `public/safety/haltbarkeit.json`. Werte tragen den Status
+  „Platzhalter, fachlich ungeprüft“ bis zur fachlichen Freigabe. Keine
+  weiteren Zahlen oder Quellen erfinden (BfR: „weit vor Ablauf“ ohne Zahl,
+  geöffneter Aufschnitt 2 bis 3 Tage).
+- Eigener Hinweis: verändert weder Ampel noch Regelkatalog.
+- Gruppen `kuehl`, `haltbar`, `unklar`. Bei `unklar` nicht raten, sondern am
+  Produkt fragen („Muss das gekühlt werden?“). Ältere Produkte ohne Gruppe
+  gelten als `unklar`. Treffen kühl- und haltbar-Merkmale zu, gilt `kuehl`.
+- Öffnen verkürzt höchstens, verlängert nie (es zählt das frühere Datum).
+- Rückruf, abgelaufenes Datum oder Ampel Rot: nie „bald essen“, dort gilt nur
+  die bestehende Warnung.
+- „Aufgegessen oder entsorgt“ blendet nur den Hinweis aus; das Produkt bleibt
+  gespeichert, damit ein späterer Rückruf weiter warnt.
+- Kein Rot, kein Alarmton, keine Mitteilung. MHD nur mit Monat gilt bis
+  Monatsende; gerechnet wird mit dem lokalen Datum.
+
 ## Küchen-Modus (Gemeinschaftsverpflegung)
 
 `public/kueche.js` – für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas.

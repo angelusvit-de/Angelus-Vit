@@ -535,6 +535,15 @@
   .zuletzt-status { font-size: 14px; color: var(--text-2); white-space: nowrap; }
   .zuletzt-zeile.warn .zuletzt-status { color: var(--warn); font-weight: 600; }
 
+  /* Frühe MHD-Warnung: ruhig, Petrol, keine Fläche in Rot */
+  .bald-hinweis { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--primary); background: var(--surface-2); border-radius: var(--radius); }
+  .bald-hinweis p { margin: 0; font-size: 15px; line-height: 1.45; }
+  .bald-hinweis .product-actions { margin-top: 8px; }
+  .haltbar-zeile { align-items: center; margin-top: 6px; }
+  .haltbar-zeile .kue-erfasst { margin: 0; }
+  .haltbar-zeile .chip-btn.loeschen { padding-left: 12px; color: var(--link); }
+  .zuletzt-zeile.bald { border-left-color: var(--primary); }
+
   .badge {
     font-size: 13px; padding: 5px 11px; border-radius: 999px;
     white-space: nowrap; font-weight: 600; flex: 0 0 auto;
@@ -662,6 +671,7 @@
   .kue-leer { margin: 0 0 8px; font-size: 15px; color: var(--muted); line-height: 1.45; }
   .kue-aufgabe { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 12px 12px; border-left: 3px solid var(--line-strong); margin-bottom: 8px; }
   .kue-aufgabe.rueckruf { border-left-color: var(--warn-border); }
+  .kue-unter { margin: 14px 0 2px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
   .kue-aufgabe-text strong { display: block; font-size: 16px; }
   .kue-aufgabe-text small { display: block; font-size: 14px; color: var(--muted); line-height: 1.4; }
   .kue-label { display: block; font-size: 13px; font-weight: 650; color: var(--ask-text); }
@@ -1086,6 +1096,13 @@
       </a>
     </div>
 
+    <!-- Bald verbrauchen: leicht verderbliche Ware vor dem MHD (nur privat,
+         nur wenn es Einträge gibt). Kein Rot, kein Ton, keine Mitteilung. -->
+    <section class="zuletzt" id="bald" hidden aria-labelledby="bald-titel">
+      <h2 class="group-title" id="bald-titel">Bald verbrauchen</h2>
+      <div class="zuletzt-liste" id="bald-liste"></div>
+    </section>
+
     <!-- Zuletzt geprüft: die letzten drei Produkte, Tipp führt zu "Produkte" -->
     <section class="zuletzt" id="zuletzt" hidden aria-labelledby="zuletzt-titel">
       <h2 class="group-title" id="zuletzt-titel">Zuletzt geprüft</h2>
@@ -1382,6 +1399,7 @@
 <script src="mhd-scan.js"></script>
 <script src="licht.js"></script>
 <script src="safety/safetyEngine.js"></script>
+<script src="safety/haltbarkeit.js"></script>
 <script src="schutzcheck.js"></script>
 <script src="kueche.js"></script>
 <script src="bestaetigung.js"></script>
@@ -2174,6 +2192,19 @@
     frr.textContent = rueckrufe.length;
     frr.className = 'fact-zahl' + (rueckrufe.length ? ' warn' : '');
 
+    // Bald verbrauchen (frühe MHD-Warnung, nur privat)
+    const hk = window.Haltbarkeit && Haltbarkeit.konfig();
+    const bald = hk && !(window.Kueche && Kueche.aktiv()) ? Haltbarkeit.baldVerbrauchen(products, hk) : [];
+    document.getElementById('bald').hidden = !bald.length;
+    document.getElementById('bald-liste').innerHTML = bald.map(({ p, b }) => `
+      <button type="button" class="zuletzt-zeile bald" onclick="switchTab('products')">
+        <span class="zuletzt-text">
+          <span class="zuletzt-name">${esc(p.name)}</span>
+          <span class="zuletzt-meta">${esc(b.art === 'geoeffnet' || b.art === 'ueberschritten' ? 'Geöffnet' : b.gruppe === 'kuehl' ? 'Leicht verderblich' : 'MHD ' + p.mhd)}</span>
+        </span>
+        <span class="zuletzt-status">${esc(b.art === 'ueberschritten' ? 'Frist vorbei' : b.tage <= 0 ? 'heute' : b.tage === 1 ? 'morgen' : 'bis ' + String(b.frist.getDate()).padStart(2, '0') + '.' + String(b.frist.getMonth() + 1).padStart(2, '0') + '.')}</span>
+      </button>`).join('');
+
     // Zuletzt geprüft (neueste zuerst – neue Produkte stehen vorn)
     const zuletzt = products.slice(0, 3);
     document.getElementById('zuletzt').hidden = !zuletzt.length;
@@ -2823,6 +2854,14 @@
     }
     // Küchen-Modus: wer hat geprüft, Wareneingang, Protokoll (bleibt lokal)
     if (window.Kueche && Kueche.aktiv()) Kueche.nachPruefung(eintrag, listenStatus);
+    // Haltbarkeit: kühl, haltbar oder unklar (dann wird am Produkt gefragt)
+    if (window.Haltbarkeit) {
+      eintrag.gruppe = Haltbarkeit.ermitteln({
+        name: bezeichnung || data.name || '',
+        kategorien: (data.produkt && data.produkt.kategorien) || [],
+        warenart: eintrag.warenart || null
+      }, Haltbarkeit.konfig());
+    }
     ampelZiel.eintrag = eintrag;
     if (ampelZiel.ampel) eintrag.ampel = ampelZiel.ampel;
     products.unshift(eintrag);
@@ -2943,6 +2982,50 @@
     }
   }
 
+  // ---------------------------------------------------------------------
+  // Frühe MHD-Warnung am Produkt (Logik: safety/haltbarkeit.js)
+  // ---------------------------------------------------------------------
+  function haltbarkeitKarte(p) {
+    const hk = window.Haltbarkeit && Haltbarkeit.konfig();
+    if (!hk) return '';
+    const b = Haltbarkeit.bewerten(p, hk);
+    const kueche = window.Kueche && Kueche.aktiv();
+    let html = '';
+    if (b.fragen) {
+      html += `<div class="bald-hinweis frage"><p>Muss das gekühlt werden?</p>
+        <div class="product-actions">
+          <button class="chip-btn" onclick="haltbarSetzen(${p.id}, 'gruppe', 'kuehl')">Ja</button>
+          <button class="chip-btn" onclick="haltbarSetzen(${p.id}, 'gruppe', 'haltbar')">Nein</button>
+        </div></div>`;
+    } else if (b.zeigen) {
+      html += `<div class="bald-hinweis"><p>${esc(Haltbarkeit.text(b))}</p>
+        ${kueche ? '' : `<div class="product-actions"><button class="chip-btn" onclick="haltbarSetzen(${p.id}, 'verbraucht', true)">Aufgegessen oder entsorgt</button></div>`}
+      </div>`;
+    }
+    // "Heute geöffnet" nur bei leicht verderblicher Ware, rückgängig machbar
+    if (b.gruppe === 'kuehl' && !b.ausgeschlossen) {
+      html += p.geoeffnet
+        ? `<div class="product-actions haltbar-zeile"><span class="kue-erfasst">Geöffnet am ${esc(p.geoeffnet.split('-').reverse().join('.'))}</span><button class="chip-btn loeschen" onclick="haltbarSetzen(${p.id}, 'geoeffnet', false)">Rückgängig</button></div>`
+        : `<div class="product-actions"><button class="chip-btn" onclick="haltbarSetzen(${p.id}, 'geoeffnet', true)">Heute geöffnet</button></div>`;
+    }
+    if (p.verbraucht && p.status !== 'warn') {
+      html += `<div class="product-actions haltbar-zeile"><span class="kue-erfasst">Aufgegessen oder entsorgt</span><button class="chip-btn loeschen" onclick="haltbarSetzen(${p.id}, 'verbraucht', false)">Rückgängig</button></div>`;
+    }
+    return html;
+  }
+
+  /* Merkmale am Produkt setzen. Das Produkt bleibt gespeichert, damit ein
+   * späterer Rückruf weiter warnt. */
+  function haltbarSetzen(id, feld, wert) {
+    const p = products.find(x => x.id === id);
+    if (!p) return;
+    if (feld === 'gruppe') p.gruppe = wert;
+    else if (feld === 'geoeffnet') { if (wert) p.geoeffnet = Haltbarkeit._intern.iso(new Date()); else delete p.geoeffnet; }
+    else if (feld === 'verbraucht') { if (wert) p.verbraucht = new Date().toISOString(); else delete p.verbraucht; }
+    renderProducts();
+    if (window.Kueche && Kueche.aktiv()) Kueche.renderAnsicht();
+  }
+
   function renderProducts() {
     sichereProdukte();
     renderStatus();
@@ -2974,6 +3057,7 @@
           </span>
         </div>
         ${p.ampel && p.ampel !== 'green' && p.status !== 'warn' ? `<p class="kue-erfasst">Schutzcheck: ${p.ampel === 'red' ? 'Rot – nicht essen' : 'Gelb – bitte prüfen'}</p>` : ''}
+        ${haltbarkeitKarte(p)}
         ${p.testfall ? '<p class="kue-erfasst">Testrückruf – kein echter Rückruf.</p>' : ''}
         ${p.erfasstVon ? `<p class="kue-erfasst">Geprüft von ${esc(p.erfasstVon)}${p.wareneingang && p.wareneingang.lieferant ? ' · Lieferant ' + esc(p.wareneingang.lieferant) : ''}</p>` : ''}
         ${p.status === 'warn' && window.Kueche && Kueche.aktiv() ? `
@@ -3302,6 +3386,11 @@
   }
 
   renderProducts();
+  // Haltbarkeits-Werte laden, dann neu zeichnen (Hinweise erscheinen danach)
+  if (window.Haltbarkeit) Haltbarkeit.laden().then(() => {
+    renderProducts();
+    if (window.Kueche && Kueche.aktiv()) Kueche.renderAnsicht();
+  });
   textgroesseAnzeigen();
   mhdFelderVerbinden();
   // Küchen-Modus: Anmeldung vor allem anderen

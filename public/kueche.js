@@ -455,7 +455,13 @@
       if (iso.length === 7) iso = iso + '-31';   // nur Monat: gilt bis Monatsende
       if (iso && iso <= morgen) datum.push({ p: p, art: iso < heute ? 'abgelaufen' : iso === heute ? 'heute' : 'morgen' });
     });
-    return { rueckrufe: rueckrufe, datum: datum };
+    // Zuerst verbrauchen: frühe MHD-Warnung, ohne Doppelte (Rückruf und
+    // "abgelaufen / heute / morgen" stehen schon oben)
+    var schon = {};
+    rueckrufe.concat(datum.map(function (x) { return x.p; })).forEach(function (p) { schon[p.id] = true; });
+    var hk = global.Haltbarkeit && Haltbarkeit.konfig();
+    var zuerst = hk ? Haltbarkeit.baldVerbrauchen(produkte, hk).filter(function (x) { return !schon[x.p.id]; }) : [];
+    return { rueckrufe: rueckrufe, datum: datum, zuerst: zuerst };
   }
 
   function renderAnsicht() {
@@ -467,7 +473,7 @@
       '<p class="lead">' + (p ? 'Angemeldet: ' + esc(p.name) + ' · ' + esc(ROLLEN[p.rolle]) : 'Nicht angemeldet') + '</p>';
 
     // Heute zu erledigen
-    var anzahl = a.rueckrufe.length + a.datum.length;
+    var anzahl = a.rueckrufe.length + a.datum.length + a.zuerst.length;
     html += '<h2 class="group-title">Heute zu erledigen</h2><div class="card kue-karte">';
     if (!anzahl) {
       html += '<p class="kue-leer">Nichts offen. Rückrufe und Haltbarkeit sind erledigt.</p>';
@@ -484,6 +490,14 @@
         '</strong><small>MHD ' + esc(x.p.mhd) + '</small></span>' +
         '<button type="button" class="button-secondary" data-erledigt="' + x.p.id + '">Verbraucht oder entsorgt</button></div>';
     });
+    if (a.zuerst.length) {
+      html += '<p class="kue-unter">Zuerst verbrauchen</p>';
+      a.zuerst.forEach(function (x) {
+        html += '<div class="kue-aufgabe"><span class="kue-aufgabe-text"><strong>' + esc(x.p.name) + '</strong><small>' +
+          esc(Haltbarkeit.text(x.b)) + '</small>' + (x.p.mhd && x.p.mhd !== '–' ? '<small>MHD ' + esc(x.p.mhd) + '</small>' : '') + '</span>' +
+          '<button type="button" class="button-secondary" data-erledigt="' + x.p.id + '">Verbraucht oder entsorgt</button></div>';
+      });
+    }
     html += '</div>';
 
     // Protokoll
