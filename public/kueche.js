@@ -122,7 +122,7 @@
     sichere(K_PROT, liste);
   }
   var TYPEN = { anmeldung: 'Anmeldung', abmeldung: 'Abmeldung', pruefung: 'Produkt geprüft', wareneingang: 'Wareneingang',
-                temperatur: 'Temperatur', aussonderung: 'Ware ausgesondert', erledigt: 'Erledigt', team: 'Team', einstellung: 'Einstellung' };
+                temperatur: 'Temperatur', lieferschein: 'Lieferschein', aussonderung: 'Ware ausgesondert', erledigt: 'Erledigt', team: 'Team', einstellung: 'Einstellung' };
 
   function csvExport() {
     var liste = lade(K_PROT, []);
@@ -500,6 +500,9 @@
     }
     html += '</div>';
 
+    // Lieferscheine (lieferschein.js, nur angemeldet)
+    html += '<div id="ls-bereich"></div>';
+
     // Protokoll
     var prot = lade(K_PROT, []);
     html += '<h2 class="group-title">Protokoll</h2><div class="card kue-karte">' +
@@ -534,6 +537,12 @@
     }
     ziel.innerHTML = html;
     bindeAnsicht(ziel);
+    if (global.Lieferschein && p) {
+      Lieferschein.render($('ls-bereich'), {
+        person: person, istLeitung: istLeitung, protokoll: protokoll,
+        banner: h.banner, nachAenderung: renderAnsicht
+      });
+    }
   }
 
   function produktMarkieren(id, feld, typ, text) {
@@ -603,10 +612,13 @@
     };
     var ende = $('kue-beenden');
     if (ende) ende.onclick = function () {
-      if (!global.confirm('Küchen-Modus beenden? Team, PINs und das Küchenprotokoll werden auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Vorher das Protokoll als Tabelle speichern.')) return;
-      [K_DATEN, K_PROT, K_MODUS].forEach(function (k) { try { localStorage.removeItem(k); } catch (err) {} });
-      try { sessionStorage.removeItem(K_SITZUNG); } catch (err) {}
-      location.reload();
+      if (!global.confirm('Küchen-Modus beenden? Team, PINs, das Küchenprotokoll und alle Lieferscheine werden auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Vorher das Protokoll als Tabelle speichern und Lieferscheine bei Bedarf teilen.')) return;
+      var fertig = function () {
+        [K_DATEN, K_PROT, K_MODUS].forEach(function (k) { try { localStorage.removeItem(k); } catch (err) {} });
+        try { sessionStorage.removeItem(K_SITZUNG); } catch (err) {}
+        location.reload();
+      };
+      if (global.Lieferschein) Lieferschein.allesLoeschen().then(fertig); else fertig();
     };
   }
 
@@ -697,6 +709,7 @@
     aktiv: aktiv,
     einrichten: einrichten,
     person: person,
+    istLeitung: istLeitung,
     abmelden: abmelden,
     nachPruefung: nachPruefung,
     renderAnsicht: renderAnsicht,

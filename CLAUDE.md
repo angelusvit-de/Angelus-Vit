@@ -198,6 +198,27 @@ Anbindung gilt:
   Feld `geraete` in den Küchendaten wird ignoriert. Wareneingang erfasst nur
   Lieferant, Art der Ware und „Verpackung unbeschädigt“.
 
+### Lieferscheine (`public/lieferschein.js`)
+
+- Nur im Küchen-Modus und nur für angemeldete Personen. Kamera oder
+  Bildauswahl öffnen sich erst nach ausdrücklichem Tippen.
+- Bilder liegen in IndexedDB (`angelusvit-lieferscheine`), nie in
+  `localStorage`, nie auf dem Server. Vor dem Speichern verkleinert (lange
+  Seite ≤ 2000 px, JPEG) und neu gezeichnet, damit keine Standortdaten im
+  Bild bleiben. Kein Upload, keine KI, keine Texterkennung ohne neue Freigabe.
+- Datenform pro Eintrag: `id, version, zeit, person, lieferant, lieferdatum,
+  notiz, seiten[{ blob, breite, hoehe, text: null }]`. Das Feld `text` ist für
+  eine spätere Texterkennung reserviert; Zugriff über `Lieferschein.alle()`.
+- Gespeichert gilt erst nach erfolgreichem Zurücklesen. Bei Fehler oder vollem
+  Speicher klare Meldung, nie so tun, als sei gespeichert.
+- Löschen nur durch die Küchenleitung mit Rückfrage. Speichern und Löschen
+  stehen im Küchenprotokoll. Küchen-Modus beenden löscht alle Lieferscheine,
+  die Rückfrage sagt das.
+- Hinweis sichtbar: „Bleibt nur auf diesem Gerät. Original bitte weiter
+  aufbewahren.“
+- Große Ansicht hat einen eigenen Zoom (zwei Finger, Doppeltipp, Knöpfe),
+  weil `basis.js` das Seiten-Zoomen sperrt.
+
 ## Review-Checkliste
 
 Vor jedem Commit an UI-Code abhaken:

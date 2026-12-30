@@ -373,7 +373,7 @@
     margin: 0 0 8px 2px;
   }
   label .opt { font-weight: 400; color: var(--muted); }
-  input[type="text"], input[type="tel"], input[type="password"], select {
+  input[type="text"], input[type="tel"], input[type="password"], input[type="date"], textarea, select {
     width: 100%; min-height: var(--tap);
     padding: 13px 16px;
     border: 1.5px solid var(--line-strong);
@@ -384,8 +384,8 @@
     margin-bottom: 18px;
     transition: border-color .15s, box-shadow .15s;
   }
-  input[type="text"]::placeholder, input[type="tel"]::placeholder { color: var(--muted); opacity: .7; }
-  input[type="text"]:focus, input[type="tel"]:focus, input[type="password"]:focus, select:focus {
+  input[type="text"]::placeholder, input[type="tel"]::placeholder, textarea::placeholder { color: var(--muted); opacity: .7; }
+  input[type="text"]:focus, input[type="tel"]:focus, input[type="password"]:focus, input[type="date"]:focus, textarea:focus, select:focus {
     outline: none; border-color: var(--link);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--link) 18%, transparent);
   }
@@ -671,6 +671,36 @@
   .kue-leer { margin: 0 0 8px; font-size: 15px; color: var(--muted); line-height: 1.45; }
   .kue-aufgabe { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 12px 12px; border-left: 3px solid var(--line-strong); margin-bottom: 8px; }
   .kue-aufgabe.rueckruf { border-left-color: var(--warn-border); }
+  /* Lieferscheine */
+  .ls-karte #ls-suche { margin: 12px 0 4px; }
+  .ls-fenster input[type="date"] { font-family: inherit; }
+  .ls-liste { display: flex; flex-direction: column; margin-top: 4px; }
+  .ls-zeile {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 0;
+    border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; cursor: pointer; font: inherit;
+  }
+  .ls-pfeil { width: 8px; height: 8px; flex: 0 0 auto; margin-right: 6px; border-right: 2px solid var(--text-2); border-top: 2px solid var(--text-2); transform: rotate(45deg); }
+  .ls-fenster textarea { width: 100%; font: inherit; }
+  .ls-seiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin: 0 0 16px; }
+  .ls-seite { margin: 0; }
+  .ls-seite img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface-2); }
+  .ls-seite figcaption { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+  .ls-seite-knoepfe { display: flex; flex-wrap: wrap; }
+  .ls-seite-knoepfe .kue-text-btn { padding-left: 0; }
+  .ls-gross { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  .ls-aufnahme { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; }
+  .ls-aufnahme .button-secondary { width: 100%; margin: 0; }
+  .ls-arbeitet { min-height: 1.4em; font-size: 14px; color: var(--text-2); margin: 4px 0 8px; }
+  .ls-notiz { margin: 0 0 16px; font-size: 16px; }
+  .ls-fenster .onboarding-box > .button-secondary { width: 100%; }
+  /* Große Ansicht mit eigenem Zoom (Seiten-Zoom ist in basis.js gesperrt) */
+  .ls-betrachter { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; background: var(--scanner-bg); color: var(--on-primary); }
+  .ls-b-leiste { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  .ls-b-leiste.unten { justify-content: center; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
+  .ls-b-knopf { min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: var(--radius); border: 1.5px solid currentColor; background: transparent; color: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+  .ls-b-flaeche { flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  .ls-b-flaeche img { max-width: 100%; max-height: 100%; transform-origin: center center; user-select: none; -webkit-user-drag: none; }
+
   .kue-unter { margin: 14px 0 2px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
   .kue-aufgabe-text strong { display: block; font-size: 16px; }
   .kue-aufgabe-text small { display: block; font-size: 14px; color: var(--muted); line-height: 1.4; }
@@ -1401,6 +1431,7 @@
 <script src="safety/safetyEngine.js"></script>
 <script src="safety/haltbarkeit.js"></script>
 <script src="schutzcheck.js"></script>
+<script src="lieferschein.js"></script>
 <script src="kueche.js"></script>
 <script src="bestaetigung.js"></script>
 
