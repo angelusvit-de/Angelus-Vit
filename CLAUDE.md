@@ -165,15 +165,19 @@ Anbindung gilt:
 
 `public/kueche.js` – für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas.
 
-- Namen des Teams, PINs, Kühlgeräte, Wareneingang und Küchenprotokoll bleiben
+- Namen des Teams, PINs, Wareneingang und Küchenprotokoll bleiben
   in `localStorage` des Geräts. An den Server gehen weiterhin nur Barcode,
   Name, MHD, Charge und Status eines Produkts.
 - Die PIN (gehasht mit Salz) ist eine Bediensperre gegen Verwechslung, kein
   Schutz gegen Angriffe. So auch gegenüber Nutzern formulieren.
 - Rückrufe gelten in der Küche erst als erledigt, wenn die Ware mit Person und
-  Uhrzeit als ausgesondert bestätigt ist. Grenzwerte (Kühlung 7 °C,
-  Tiefkühlung −18 °C, Anlieferung Tiefkühlware bis −15 °C) sind Hinweise;
-  Entscheidungen trifft die Küchenleitung.
+  Uhrzeit als ausgesondert bestätigt ist. Entscheidungen trifft die
+  Küchenleitung.
+- Keine Temperaturkontrolle (Kühlgeräte, Temperatur bei Anlieferung): am
+  30.12.2026 entfernt. Nicht wieder einführen ohne neue Freigabe. Alte
+  Temperatur-Einträge bleiben im Protokoll und im CSV-Export lesbar; ein altes
+  Feld `geraete` in den Küchendaten wird ignoriert. Wareneingang erfasst nur
+  Lieferant, Art der Ware und „Verpackung unbeschädigt“.
 
 ## Review-Checkliste
 

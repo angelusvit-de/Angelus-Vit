@@ -1,10 +1,14 @@
 /* Angelus Vit – Küchen-Modus für Gemeinschaftsverpflegung
  * (z. B. Küche eines Senioren- oder Pflegeheims)
  *
- * - Ersteinrichtung: Einrichtung, Schutzstufe, Küchenleitung, Team, Kühlgeräte
+ * - Ersteinrichtung: Einrichtung, Schutzstufe, Küchenleitung, Team
  * - Anmeldung: Person wählen, 4-stellige PIN; automatische Abmeldung
- * - Küche: offene Aufgaben (Rückrufe, Datum), Temperaturkontrolle,
- *   Wareneingang, Protokoll mit Export
+ * - Küche: offene Aufgaben (Rückrufe, Datum), Wareneingang, Protokoll mit
+ *   Export
+ *
+ * Die tägliche Temperaturkontrolle (Kühlgeräte, Temperatur bei Anlieferung)
+ * wurde entfernt. Alte Temperatur-Einträge bleiben im Protokoll lesbar und
+ * im Export; ein altes Feld "geraete" in den Küchendaten wird ignoriert.
  *
  * Alles bleibt auf diesem Gerät (localStorage). Namen, PINs und Protokoll
  * gehen nie an den Server. Die PIN ist eine Sperre gegen versehentliche
@@ -28,18 +32,14 @@
     kita: 'Kita oder Schule',
     kantine: 'Kantine oder Sonstiges'
   };
-  var GERAETE = {
-    kuehl: { label: 'Kühlung', grenze: 7, text: 'höchstens 7 °C' },
-    tk: { label: 'Tiefkühlung', grenze: -18, text: 'höchstens −18 °C' }
-  };
   var WARENARTEN = {
-    kuehl: { label: 'Kühlware', grenze: 7, hinweis: 'Kühlware höchstens 7 °C, Fisch und Hackfleisch höchstens 2 °C, Geflügel höchstens 4 °C.' },
-    tk: { label: 'Tiefkühlware', grenze: -15, ideal: -18, hinweis: 'Tiefkühlware −18 °C, bei Anlieferung kurzzeitig bis −15 °C.' },
-    trocken: { label: 'Ungekühlt', grenze: null, hinweis: '' }
+    kuehl: { label: 'Kühlware' },
+    tk: { label: 'Tiefkühlware' },
+    trocken: { label: 'Ungekühlt' }
   };
 
   var h = {};               // Verbindungen zur App (index.html)
-  var daten = null;         // Einrichtung, Team, Geräte, Einstellungen (geladen unten, vor der App)
+  var daten = null;         // Einrichtung, Team, Einstellungen (geladen unten, vor der App)
   var fehlversuche = {};    // PIN-Fehlversuche je Person (nur im Speicher)
   var sperreBis = {};
   var wahl = null;          // Person auf dem Sperrbildschirm
@@ -70,12 +70,6 @@
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  function zahl(text) {
-    var t = String(text || '').trim().replace(',', '.').replace(/[−–]/g, '-');
-    if (!/^-?\d{1,2}(\.\d)?$/.test(t)) return null;
-    return parseFloat(t);
-  }
-  function gradText(w) { return (w < 0 ? '−' + String(-w) : String(w)).replace('.', ',') + ' °C'; }
 
   async function pinHash(pin, salz) {
     if (!global.crypto || !crypto.subtle) throw new Error('Dieses Gerät kann die PIN nicht sicher ablegen (nur über https möglich).');
@@ -177,13 +171,12 @@
   var e = null;   // Zustand des Einrichtungs-Assistenten
 
   function einrichten() {
-    e = { schritt: 1, name: '', art: 'altenheim', immun: 'unklar', team: [], geraete: [
-      { id: uid(), name: 'Kühlraum', typ: 'kuehl' }, { id: uid(), name: 'Tiefkühlraum', typ: 'tk' }] };
+    e = { schritt: 1, name: '', art: 'altenheim', immun: 'unklar', team: [] };
     assistent();
   }
 
   function kopf(nr, titel, text) {
-    return '<p class="kue-schritt">Schritt ' + nr + ' von 5</p><h1 id="kue-titel">' + esc(titel) + '</h1>' +
+    return '<p class="kue-schritt">Schritt ' + nr + ' von 4</p><h1 id="kue-titel">' + esc(titel) + '</h1>' +
       (text ? '<p class="onb-lead">' + esc(text) + '</p>' : '');
   }
   function fuss(weiter, zurueck) {
@@ -227,7 +220,7 @@
         '</fieldset><p class="field-hint kue-hinweis">Die Einstufung bitte mit Heimleitung oder Pflegedienstleitung abstimmen. Sie lässt sich später ändern.</p>' +
         fuss('Weiter', true);
     } else if (e.schritt === 3) {
-      html = kopf(3, 'Küchenleitung', 'Die Küchenleitung verwaltet Team, Kühlgeräte und Einstellungen.') +
+      html = kopf(3, 'Küchenleitung', 'Die Küchenleitung verwaltet Team und Einstellungen.') +
         '<label for="kue-leitung">Name</label><input type="text" id="kue-leitung" autocomplete="name" placeholder="z. B. Maria Schulz" value="' +
         esc(e.team[0] ? e.team[0].name : '') + '">' + pinFelder('kue-l') +
         '<p class="field-hint kue-hinweis">Mit der PIN meldest du dich an. Die PIN bleibt nur auf diesem Gerät.</p>' +
@@ -245,16 +238,6 @@
         '<option value="koch">Koch / Köchin</option><option value="hilfe">Küchenhilfe</option><option value="leitung">Küchenleitung (Stellvertretung)</option></select>' +
         pinFelder('kue-p') +
         '<button type="button" class="button-secondary" id="kue-p-dazu">Person hinzufügen</button></details>' +
-        fuss('Weiter', true);
-    } else if (e.schritt === 5) {
-      html = kopf(5, 'Kühlgeräte', 'Für die tägliche Temperaturkontrolle. Namen so, wie sie in der Küche heißen.') +
-        '<ul class="kue-liste">' + e.geraete.map(function (g, i) {
-          return '<li><span class="kue-liste-text"><strong>' + esc(g.name) + '</strong><small>' + esc(GERAETE[g.typ].label + ', ' + GERAETE[g.typ].text) +
-            '</small></span><button type="button" class="kue-text-btn" data-geraet-weg="' + i + '">Entfernen</button></li>';
-        }).join('') + '</ul>' +
-        '<div class="kue-zwei"><div><label for="kue-g-name">Neues Gerät</label><input type="text" id="kue-g-name" autocomplete="off" placeholder="z. B. Kühlschrank Ausgabe"></div>' +
-        '<div><label for="kue-g-typ">Art</label><select id="kue-g-typ"><option value="kuehl">Kühlung</option><option value="tk">Tiefkühlung</option></select></div></div>' +
-        '<button type="button" class="button-secondary" id="kue-g-dazu">Gerät hinzufügen</button>' +
         fuss('Einrichtung abschließen', true);
     }
     zeigeOverlay(html, 'input[type="text"]');
@@ -269,9 +252,6 @@
     overlay().querySelectorAll('[data-entfernen]').forEach(function (b) {
       b.onclick = function () { e.team.splice(+b.dataset.entfernen, 1); assistent(); };
     });
-    overlay().querySelectorAll('[data-geraet-weg]').forEach(function (b) {
-      b.onclick = function () { e.geraete.splice(+b.dataset.geraetWeg, 1); assistent(); };
-    });
     var pDazu = $('kue-p-dazu');
     if (pDazu) pDazu.onclick = async function () {
       var name = $('kue-p-name').value.trim();
@@ -279,13 +259,6 @@
       var pin = pinLesen('kue-p');
       if (pin.fehler) return fehler(pin.fehler);
       try { e.team.push(await personMitPin(name, $('kue-p-rolle').value, pin.pin)); } catch (err) { return fehler(err.message); }
-      assistent();
-    };
-    var gDazu = $('kue-g-dazu');
-    if (gDazu) gDazu.onclick = function () {
-      var name = $('kue-g-name').value.trim();
-      if (!name) return fehler('Bitte einen Namen für das Gerät eintragen.');
-      e.geraete.push({ id: uid(), name: name, typ: $('kue-g-typ').value });
       assistent();
     };
   }
@@ -318,15 +291,15 @@
       // Angefangene Eingabe nicht stillschweigend verlieren
       var offen = $('kue-p-name') && $('kue-p-name').value.trim();
       if (offen) return fehler('„' + offen + '“ ist noch nicht hinzugefügt. Bitte „Person hinzufügen“ tippen oder das Feld leeren.');
+      return abschliessen();
     }
-    if (e.schritt === 5) return abschliessen();
     e.schritt++;
     assistent();
   }
 
   function abschliessen() {
     daten = {
-      name: e.name, art: e.art, immun: e.immun, team: e.team, geraete: e.geraete,
+      name: e.name, art: e.art, immun: e.immun, team: e.team,
       abmeldenNachMin: 10, eingerichtet: new Date().toISOString()
     };
     sichere(K_DATEN, daten);
@@ -482,20 +455,7 @@
       if (iso.length === 7) iso = iso + '-31';   // nur Monat: gilt bis Monatsende
       if (iso && iso <= morgen) datum.push({ p: p, art: iso < heute ? 'abgelaufen' : iso === heute ? 'heute' : 'morgen' });
     });
-    var offenGeraete = daten.geraete.filter(function (g) { return !letzteTemperatur(g.id, true); });
-    return { rueckrufe: rueckrufe, datum: datum, offenGeraete: offenGeraete };
-  }
-
-  function letzteTemperatur(geraetId, nurHeute) {
-    var liste = lade(K_PROT, []);
-    for (var i = 0; i < liste.length; i++) {
-      var x = liste[i];
-      if (x.typ === 'temperatur' && x.geraetId === geraetId) {
-        if (nurHeute && new Date(x.zeit).toDateString() !== new Date().toDateString()) return null;
-        return x;
-      }
-    }
-    return null;
+    return { rueckrufe: rueckrufe, datum: datum };
   }
 
   function renderAnsicht() {
@@ -507,10 +467,10 @@
       '<p class="lead">' + (p ? 'Angemeldet: ' + esc(p.name) + ' · ' + esc(ROLLEN[p.rolle]) : 'Nicht angemeldet') + '</p>';
 
     // Heute zu erledigen
-    var anzahl = a.rueckrufe.length + a.datum.length + a.offenGeraete.length;
+    var anzahl = a.rueckrufe.length + a.datum.length;
     html += '<h2 class="group-title">Heute zu erledigen</h2><div class="card kue-karte">';
     if (!anzahl) {
-      html += '<p class="kue-leer">Nichts offen. Rückrufe, Haltbarkeit und Temperaturen sind erledigt.</p>';
+      html += '<p class="kue-leer">Nichts offen. Rückrufe und Haltbarkeit sind erledigt.</p>';
     }
     a.rueckrufe.forEach(function (x) {
       html += '<div class="kue-aufgabe rueckruf"><span class="kue-aufgabe-text"><span class="kue-label warn">Rückruf</span><strong>' + esc(x.name) +
@@ -524,24 +484,6 @@
         '</strong><small>MHD ' + esc(x.p.mhd) + '</small></span>' +
         '<button type="button" class="button-secondary" data-erledigt="' + x.p.id + '">Verbraucht oder entsorgt</button></div>';
     });
-    if (a.offenGeraete.length) {
-      html += '<div class="kue-aufgabe"><span class="kue-aufgabe-text"><span class="kue-label">Temperatur</span><strong>Noch nicht eingetragen: ' +
-        esc(a.offenGeraete.map(function (g) { return g.name; }).join(', ')) + '</strong></span></div>';
-    }
-    html += '</div>';
-
-    // Temperaturkontrolle
-    html += '<h2 class="group-title">Temperaturkontrolle</h2><div class="card kue-karte">';
-    if (!daten.geraete.length) html += '<p class="kue-leer">Noch keine Kühlgeräte angelegt.</p>';
-    daten.geraete.forEach(function (g) {
-      var l = letzteTemperatur(g.id);
-      html += '<form class="kue-temp" data-geraet="' + esc(g.id) + '"><div class="kue-temp-kopf"><strong>' + esc(g.name) + '</strong><small>' +
-        esc(GERAETE[g.typ].label + ', ' + GERAETE[g.typ].text) + '</small>' +
-        (l ? '<small>Zuletzt: ' + esc(gradText(l.wert)) + ' · ' + esc(zeitText(l.zeit)) + ' · ' + esc(l.person) + '</small>' : '<small>Noch kein Eintrag</small>') +
-        '</div><div class="kue-temp-zeile"><label class="sr-only" for="t-' + esc(g.id) + '">Temperatur ' + esc(g.name) + ' in °C</label>' +
-        '<input type="text" id="t-' + esc(g.id) + '" inputmode="decimal" autocomplete="off" placeholder="°C">' +
-        '<button type="submit" class="button-secondary">Eintragen</button></div><p class="kue-temp-hinweis" aria-live="polite"></p></form>';
-    });
     html += '</div>';
 
     // Protokoll
@@ -554,7 +496,7 @@
       }).join('') + '</ol>' +
       '<button type="button" class="button-secondary" id="kue-export"' + (prot.length ? '' : ' disabled') + '>Protokoll als Tabelle speichern (CSV)</button></div>';
 
-    // Nur Küchenleitung: Team, Geräte, Einstellungen
+    // Nur Küchenleitung: Team, Einstellungen
     if (istLeitung()) {
       html += '<h2 class="group-title">Team</h2><div class="card kue-karte"><ul class="kue-liste">' + daten.team.map(function (t) {
         var selbst = p && p.id === t.id;
@@ -568,13 +510,6 @@
         '<label for="kue-p-rolle">Aufgabe</label><select id="kue-p-rolle"><option value="koch">Koch / Köchin</option><option value="hilfe">Küchenhilfe</option><option value="leitung">Küchenleitung</option></select>' +
         pinFelder('kue-p') + '<p class="kue-fehler" id="kue-team-fehler" role="alert"></p>' +
         '<button type="button" class="button-secondary" id="kue-p-dazu">Person hinzufügen</button></details></div>';
-
-      html += '<h2 class="group-title">Kühlgeräte</h2><div class="card kue-karte"><ul class="kue-liste">' + daten.geraete.map(function (g) {
-        return '<li><span class="kue-liste-text"><strong>' + esc(g.name) + '</strong><small>' + esc(GERAETE[g.typ].label) + '</small></span>' +
-          '<button type="button" class="kue-text-btn" data-geraet-entf="' + esc(g.id) + '">Entfernen</button></li>';
-      }).join('') + '</ul><div class="kue-zwei"><div><label for="kue-g-name">Neues Gerät</label><input type="text" id="kue-g-name" autocomplete="off"></div>' +
-        '<div><label for="kue-g-typ">Art</label><select id="kue-g-typ"><option value="kuehl">Kühlung</option><option value="tk">Tiefkühlung</option></select></div></div>' +
-        '<button type="button" class="button-secondary" id="kue-g-dazu">Gerät hinzufügen</button></div>';
 
       html += '<h2 class="group-title">Einstellungen der Küche</h2><div class="card kue-karte">' +
         '<label for="kue-abmelden">Automatisch abmelden nach</label><select id="kue-abmelden">' +
@@ -604,29 +539,6 @@
     });
     ziel.querySelectorAll('[data-erledigt]').forEach(function (b) {
       b.onclick = function () { produktMarkieren(b.dataset.erledigt, 'erledigt', 'erledigt', 'Verbraucht oder entsorgt'); };
-    });
-    ziel.querySelectorAll('form.kue-temp').forEach(function (f) {
-      f.onsubmit = function (ev) {
-        ev.preventDefault();
-        var g = daten.geraete.filter(function (x) { return x.id === f.dataset.geraet; })[0];
-        var feld = f.querySelector('input'), hinweis = f.querySelector('.kue-temp-hinweis');
-        var w = zahl(feld.value);
-        if (w === null) { hinweis.textContent = 'Bitte eine Zahl eintragen, z. B. 4 oder −19.'; hinweis.className = 'kue-temp-hinweis'; return; }
-        var zuWarm = w > GERAETE[g.typ].grenze;
-        var liste = lade(K_PROT, []);
-        var wer = person();
-        liste.unshift({ zeit: new Date().toISOString(), person: wer ? wer.name : '–', rolle: wer ? ROLLEN[wer.rolle] : '', typ: 'temperatur',
-                        geraetId: g.id, wert: w, text: g.name + ': ' + gradText(w) + (zuWarm ? ' – zu warm' : ' – in Ordnung') });
-        sichere(K_PROT, liste);
-        renderAnsicht();
-        var neu = $('kueche-inhalt').querySelector('form[data-geraet="' + g.id + '"] .kue-temp-hinweis');
-        if (neu) {
-          neu.textContent = zuWarm
-            ? 'Zu warm (Grenze ' + GERAETE[g.typ].text + '). Gerät prüfen, empfindliche Ware kontrollieren, Küchenleitung informieren. Nach 30 Minuten erneut messen.'
-            : 'Eingetragen: ' + gradText(w) + ' – in Ordnung.';
-          neu.className = 'kue-temp-hinweis ' + (zuWarm ? 'achtung' : 'ok');
-        }
-      };
     });
     var ex = $('kue-export'); if (ex) ex.onclick = csvExport;
     ziel.querySelectorAll('[data-person-weg]').forEach(function (b) {
@@ -669,25 +581,6 @@
       protokoll('team', name + ' hinzugefügt (' + ROLLEN[$('kue-p-rolle').value] + ')');
       renderAnsicht();
     };
-    ziel.querySelectorAll('[data-geraet-entf]').forEach(function (b) {
-      b.onclick = function () {
-        var g = daten.geraete.filter(function (x) { return x.id === b.dataset.geraetEntf; })[0];
-        if (!g || !global.confirm(g.name + ' entfernen?')) return;
-        daten.geraete = daten.geraete.filter(function (x) { return x.id !== g.id; });
-        sichere(K_DATEN, daten);
-        protokoll('einstellung', 'Kühlgerät entfernt: ' + g.name);
-        renderAnsicht();
-      };
-    });
-    var gDazu = $('kue-g-dazu');
-    if (gDazu) gDazu.onclick = function () {
-      var name = $('kue-g-name').value.trim();
-      if (!name) return;
-      daten.geraete.push({ id: uid(), name: name, typ: $('kue-g-typ').value });
-      sichere(K_DATEN, daten);
-      protokoll('einstellung', 'Kühlgerät angelegt: ' + name);
-      renderAnsicht();
-    };
     var ab = $('kue-abmelden');
     if (ab) ab.onchange = function () {
       daten.abmeldenNachMin = +ab.value;
@@ -696,7 +589,7 @@
     };
     var ende = $('kue-beenden');
     if (ende) ende.onclick = function () {
-      if (!global.confirm('Küchen-Modus beenden? Team, PINs, Kühlgeräte und das Küchenprotokoll werden auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Vorher das Protokoll als Tabelle speichern.')) return;
+      if (!global.confirm('Küchen-Modus beenden? Team, PINs und das Küchenprotokoll werden auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Vorher das Protokoll als Tabelle speichern.')) return;
       [K_DATEN, K_PROT, K_MODUS].forEach(function (k) { try { localStorage.removeItem(k); } catch (err) {} });
       try { sessionStorage.removeItem(K_SITZUNG); } catch (err) {}
       location.reload();
@@ -704,38 +597,23 @@
   }
 
   // ------------------------------------------------------------ Wareneingang
-  function wareneingangHinweis() {
-    var art = document.querySelector('input[name="we-art"]:checked');
-    var feld = $('we-temp'), hinweis = $('we-hinweis');
-    if (!art || !feld || !hinweis) return null;
-    var wa = WARENARTEN[art.value];
-    feld.disabled = art.value === 'trocken';
-    var w = zahl(feld.value);
-    if (art.value === 'trocken' || !feld.value.trim()) { hinweis.textContent = wa.hinweis; hinweis.className = 'mhd-hinweis'; return null; }
-    if (w === null) { hinweis.textContent = 'Bitte eine Zahl eintragen, z. B. 4 oder −19.'; hinweis.className = 'mhd-hinweis'; return null; }
-    var zuWarm = w > wa.grenze;
-    hinweis.textContent = zuWarm
-      ? 'Zu warm für ' + wa.label + '. Ware nicht annehmen oder sofort mit der Küchenleitung klären.'
-      : gradText(w) + ' – in Ordnung. ' + wa.hinweis;
-    hinweis.className = 'mhd-hinweis ' + (zuWarm ? 'kue-achtung' : '');
-    return { wert: w, zuWarm: zuWarm };
+  function warenart() {
+    if (!aktiv() || !$('wareneingang')) return null;
+    return (document.querySelector('input[name="we-art"]:checked') || {}).value || 'kuehl';
   }
 
   function wareneingangLesen() {
     if (!aktiv() || !$('wareneingang')) return null;
     var lieferant = $('we-lieferant').value.trim();
-    var art = (document.querySelector('input[name="we-art"]:checked') || {}).value || 'kuehl';
-    var t = wareneingangHinweis();
+    var art = warenart();
     var verpackung = $('we-verpackung').checked;
-    if (!lieferant && !t && verpackung) return null;
-    return { lieferant: lieferant, art: art, temperatur: t ? t.wert : null, zuWarm: t ? t.zuWarm : false, verpackungOk: verpackung };
+    if (!lieferant && verpackung) return null;
+    return { lieferant: lieferant, art: art, verpackungOk: verpackung };
   }
 
   function wareneingangLeeren() {
     if (!$('wareneingang')) return;
-    $('we-temp').value = '';
     $('we-verpackung').checked = true;
-    wareneingangHinweis();
   }
 
   /* Aus checkProduct: Eintrag um Person und Wareneingang ergänzen, protokollieren. */
@@ -743,13 +621,15 @@
     if (!aktiv()) return;
     var p = person();
     if (p) eintrag.erfasstVon = p.name;
+    // Art der Ware merken (auch ohne Lieferant): hilft bei der Haltbarkeit
+    var art = warenart();
+    if (art) eintrag.warenart = art;
     var we = wareneingangLesen();
     var ergebnis = { warn: 'Rückruf', unklar: 'unklar', unbekannt: 'unbekannt', safe: 'kein Rückruf' }[status] || status;
     var text = eintrag.name + (eintrag.mhd && eintrag.mhd !== '–' ? ', MHD ' + eintrag.mhd : '') + ' – ' + ergebnis;
     if (we) {
       eintrag.wareneingang = we;
       var teile = [we.lieferant ? 'Lieferant ' + we.lieferant : '', WARENARTEN[we.art].label,
-        we.temperatur != null ? gradText(we.temperatur) + (we.zuWarm ? ' (zu warm)' : '') : '',
         we.verpackungOk ? '' : 'Verpackung beschädigt'].filter(Boolean);
       protokoll('wareneingang', text + ' · ' + teile.join(', '));
       var liste = lade('angelusvit.kueche.lieferanten', []);
@@ -772,13 +652,7 @@
     h = verbindungen || {};
     daten = lade(K_DATEN, null);
     if (modus() === 'kueche' && !daten) setzeModus('privat');
-    var we = $('wareneingang');
-    if (we) {
-      we.addEventListener('input', wareneingangHinweis);
-      we.addEventListener('change', wareneingangHinweis);
-      lieferantenListe();
-      wareneingangHinweis();
-    }
+    if ($('wareneingang')) lieferantenListe();
     oberflaeche();
     if (aktiv()) {
       if (!sitzung() || abgelaufen()) {

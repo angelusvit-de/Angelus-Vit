@@ -666,17 +666,6 @@
   .kue-aufgabe-text small { display: block; font-size: 14px; color: var(--muted); line-height: 1.4; }
   .kue-label { display: block; font-size: 13px; font-weight: 650; color: var(--ask-text); }
   .kue-label.warn { color: var(--warn); }
-  .kue-temp { padding: 10px 0; border-bottom: 1px solid var(--line); }
-  .kue-temp:last-child { border-bottom: 0; }
-  .kue-temp-kopf strong { display: block; font-size: 16px; }
-  .kue-temp-kopf small { display: block; font-size: 14px; color: var(--muted); }
-  .kue-temp-zeile { display: flex; gap: 10px; margin-top: 8px; }
-  .kue-temp-zeile input { margin: 0; flex: 1; min-width: 0; }
-  .kue-temp-zeile button { flex: 0 0 auto; }
-  .kue-temp-hinweis { margin: 8px 0 0; font-size: 14px; line-height: 1.45; }
-  .kue-temp-hinweis:empty { display: none; }
-  .kue-temp-hinweis.achtung, .kue-achtung { color: var(--ask-text) !important; font-weight: 600; }
-  .kue-temp-hinweis.ok { color: var(--muted); }
   .kue-prot { list-style: none; margin: 0 0 12px; padding: 0; font-size: 14px; }
   .kue-prot li { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); line-height: 1.4; }
   .kue-prot-zeit { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -692,7 +681,6 @@
   }
   .we-art input:checked + span { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
   .we-art input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
-  #we-temp:disabled { opacity: .5; }
   .kue-erfasst { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
   /* Fehlende Angabe nach dem Scan: roter Rahmen plus Text, keine Fläche */
   .fehlt-text { display: none; margin: 4px 0 8px; font-size: 15px; font-weight: 600; color: var(--warn); }
@@ -1005,7 +993,7 @@
       </button>
       <button type="button" class="kue-modus" onclick="nutzungWaehlen('kueche')">
         <strong>Für eine Küche</strong>
-        <span>Senioren- oder Pflegeheim, Klinik, Kita: Team mit Anmeldung, Wareneingang, Temperaturkontrolle, Protokoll.</span>
+        <span>Senioren- oder Pflegeheim, Klinik, Kita: Team mit Anmeldung, Wareneingang, Protokoll.</span>
       </button>
     </div>
     <div id="onb-privat" hidden>
@@ -1179,9 +1167,6 @@
           <label><input type="radio" name="we-art" value="tk"><span>Tiefkühl</span></label>
           <label><input type="radio" name="we-art" value="trocken"><span>Ungekühlt</span></label>
         </div>
-        <label for="we-temp">Temperatur bei Anlieferung (°C)</label>
-        <input type="text" id="we-temp" inputmode="decimal" autocomplete="off" placeholder="z. B. 4">
-        <p class="mhd-hinweis" id="we-hinweis" aria-live="polite"></p>
         <label class="sc-check"><input type="checkbox" id="we-verpackung" checked> Verpackung unbeschädigt</label>
       </fieldset>
 
@@ -1325,7 +1310,7 @@
     <h2 class="group-title">Nutzung</h2>
     <div class="card setting-card" id="nutzung-karte">
       <h3>Für eine Küche nutzen</h3>
-      <p>Für Senioren- und Pflegeheime, Kliniken und Kitas: Team mit eigener PIN, Wareneingang, Temperaturkontrolle und Protokoll.</p>
+      <p>Für Senioren- und Pflegeheime, Kliniken und Kitas: Team mit eigener PIN, Wareneingang und Protokoll.</p>
       <button class="button-secondary" onclick="Kueche.einrichten()">Küche einrichten</button>
     </div>
 
