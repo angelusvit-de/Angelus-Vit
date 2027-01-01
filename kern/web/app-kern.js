@@ -11,7 +11,11 @@
  *   begruessungsName()   Name für die Begrüßung oder ''
  *   statusErgaenzen()    Zusätze auf der Startseite
  *   nachAbgleich()       nach jedem Abgleich mit dem Server
+ *   neuesProdukt(code)   ein neues Produkt beginnt (Barcode oder '')
+ *   eingabenPruefen()    eigene Felder der App gültig? false hält das Prüfen an
  *   nachPruefung(e, s)   Eintrag ergänzen, bevor er gespeichert wird
+ *   gespeichert(e, s)    der Eintrag ist wirklich gespeichert
+ *   rueckrufOffen(p)     ist der Rückruf zu diesem Produkt noch offen?
  *   produkteGeaendert()  Haltbarkeits-Angaben haben sich geändert
  *   ansichtGewechselt(n) eine Ansicht wurde geöffnet
  *   verbrauchtKnopf(p), karteHerkunft(p), rueckrufKarte(p),
@@ -38,17 +42,13 @@ document.getElementById('input-backend').value = apiBase;
 // Produktliste bleibt auf dem Gerät (localStorage), damit sie ein Neuladen
 // oder Neustart der App übersteht. Die geführte Erfassung schreibt in
 // denselben Speicher.
-const PRODUKT_SPEICHER = 'angelus-products';
-function ladeProdukte() {
-  try {
-    const roh = JSON.parse(localStorage.getItem(PRODUKT_SPEICHER));
-    return Array.isArray(roh) ? roh : [];
-  } catch (e) { return []; }
-}
+// Gibt zurück, ob gespeichert wurde, und meldet es, wenn nicht (ablage.js).
 function sichereProdukte() {
-  try { localStorage.setItem(PRODUKT_SPEICHER, JSON.stringify(products)); } catch (e) {}
+  const ok = Ablage.produkteSichern(products);
+  if (!ok) showBanner(Ablage.FEHLER, true);
+  return ok;
 }
-let products = ladeProdukte(); // { id, barcode, name, charge, mhd, status, date, serverId }
+let products = Ablage.produkte(); // { id, barcode, name, charge, mhd, status, date, serverId }
 
 // Texte aus fremden Quellen (Rückrufmeldungen, Produktdatenbank, Eingaben)
 // nie ungeprüft als HTML einsetzen.
@@ -140,8 +140,8 @@ function renderStatus() {
   const wer = App.begruessungsName();
   document.getElementById('gruss').textContent = begruessung() + (wer ? ', ' + wer : '');
 
-  // Ausgesonderte Ware gilt als erledigt
-  const rueckrufe = products.filter(p => p.status === 'warn' && !p.ausgesondert);
+  // Wann ein Rückruf erledigt ist, legt die App fest
+  const rueckrufe = products.filter(p => p.status === 'warn' && App.rueckrufOffen(p));
   const unklar = products.filter(p => p.status === 'unklar');
   const titel = document.getElementById('status-title');
   const text = document.getElementById('status-text');
@@ -187,7 +187,7 @@ function renderStatus() {
   document.getElementById('zuletzt-liste').innerHTML = zuletzt.map(p => {
     const ampel = p.status !== 'warn' && p.ampel === 'red' ? 'Schutzcheck Rot'
       : p.status !== 'warn' && p.ampel === 'yellow' ? 'Schutzcheck Gelb' : '';
-    return `<button type="button" class="zuletzt-zeile ${p.status === 'warn' && !p.ausgesondert ? 'warn' : ''}" onclick="switchTab('products')">
+    return `<button type="button" class="zuletzt-zeile ${p.status === 'warn' && App.rueckrufOffen(p) ? 'warn' : ''}" onclick="switchTab('products')">
       <span class="zuletzt-text">
         <span class="zuletzt-name">${esc(p.name)}</span>
         <span class="zuletzt-meta">${esc([p.mhd && p.mhd !== '–' ? 'MHD ' + p.mhd : '', ampel].filter(Boolean).join(' · ') || 'Geprüft am ' + p.date)}</span>
@@ -631,6 +631,7 @@ async function checkProduct() {
     mhdFeld('mhd-monat').focus();
     return;
   }
+  if (!App.eingabenPruefen()) return;
   const bezeichnung = document.getElementById('input-name').value.trim();
   const slot = document.getElementById('result-slot');
 
@@ -827,10 +828,21 @@ async function checkProduct() {
       warenart: eintrag.warenart || null
     }, Haltbarkeit.konfig());
   }
-  ampelZiel.eintrag = eintrag;
   if (ampelZiel.ampel) eintrag.ampel = ampelZiel.ampel;
   products.unshift(eintrag);
-  renderProducts();
+  if (!renderProducts()) {
+    // Nicht gespeichert: wieder herausnehmen, die Angaben bleiben stehen
+    products = products.filter(x => x !== eintrag);
+    renderProducts();
+    const meldung = document.createElement('div');
+    meldung.className = 'result ask';
+    meldung.innerHTML = `<div class="result-head ask-head">Produkt nicht gespeichert</div><p>${esc(Ablage.FEHLER)}</p>`;
+    slot.prepend(meldung);
+    meldung.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  ampelZiel.eintrag = eintrag;
+  App.gespeichert(eintrag, listenStatus);
   // Das Produkt steht jetzt unter "Produkte" – nicht mehr in den Angaben
   angabenNachHinzufuegen();
   if (window.Bestaetigung) {
@@ -990,13 +1002,14 @@ function haltbarSetzen(id, feld, wert) {
   App.produkteGeaendert();
 }
 
+/* Speichern und neu zeichnen. Gibt zurück, ob gespeichert wurde. */
 function renderProducts() {
-  sichereProdukte();
+  const gesichert = sichereProdukte();
   renderStatus();
   const list = document.getElementById('products-list');
   if (!products.length) {
     list.innerHTML = '<div class="empty-state">Noch keine Produkte geprüft.<br>Scanne auf der Startseite dein erstes Produkt.</div>';
-    return;
+    return gesichert;
   }
   // Rückrufe zuerst, dann Unklares, dann der Rest – das Wichtige oben.
   const rang = { warn: 0, unklar: 1, unbekannt: 2, ungeprueft: 2, safe: 3 };
@@ -1036,6 +1049,7 @@ function renderProducts() {
       </details>
     </div>`;
   }).join('');
+  return gesichert;
 }
 
 // ---------------------------------------------------------------------
@@ -1149,7 +1163,8 @@ function switchTab(name) {
       if (aktiv) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
     }
   });
-  document.getElementById('tab-settings-mobil').classList.toggle('active', name === 'settings');
+  const zahnrad = document.getElementById('tab-settings-mobil');
+  if (zahnrad) zahnrad.classList.toggle('active', name === 'settings');
   if (name === 'recalls' && !allRecalls.length) loadRecalls();
   if (name === 'scan') renderStatus();
   App.ansichtGewechselt(name);

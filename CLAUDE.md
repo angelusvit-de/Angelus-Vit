@@ -15,7 +15,7 @@ Diese Richtlinie gilt für **jede** Änderung an der Oberfläche dieser Codebase
 | Ordner | Inhalt |
 |---|---|
 | `apps/patient/` | Oberfläche der Patienten-App (`patient.js`, `patient-erfassen.js`) |
-| `apps/kueche/` | Oberfläche der Küchen-App (`kueche.js`, `lieferschein.js`, `kueche-app.js`, `kueche-erfassen.js`, `kueche.css`) |
+| `apps/kueche/` | Oberfläche der Küchen-App (`kueche.js`, `lieferschein.js`, `kueche-app.js`, `kueche-erfassen.js`, `lager.js`, `kueche-daten.js`, `menge.js`, `kueche.css`, `menge.css`) |
 | `kern/abgleich.js` | Rückruf-Abgleich (läuft nur auf dem Server) |
 | `kern/web/` | alles Gemeinsame im Browser: Schutzcheck, MHD-Regeln, Scanner, Texterkennung, Textgröße, Ablauf (`app-kern.js`, `erfassung.js`), Designsystem (`stil.css`), Team-Werkzeuge |
 | `server.js` | ein Server für beide Apps; `APP=patient` (Standard) oder `APP=kueche` |
@@ -28,6 +28,9 @@ Diese Richtlinie gilt für **jede** Änderung an der Oberfläche dieser Codebase
 - Nirgends abfragen, welche App gerade läuft. Unterschiede liefert jede App
   über ihr Objekt `App` (Beschreibung oben in `kern/web/app-kern.js`) bzw.
   `ErfassungApp` (`kern/web/erfassung.js`).
+- Auf dem Gerät gespeichert wird nur über `kern/web/ablage.js`. Jedes
+  Speichern meldet, ob es geklappt hat. Schlägt es fehl, sagt die App das und
+  nimmt die Änderung zurück; nie so tun, als wäre gespeichert.
 - `server.js` und `package.json` bleiben im Hauptordner (Render startet dort).
 - Der Server liefert `apps/<APP>` und `kern/web` unter denselben Adressen aus
   (`/safety/…`, `/ocr/…`, `/sw.js`). Diese Adressen nicht ändern: installierte
@@ -247,8 +250,11 @@ Für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas. Start mit
 
 - Startet direkt mit der Einrichtung oder der PIN-Anmeldung. Kein Ratgeber,
   keine private Einrichtung.
-- „Zuerst verbrauchen“ steht in der Ansicht „Küche“, nicht auf der Startseite.
-  Erledigt wird dort mit Person und Uhrzeit.
+- Vier Bereiche: „Heute“ (Start, alles Offene, Rückrufe zuerst), „Annahme“
+  (Lieferung, einzelnes Produkt, Lieferscheine), „Bestand“, „Mehr“ (amtliche
+  Rückrufe, Einstellungen, Protokoll, Team, Küche zurücksetzen).
+- „Zuerst verbrauchen“ steht unter „Heute“. Erledigt wird dort mit Person und
+  Uhrzeit.
 - „Küche zurücksetzen“ (nur Küchenleitung, mit Rückfrage) löscht Team, PINs,
   Küchenprotokoll und alle Lieferscheine auf dem Gerät.
 
@@ -259,12 +265,24 @@ Für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas. Start mit
   Schutz gegen Angriffe. So auch gegenüber Nutzern formulieren.
 - Rückrufe gelten in der Küche erst als erledigt, wenn die Ware mit Person und
   Uhrzeit als ausgesondert bestätigt ist. Entscheidungen trifft die
-  Küchenleitung.
+  Küchenleitung. Ist die Ware schon verbraucht oder entsorgt, erscheint der
+  Rückruf trotzdem und bleibt offen, bis eine Person die Klärung bestätigt.
 - Keine Temperaturkontrolle (Kühlgeräte, Temperatur bei Anlieferung): am
   30.12.2026 entfernt. Nicht wieder einführen ohne neue Freigabe. Alte
   Temperatur-Einträge bleiben im Protokoll und im CSV-Export lesbar; ein altes
-  Feld `geraete` in den Küchendaten wird ignoriert. Wareneingang erfasst nur
-  Lieferant, Art der Ware und „Verpackung unbeschädigt“.
+  Feld `geraete` in den Küchendaten wird ignoriert.
+
+## Mengen (`lager.js`, `menge.js`, `kueche-daten.js`)
+
+- Rechenlogik nur in `lager.js` (rein, mit Tests), gespeicherte Küchendaten nur
+  über `kueche-daten.js`.
+- Am Produkt: `menge: { geliefert, angenommen, rest, einheit, bestaetigt }`.
+  Fehlt sie, ist die Menge unbekannt, nicht 0.
+- Einheiten: Stück, Packung, Karton, kg, Liter. Komma-Werte nur bei kg und
+  Liter. Nie umrechnen, verschiedene Einheiten nie zusammenzählen.
+- Mengen und Lieferanten gehen nie an den Server.
+- Tempo zählt: kein zusätzlicher Schritt beim Erfassen, Lieferant einmal je
+  Lieferung.
 
 ## Lieferscheine (`apps/kueche/lieferschein.js`)
 

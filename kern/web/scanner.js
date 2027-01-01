@@ -97,6 +97,7 @@ function angabenNachHinzufuegen() {
   mhdFeld('mhd-schritt').classList.remove('aktiv');
   fehlmarkenZuruecksetzen();
   document.getElementById('pruef-bereich').classList.add('nur-ergebnis');
+  App.neuesProdukt('');
 }
 // Für "Nächstes Produkt scannen": Angaben des letzten Produkts leeren
 function neuesProduktVorbereiten() {
@@ -107,6 +108,7 @@ function neuesProduktVorbereiten() {
   fehlmarkenZuruecksetzen();
   document.getElementById('pruef-bereich').classList.remove('nur-ergebnis');
   document.getElementById('pruef-bereich').hidden = true;
+  App.neuesProdukt('');
   window.scrollTo({ top: 0 });
 }
 // ---------------------------------------------------------------------
@@ -358,6 +360,7 @@ function onScanSuccess(decodedText) {
   fCharge.value = '';
 
   fBarcode.value = gs1 ? gs1.ean : roh;
+  App.neuesProdukt(fBarcode.value);
   if (navigator.vibrate) navigator.vibrate(45);
   // Name schon jetzt nachschlagen, während das Datum gescannt wird
   fehlmarkenZuruecksetzen();

@@ -65,7 +65,11 @@ const App = {
   begruessungsName: gespeicherterName,
   statusErgaenzen: baldVerbrauchenZeigen,
   nachAbgleich: offeneWarnungAbfragen,
+  neuesProdukt() {},
+  eingabenPruefen: () => true,
   nachPruefung() {},
+  gespeichert() {},
+  rueckrufOffen: p => !p.ausgesondert,
   produkteGeaendert() {},
   ansichtGewechselt() {},
 

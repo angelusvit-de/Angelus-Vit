@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="basis.js"></script>
-<title>Einkauf erfassen – Angelus Vit Küche</title>
+<script src="ablage.js"></script>
+<title>Lieferung erfassen – Angelus Vit Küche</title>
 <meta name="theme-color" content="#F7F7F5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121414" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="erfassung.css">
+<link rel="stylesheet" href="menge.css">
 </head>
 <body>
 
@@ -16,17 +18,23 @@
 </header>
 
 <main>
-  <h1>Einkauf erfassen</h1>
+  <h1>Lieferung erfassen</h1>
+
+  <div class="karte lieferung">
+    <label for="feld-lieferant">Lieferant</label>
+    <input id="feld-lieferant" list="lieferanten" autocomplete="off" placeholder="z. B. Frischedienst Müller" aria-describedby="lieferant-hilfe">
+    <datalist id="lieferanten"></datalist>
+    <p class="lieferung-hilfe" id="lieferant-hilfe">Gilt für alle Artikel, die du ab jetzt erfasst.</p>
+  </div>
 
   <div class="karte" id="arbeit">
     <p class="fortschritt" id="fortschritt"></p>
     <div class="schritt">
       <div class="schritt-nr" id="nr">1</div>
-      <div class="schritt-text" id="anweisung" aria-live="assertive">Bereit für deinen Einkauf</div>
+      <div class="schritt-text" id="anweisung" aria-live="assertive">Bereit für die Lieferung</div>
     </div>
     <p class="schritt-hilfe" id="hilfe">
-      Nimm den Einkauf auf den Tisch. Du gehst Produkt für Produkt durch —
-      die App sagt dir jedes Mal, was als Nächstes dran ist.
+      Die App führt dich Artikel für Artikel.
     </p>
 
     <div id="buehne">
@@ -42,6 +50,7 @@
       <input id="feld-name" placeholder="wird geladen …">
       <label for="feld-mhd">Mindesthaltbarkeitsdatum</label>
       <input id="feld-mhd" inputmode="numeric" placeholder="TT.MM.JJJJ">
+      <div id="menge-feld"></div>
       <label for="feld-charge">Chargennummer, falls vorhanden</label>
       <input id="feld-charge" placeholder="steht selten auf der Packung">
       <div class="reihe">
@@ -61,9 +70,11 @@
       <input id="feld-barcode" inputmode="numeric" autocomplete="off" placeholder="z. B. 4311501867658">
       <button type="submit">Weiter</button>
     </form>
+    <!-- Gleicher Artikel, zweites Haltbarkeitsdatum -->
+    <button type="button" id="btn-weiterer" class="weiterer" hidden>Mit anderem Datum noch einmal erfassen</button>
     <!-- Immer erreichbar, sobald die Kamera läuft oder etwas erfasst ist:
          beendet das Scannen und führt zu den Produkten. -->
-    <button id="btn-fertig" class="fertig" hidden>Einkauf vollständig gescannt</button>
+    <button id="btn-fertig" class="fertig" hidden>Lieferung vollständig erfasst</button>
 
     <p class="status" id="status"></p>
   </div>
@@ -76,16 +87,16 @@
     <ul id="liste"></ul>
   </div>
 
-  <!-- Zusammenfassung: erscheint, wenn der Einkauf vollständig gescannt ist -->
+  <!-- Zusammenfassung: erscheint, wenn die Lieferung vollständig erfasst ist -->
   <div class="karte" id="zusammenfassung" hidden aria-live="polite">
-    <h2 class="zus-kopf" id="zus-kopf">Wareneingang erfasst</h2>
+    <h2 class="zus-kopf" id="zus-kopf">Lieferung erfasst</h2>
     <p class="zus-text" id="zus-text"></p>
     <div class="zus-zahlen" id="zus-zahlen"></div>
     <ul id="zus-liste"></ul>
     <p class="zus-fuss">Unterstützendes Sicherheitstool – ersetzt keine individuelle ärztliche, apothekerische oder ernährungstherapeutische Beratung. Bei Fragen sprich mit deinem Behandlungsteam.</p>
     <div class="reihe">
-      <button class="haupt" id="btn-zu-produkten">Zu meinen Produkten</button>
-      <button id="btn-noch-einer">Weiteren Einkauf erfassen</button>
+      <button class="haupt" id="btn-zu-produkten">Zum Bestand</button>
+      <button id="btn-noch-einer">Weitere Lieferung erfassen</button>
     </div>
   </div>
 
@@ -105,6 +116,9 @@
   window.dispatchEvent(new Event('barcode-bereit'));
 </script>
 
+<script src="lager.js"></script>
+<script src="kueche-daten.js"></script>
+<script src="menge.js"></script>
 <script src="kueche-erfassen.js"></script>
 <script src="erfassung.js"></script>
 

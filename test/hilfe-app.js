@@ -68,7 +68,7 @@ export async function allesLaden(basis) {
   return gesehen;
 }
 
-export const GEMEINSAM = ['/stil.css', '/basis.js', '/gs1.js', '/mhd-scan.js', '/licht.js', '/schutzcheck.js',
+export const GEMEINSAM = ['/stil.css', '/basis.js', '/ablage.js', '/gs1.js', '/mhd-scan.js', '/licht.js', '/schutzcheck.js',
   '/bestaetigung.js', '/scanner.js', '/app-kern.js', '/verzehr.js', '/erfassung.js', '/erfassung.css', '/erfassen.html',
   '/manifest.json', '/sw.js', '/icon-192.png', '/icon-512.png', '/safety/safetyEngine.js', '/safety/rulesCatalog.json',
   '/safety/haltbarkeit.js', '/safety/haltbarkeit.json', '/ocr/det.onnx', '/ocr/rec.onnx', '/ocr/dict.txt'];

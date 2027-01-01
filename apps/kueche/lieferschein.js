@@ -22,7 +22,6 @@
   var STORE = 'lieferscheine';
   var MAX_SEITE = 2000;
   var JPEG_QUALITAET = 0.85;
-  var K_LIEFERANTEN = 'angelusvit.kueche.lieferanten';
   var HINWEIS = 'Bleibt nur auf diesem Gerät. Original bitte weiter aufbewahren.';
 
   var h = {};             // Verbindungen: person(), istLeitung(), protokoll(), banner()
@@ -49,15 +48,7 @@
     var d = new Date(iso);
     return d.toLocaleDateString('de-DE') + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   }
-  function lieferanten() {
-    try { var l = JSON.parse(localStorage.getItem(K_LIEFERANTEN)); return Array.isArray(l) ? l : []; } catch (e) { return []; }
-  }
-  function lieferantMerken(name) {
-    var l = lieferanten();
-    if (!name || l.indexOf(name) !== -1) return;
-    l.unshift(name);
-    try { localStorage.setItem(K_LIEFERANTEN, JSON.stringify(l.slice(0, 30))); } catch (e) {}
-  }
+  function lieferanten() { return KuecheDaten.lieferanten(); }
   function erlaubt() { return !!(h.person && h.person()); }
 
   // ------------------------------------------------------------ IndexedDB
@@ -321,7 +312,7 @@
         if (!zurueck || !zurueck.seiten || zurueck.seiten.length !== eintrag.seiten.length) {
           throw new Error('Der Eintrag ließ sich nach dem Speichern nicht wiederfinden.');
         }
-        lieferantMerken(e.lieferant);
+        KuecheDaten.lieferantMerken(e.lieferant);
         if (h.protokoll) h.protokoll('lieferschein', 'Lieferschein gespeichert: ' + e.lieferant + ', Lieferung ' + datumDe(e.lieferdatum) +
           ', ' + eintrag.seiten.length + (eintrag.seiten.length === 1 ? ' Seite' : ' Seiten'));
         fensterSchliessen();

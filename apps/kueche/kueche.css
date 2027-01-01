@@ -115,3 +115,7 @@
 }
 .we-art input:checked + span { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .we-art input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
+.kue-aufgabe-text .kue-menge { color: var(--text); font-weight: 600; }
+.kue-zurueck { padding-left: 0; }
+.row-text > span:empty { display: none; }
+#view-mehr .large-title { margin-bottom: 16px; }

@@ -3,7 +3,15 @@
  * Unterschiede liefert das Objekt "ErfassungApp", das jede App vorher lädt:
  *   aufgenommenText          Bestätigung nach jedem Produkt
  *   fertigText               Überschrift der Zusammenfassung
+ *   texte                    bereit, bereitHilfe, vollstaendig, wirdGeprueft
+ *   schrittGewechselt(s)     'aus' | 'barcode' | 'mhd' | 'pruefen'
+ *   schonErfasst(weiter)     Barcode ist in diesem Durchgang schon erfasst;
+ *                            weiter() nimmt ihn als eigenen Posten auf
+ *   felderZeigen(barcode)    die Angaben werden zur Bestätigung gezeigt
+ *   eingabenPruefen()        eigene Felder gültig? false hält "Übernehmen" an
  *   ergaenzen(eintrag, mhd)  Eintrag ergänzen, bevor er gespeichert wird
+ *   gespeichert(eintrag)     wirklich gespeichert; gibt '' oder eine Meldung zurück
+ *   zusatz(eintrag)          weitere Angabe für die Listen oder ''
  */
 (function(){
   'use strict';
@@ -56,8 +64,8 @@
   // Eine Anweisung pro Schritt, groß und eindeutig. Ruhig formuliert,
   // ohne Ausrufezeichen (CLAUDE.md).
   var TEXTE = {
-    aus:     { nr:'1', an:'Bereit für deinen Einkauf',
-               hilfe:'Leg den Einkauf auf den Tisch. Die App führt dich Produkt für Produkt: erst der Barcode, dann das Haltbarkeitsdatum. Tippe auf „Kamera starten“.' },
+    aus:     { nr:'1', an:ErfassungApp.texte.bereit,
+               hilfe:ErfassungApp.texte.bereitHilfe },
     barcode: { nr:'1', an:'Scanne jetzt den Barcode.',
                hilfe:'Halte den Strichcode des Produkts vor die Kamera. Er wird von selbst erkannt.' },
     mhd:     { nr:'2', an:'Scanne jetzt das Haltbarkeitsdatum (MHD).',
@@ -73,7 +81,7 @@
     var naechstes = s === 'barcode' && erfasst.length;
     el('anweisung').textContent = naechstes ? 'Scanne jetzt den Barcode des nächsten Produkts.' : t.an;
     el('hilfe').textContent = naechstes
-      ? 'Oder tippe unten auf „Einkauf vollständig gescannt“, wenn alles erfasst ist.'
+      ? 'Oder tippe unten auf „' + ErfassungApp.texte.vollstaendig + '“, wenn alles erfasst ist.'
       : t.hilfe;
     el('fortschritt').textContent = s === 'aus' ? ''
       : 'Produkt ' + (erfasst.length + 1) + ' · Schritt ' + t.nr + ' von 3';
@@ -95,6 +103,7 @@
     el('btn-barcode-tippen').hidden = !ohneProdukt;
     if (!ohneProdukt) el('manuell').hidden = true;
     if (s !== 'mhd') setStatus('');
+    ErfassungApp.schrittGewechselt(s);
   }
 
   // "Fertig" zeigt, solange die Kamera läuft oder schon etwas erfasst ist.
@@ -102,7 +111,7 @@
     var k = el('btn-fertig');
     k.hidden = (schritt === 'aus' && !erfasst.length);
     k.innerHTML = erfasst.length
-      ? 'Einkauf vollständig gescannt<small>' + erfasst.length + (erfasst.length === 1 ? ' Produkt' : ' Produkte') + ' erfasst – weiter zur Übersicht</small>'
+      ? ErfassungApp.texte.vollstaendig + '<small>' + erfasst.length + (erfasst.length === 1 ? ' Produkt' : ' Produkte') + ' erfasst – weiter zur Übersicht</small>'
       : 'Scannen beenden';
   }
 
@@ -226,14 +235,15 @@
   /* Der eine Ort, an dem sich entscheidet, wie viel Arbeit noch bleibt:
      Steckt im Code bereits das Haltbarkeitsdatum, ist das Produkt fertig
      erfasst. Sonst geht es wie bisher weiter zum Abscannen des Datums. */
-  function codeErkannt(roh){
+  function codeErkannt(roh, nochmal){
     var gs1 = (window.GS1 && window.GS1.lies) ? window.GS1.lies(roh) : null;
 
     var barcode = gs1 ? gs1.ean : roh.replace(/\D/g, '');
     if (!barcode || barcode.length < 8) return;
 
-    if (erfasst.some(function(p){ return p.barcode === barcode; })) {
+    if (!nochmal && erfasst.some(function(p){ return p.barcode === barcode; })) {
       setStatus('Dieses Produkt ist schon erfasst.', 'arbeitet');
+      ErfassungApp.schonErfasst(function(){ if (schritt === 'barcode' || schritt === 'aus') codeErkannt(roh, true); });
       return;
     }
 
@@ -331,6 +341,7 @@
     var text = HERKUNFT_TEXT[aktuell.herkunft] || '';
     hinweis.textContent = text;
     hinweis.style.display = text ? 'block' : 'none';
+    ErfassungApp.felderZeigen(aktuell.barcode);
 
     zeigeSchritt('pruefen');
     // Barcode und Datum sind da: Eingaben und "Übernehmen" ins Bild holen
@@ -367,10 +378,16 @@
   });
 
   el('btn-uebernehmen').addEventListener('click', function(){
-    if (!aktuell) return;
+    if (!aktuell || !ErfassungApp.eingabenPruefen()) return;
     var name   = el('feld-name').value.trim();
     var mhd    = el('feld-mhd').value.trim();
     var charge = el('feld-charge').value.trim();
+
+    // Zuerst auf dem Gerät speichern. Klappt das nicht, bleibt das Produkt
+    // stehen und gilt nicht als erfasst.
+    var eintrag = lokalAnlegen(aktuell.barcode, name, mhd, charge);
+    if (!eintrag) { setStatus(Ablage.FEHLER, 'fehler'); return; }
+    var hinweis = ErfassungApp.gespeichert(eintrag);
 
     // Zählwerk: woher kam das Datum, und musste der Mensch nachbessern?
     messung.gesamt++;
@@ -384,36 +401,34 @@
     erfasst.unshift({
       barcode: aktuell.barcode,
       name: name || 'Unbekanntes Produkt',
-      mhd: mhd, charge: charge, herkunft: aktuell.herkunft
+      mhd: mhd, charge: charge, herkunft: aktuell.herkunft, zusatz: ErfassungApp.zusatz(eintrag)
     });
     zeichne();
     // Rückruf und Schutzcheck laufen im Hintergrund, während schon das
     // nächste Produkt gescannt wird. Die Zusammenfassung wartet darauf.
     var posten = erfasst[0];
-    posten.pruefung = speichern(aktuell.barcode, name, mhd, charge)
-      .then(function(eintrag){ return pruefen(posten, eintrag); });
+    posten.pruefung = anServer(eintrag, aktuell.barcode, name, mhd, charge)
+      .then(function(){ return pruefen(posten, eintrag); });
     if (window.Bestaetigung) {
-      Bestaetigung.zeigen({ name: name || 'Unbekanntes Produkt', zeile: mhd ? 'MHD ' + mhd : '',
+      Bestaetigung.zeigen({ name: name || 'Unbekanntes Produkt', zeile: [mhd ? 'MHD ' + mhd : '', posten.zusatz].filter(Boolean).join(' · '),
                             zielText: ErfassungApp.aufgenommenText, dauer: 2500 });
     }
     neuesProdukt();
+    if (hinweis) setStatus(hinweis, 'fehler');
     // Zurück zur ersten Ansicht: Schritt 1, Kamerabild, "Barcode eintippen"
     zurArbeit();
   });
 
   // In dieselbe Produktliste schreiben, die die App unter "Produkte" zeigt.
   function lokalMerken(eintrag){
-    try {
-      var liste = JSON.parse(localStorage.getItem('angelus-products')) || [];
-      if (!Array.isArray(liste)) liste = [];
-      var maxId = liste.reduce(function(m, p){ return Math.max(m, Number(p.id) || 0); }, 0);
-      eintrag.id = maxId + 1;
-      liste.unshift(eintrag);
-      localStorage.setItem('angelus-products', JSON.stringify(liste));
-    } catch (e) {}
+    var liste = Ablage.produkte();
+    eintrag.id = liste.reduce(function(m, p){ return Math.max(m, Number(p.id) || 0); }, 0) + 1;
+    liste.unshift(eintrag);
+    return Ablage.produkteSichern(liste);
   }
 
-  async function speichern(barcode, name, mhd, charge){
+  // Gibt den gespeicherten Eintrag zurück oder null
+  function lokalAnlegen(barcode, name, mhd, charge){
     var eintrag = {
       barcode: barcode || '–', name: name || 'Unbekanntes Produkt',
       charge: charge || '–', mhd: mhd || '–', status: 'ungeprueft',
@@ -423,6 +438,10 @@
     // Haltbarkeit: zunächst nach dem Namen, nach der Prüfung mit Kategorien
     if (window.Haltbarkeit) eintrag.gruppe = Haltbarkeit.ermitteln({ name: name }, Haltbarkeit.konfig());
     ErfassungApp.ergaenzen(eintrag, mhd);
+    return lokalMerken(eintrag) ? eintrag : null;
+  }
+
+  async function anServer(eintrag, barcode, name, mhd, charge){
     try {
       var res = await fetch(API + '/api/purchases', {
         method:'POST', headers:{ 'Content-Type':'application/json' },
@@ -433,10 +452,11 @@
         })
       });
       var data = await res.json();
-      if (data && data.purchase) eintrag.serverId = data.purchase.id;
+      if (data && data.purchase) {
+        eintrag.serverId = data.purchase.id;
+        lokalAktualisieren(eintrag.id, { serverId: eintrag.serverId });
+      }
     } catch (e) { /* offline – der Eintrag bleibt wenigstens auf dem Gerät */ }
-    lokalMerken(eintrag);
-    return eintrag;
   }
 
   // ------------------------------------------------------- Prüfen im Hintergrund
@@ -462,13 +482,11 @@
   }
 
   function lokalAktualisieren(id, felder){
-    try {
-      var liste = JSON.parse(localStorage.getItem('angelus-products')) || [];
-      var p = liste.filter(function(x){ return x.id === id; })[0];
-      if (!p) return;
-      Object.assign(p, felder);
-      localStorage.setItem('angelus-products', JSON.stringify(liste));
-    } catch (e) {}
+    var liste = Ablage.produkte();
+    var p = liste.filter(function(x){ return x.id === id; })[0];
+    if (!p) return;
+    Object.assign(p, felder);
+    if (!Ablage.produkteSichern(liste)) setStatus(Ablage.FEHLER, 'fehler');
   }
 
   async function pruefen(posten, eintrag){
@@ -527,7 +545,7 @@
     document.querySelectorAll('main > .karte').forEach(function(k){ k.hidden = true; });
     var box = el('zusammenfassung');
     box.hidden = false;
-    el('zus-kopf').textContent = 'Einen Moment, dein Einkauf wird geprüft …';
+    el('zus-kopf').textContent = ErfassungApp.texte.wirdGeprueft;
     el('zus-text').textContent = '';
     el('zus-zahlen').innerHTML = '';
     el('zus-liste').innerHTML = '';
@@ -562,7 +580,7 @@
       '<div><b>' + ansehen + '</b><span>bitte ansehen</span></div>';
     el('zus-liste').innerHTML = posten.map(function(x){
       return '<li class="' + x.stufe + '"><b>' + schuetze(x.p.name) + '</b>' +
-        '<span>' + (x.p.mhd ? 'MHD ' + schuetze(x.p.mhd) : 'ohne Datum') + '</span>' +
+        '<span>' + (x.p.mhd ? 'MHD ' + schuetze(x.p.mhd) : 'ohne Datum') + (x.p.zusatz ? ' · ' + schuetze(x.p.zusatz) : '') + '</span>' +
         '<span class="zeile ' + x.r[0] + '">Rückruf: ' + schuetze(x.r[1]) + '</span>' +
         (x.a ? '<span class="zeile">Schutzcheck: ' + schuetze(x.a[1]) +
           (x.p.bericht.ampel !== 'green' && !/^nicht essen/i.test(x.p.bericht.actionDe) ? ' – ' + schuetze(x.p.bericht.actionDe) : '') + '</span>' : '') +
@@ -579,7 +597,7 @@
     el('anzahl').textContent = erfasst.length;
     fertigKnopf();
     el('liste').innerHTML = erfasst.map(function(p){
-      var zusatz = [p.mhd && 'MHD ' + p.mhd, p.charge && 'Charge ' + p.charge]
+      var zusatz = [p.zusatz, p.mhd && 'MHD ' + p.mhd, p.charge && 'Charge ' + p.charge]
         .filter(Boolean).join(' · ') || 'kein Datum';
       return '<li><b>' + schuetze(p.name) + '</b><span>' +
              schuetze(p.barcode) + ' · ' + schuetze(zusatz) +

@@ -1,0 +1,28 @@
+/* Angelus Vit Küche – Mengenfeld und Lieferant. Gilt auf der Startseite und in
+   der geführten Erfassung, deshalb die Farbnamen beider Stildateien. */
+.menge { border: 0; margin: 0 0 18px; padding: 0; min-width: 0; }
+.menge legend { font-size: 15px; font-weight: 600; padding: 0; margin: 0 0 8px 2px; }
+.menge-zeile { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; gap: 10px; }
+.menge .menge-taste {
+  width: 100%; min-height: 60px; padding: 0; border-radius: 14px; cursor: pointer;
+  border: 1.5px solid var(--line-strong, var(--linie-stark)); background: var(--surface, var(--karte));
+  color: var(--link); font-size: 30px; font-weight: 600; line-height: 1;
+}
+.menge #menge-wert { min-height: 60px; margin: 0; text-align: center; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.menge-einheiten { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.menge-einheiten label { position: relative; flex: 1 1 88px; margin: 0; display: flex; }
+.menge-einheiten input { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; min-height: 0; margin: 0; }
+.menge-einheiten span {
+  flex: 1; display: grid; place-items: center; min-height: 48px; padding: 0 8px; border-radius: 12px; cursor: pointer;
+  border: 1.5px solid var(--line-strong, var(--linie-stark)); font-size: 16px; font-weight: 600; color: var(--text-2, var(--leise));
+}
+.menge-einheiten input:checked + span {
+  border-color: var(--link); background: var(--primary-soft, var(--gruen-zart)); color: var(--link);
+}
+.menge-einheiten input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
+.menge-fehler { margin: 8px 2px 0; font-size: 15px; color: var(--ask-text, var(--gelb)); }
+.menge-fehler:empty { display: none; }
+
+.lieferung #feld-lieferant { margin-bottom: 6px; }
+.lieferung-hilfe { margin: 0 2px; font-size: 14px; color: var(--leise); }
+button.weiterer { margin-top: 12px; }

@@ -4,8 +4,10 @@
  *
  * - Ersteinrichtung: Einrichtung, Schutzstufe, Küchenleitung, Team
  * - Anmeldung: Person wählen, 4-stellige PIN; automatische Abmeldung
- * - Küche: offene Aufgaben (Rückrufe, Datum), Wareneingang, Protokoll mit
- *   Export
+ * - Heute: offene Aufgaben (Rückrufe, Datum, Zuerst verbrauchen)
+ * - Annahme: Wareneingang mit Menge, Lieferscheine
+ * - Mehr: Protokoll mit Export, Team, Einstellungen der Küche
+ * Rechnen: lager.js. Speichern: kueche-daten.js.
  *
  * Die tägliche Temperaturkontrolle (Kühlgeräte, Temperatur bei Anlieferung)
  * wurde entfernt. Alte Temperatur-Einträge bleiben im Protokoll lesbar und
@@ -19,11 +21,7 @@
 (function (global) {
   'use strict';
 
-  var K_DATEN = 'angelusvit.kueche';
-  var K_PROT = 'angelusvit.kueche.protokoll';
-  var K_SITZUNG = 'angelusvit.kueche.sitzung';      // sessionStorage
-  var K_KOHORTEN = 'angelusvit.schutz.kohorten';    // gemeinsam mit schutzcheck.js
-  var PROT_MAX = 3000;
+  var D = global.KuecheDaten;   // die eine Stelle für gespeicherte Küchendaten
 
   var ROLLEN = { leitung: 'Küchenleitung', koch: 'Koch / Köchin', hilfe: 'Küchenhilfe' };
   var ARTEN = {
@@ -52,10 +50,9 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function lade(k, std) {
-    try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? std : v; } catch (e) { return std; }
-  }
-  function sichere(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  // Nie so tun, als wäre gespeichert: false, wenn es nicht geklappt hat
+  function meldeFehler(ok) { if (!ok && h.banner) h.banner(Ablage.FEHLER, true); return ok; }
+  function sichereKueche() { return meldeFehler(D.kuecheSichern(daten)); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function $(id) { return document.getElementById(id); }
   function initialen(name) {
@@ -66,8 +63,9 @@
     return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ', ' +
       d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   }
-  function heuteIso() {
+  function heuteIso(plusTage) {
     var d = new Date();
+    d.setDate(d.getDate() + (plusTage || 0));
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
@@ -83,9 +81,7 @@
   }
 
   // ------------------------------------------------------------ Sitzung
-  function sitzung() {
-    try { return JSON.parse(sessionStorage.getItem(K_SITZUNG)); } catch (e) { return null; }
-  }
+  var sitzung = D.sitzung;
   function person() {
     var s = sitzung();
     if (!s || !daten) return null;
@@ -93,40 +89,27 @@
   }
   function istLeitung() { var p = person(); return !!p && p.rolle === 'leitung'; }
 
-  function aktivitaet() {
-    var s = sitzung();
-    if (!s) return;
-    s.zuletzt = Date.now();
-    try { sessionStorage.setItem(K_SITZUNG, JSON.stringify(s)); } catch (e) {}
-  }
-  function abgelaufen() {
-    var s = sitzung();
-    if (!s) return true;
-    var min = (daten && daten.abmeldenNachMin) || 10;
-    return Date.now() - (s.zuletzt || 0) > min * 60000;
-  }
+  function abgelaufen() { return D.sitzungAbgelaufen(daten); }
   function pruefeAbmeldung() {
     if (daten && sitzung() && abgelaufen()) abmelden('automatisch');
   }
 
   // ------------------------------------------------------------ Protokoll
-  function protokoll(typ, text) {
+  /* extra: { menge: { wert, einheit }, lieferant }. Gibt zurück, ob gespeichert. */
+  function protokoll(typ, text, extra) {
     var p = person();
-    var liste = lade(K_PROT, []);
-    liste.unshift({ zeit: new Date().toISOString(), person: p ? p.name : '–', rolle: p ? ROLLEN[p.rolle] : '', typ: typ, text: text });
-    if (liste.length > PROT_MAX) liste.length = PROT_MAX;
-    sichere(K_PROT, liste);
+    return meldeFehler(D.protokollieren(Object.assign({ person: p ? p.name : '–', rolle: p ? ROLLEN[p.rolle] : '', typ: typ, text: text }, extra)));
   }
   var TYPEN = { anmeldung: 'Anmeldung', abmeldung: 'Abmeldung', pruefung: 'Produkt geprüft', wareneingang: 'Wareneingang',
-                temperatur: 'Temperatur', lieferschein: 'Lieferschein', aussonderung: 'Ware ausgesondert', erledigt: 'Erledigt', team: 'Team', einstellung: 'Einstellung' };
+                temperatur: 'Temperatur', lieferschein: 'Lieferschein', aussonderung: 'Ware ausgesondert', rueckruf: 'Rückruf geklärt', erledigt: 'Erledigt', team: 'Team', einstellung: 'Einstellung' };
 
   function csvExport() {
-    var liste = lade(K_PROT, []);
-    var zeilen = [['Datum', 'Uhrzeit', 'Person', 'Rolle', 'Art', 'Eintrag']];
+    var liste = D.protokoll();
+    var zeilen = [Lager.CSV_KOPF];
     liste.forEach(function (e) {
       var d = new Date(e.zeit);
       zeilen.push([d.toLocaleDateString('de-DE'), d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }),
-                   e.person, e.rolle, TYPEN[e.typ] || e.typ, e.text]);
+                   e.person, e.rolle, TYPEN[e.typ] || e.typ, e.text].concat(Lager.csvMenge(e)));
     });
     var csv = '\ufeff' + zeilen.map(function (z) {
       return z.map(function (f) { return '"' + String(f == null ? '' : f).replace(/"/g, '""') + '"'; }).join(';');
@@ -298,9 +281,11 @@
       name: e.name, art: e.art, immun: e.immun, team: e.team,
       abmeldenNachMin: 10, eingerichtet: new Date().toISOString()
     };
-    sichere(K_DATEN, daten);
     // Schutzcheck: Senioren nur, wenn ausdrücklich niemand stark immungeschwächt ist
-    sichere(K_KOHORTEN, e.art === 'altenheim' && e.immun === 'nein' ? ['elderly_frail'] : []);
+    if (!D.kuecheSichern(daten) || !D.kohortenSichern(e.art === 'altenheim' && e.immun === 'nein' ? ['elderly_frail'] : [])) {
+      daten = null;
+      return fehler(Ablage.FEHLER);
+    }
     e = null;
     protokoll('einstellung', 'Küche eingerichtet: ' + daten.name);
     oberflaeche();
@@ -319,7 +304,7 @@
         return '<button type="button" class="kue-person" data-person="' + esc(p.id) + '"><span class="kue-avatar" aria-hidden="true">' + esc(initialen(p.name)) +
           '</span><span class="kue-liste-text"><strong>' + esc(p.name) + '</strong><small>' + esc(ROLLEN[p.rolle]) + '</small></span></button>';
       }).join('') + '</div>' +
-      '<p class="onb-fuss">PIN vergessen? Die Küchenleitung kann unter „Küche“ eine neue vergeben.</p>';
+      '<p class="onb-fuss">PIN vergessen? Die Küchenleitung kann unter „Mehr“ eine neue vergeben.</p>';
     zeigeOverlay(html);
     overlay().setAttribute('aria-labelledby', 'kue-titel');
     overlay().querySelectorAll('[data-person]').forEach(function (b) {
@@ -384,7 +369,7 @@
       return;
     }
     fehlversuche[wahl.id] = 0;
-    try { sessionStorage.setItem(K_SITZUNG, JSON.stringify({ personId: wahl.id, zuletzt: Date.now() })); } catch (err) {}
+    D.sitzungSichern({ personId: wahl.id, zuletzt: Date.now() });
     protokoll('anmeldung', wahl.name + ' angemeldet');
     wahl = null;
     schliesseOverlay();
@@ -402,7 +387,7 @@
   function abmelden(grund) {
     var p = person();
     if (p) protokoll('abmeldung', p.name + (grund === 'automatisch' ? ' automatisch abgemeldet (keine Bedienung)' : ' abgemeldet'));
-    try { sessionStorage.removeItem(K_SITZUNG); } catch (err) {}
+    D.sitzungBeenden();
     oberflaeche();
     sperren(grund === 'automatisch' ? 'Aus Sicherheitsgründen automatisch abgemeldet.' : '');
   }
@@ -418,7 +403,7 @@
       chip.className = 'kueche-person';
       chip.onclick = function () { abmelden(); };
       var bar = document.querySelector('.appbar');
-      if (bar) bar.insertBefore(chip, $('tab-settings-mobil'));
+      if (bar) bar.appendChild(chip);
     }
     chip.hidden = !p;
     if (p) {
@@ -428,70 +413,98 @@
     renderAnsicht();
   }
 
-  // ------------------------------------------------------------ Küche-Ansicht
+  // ------------------------------------------------------------ Heute
   function offeneAufgaben() {
     var produkte = (h.produkte && h.produkte()) || [];
-    var heute = heuteIso();
-    var morgen = (function () { var d = new Date(); d.setDate(d.getDate() + 1);
-      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
-    var rueckrufe = [], datum = [];
-    produkte.forEach(function (p) {
-      if (p.ausgesondert || p.erledigt) return;
-      if (p.status === 'warn') { rueckrufe.push(p); return; }
-      var iso = p.mhdIso || '';
-      if (iso.length === 7) iso = iso + '-31';   // nur Monat: gilt bis Monatsende
-      if (iso && iso <= morgen) datum.push({ p: p, art: iso < heute ? 'abgelaufen' : iso === heute ? 'heute' : 'morgen' });
-    });
+    var a = Lager.offeneAufgaben(produkte, heuteIso(), heuteIso(1));
     // Zuerst verbrauchen: frühe MHD-Warnung, ohne Doppelte (Rückruf und
     // "abgelaufen / heute / morgen" stehen schon oben)
     var schon = {};
-    rueckrufe.concat(datum.map(function (x) { return x.p; })).forEach(function (p) { schon[p.id] = true; });
+    a.rueckrufe.concat(a.datum).forEach(function (x) { schon[x.p.id] = true; });
     var hk = global.Haltbarkeit && Haltbarkeit.konfig();
-    var zuerst = hk ? Haltbarkeit.baldVerbrauchen(produkte, hk).filter(function (x) { return !schon[x.p.id]; }) : [];
-    return { rueckrufe: rueckrufe, datum: datum, zuerst: zuerst };
+    a.zuerst = hk ? Haltbarkeit.baldVerbrauchen(produkte, hk).filter(function (x) { return !schon[x.p.id]; }) : [];
+    return a;
   }
 
-  function renderAnsicht() {
+  // Betroffene Menge und Lieferant zu einem Rückruf
+  function rueckrufMenge(p, verbraucht) {
+    var menge = !Lager.bekannt(p) ? 'Menge unbekannt'
+      : verbraucht ? 'Geliefert: ' + Lager.geliefertText(p)
+      : 'Betroffene Restmenge: bis zu ' + Lager.restText(p);
+    return menge + ' · ' + (Lager.lieferant(p) ? 'Lieferant: ' + Lager.lieferant(p) : 'Lieferant nicht eingetragen');
+  }
+
+  var heuteHtml = '';   // zuletzt gezeichnet: nur bei Änderungen neu aufbauen
+  function renderHeute() {
     var ziel = $('kueche-inhalt');
     if (!ziel || !daten) return;
     var p = person();
     var a = offeneAufgaben();
-    var html = '<h1 class="large-title">' + esc(daten.name) + '</h1>' +
-      '<p class="lead">' + (p ? 'Angemeldet: ' + esc(p.name) + ' · ' + esc(ROLLEN[p.rolle]) : 'Nicht angemeldet') + '</p>';
-
-    // Heute zu erledigen
+    $('heute-kueche').textContent = daten.name + (p ? ' · ' + ROLLEN[p.rolle] : '');
     var anzahl = a.rueckrufe.length + a.datum.length + a.zuerst.length;
-    html += '<h2 class="group-title">Heute zu erledigen</h2><div class="card kue-karte">';
+    var html = '<h2 class="group-title">Heute zu erledigen</h2><div class="card kue-karte">';
     if (!anzahl) {
       html += '<p class="kue-leer">Nichts offen. Rückrufe und Haltbarkeit sind erledigt.</p>';
     }
-    a.rueckrufe.forEach(function (x) {
+    a.rueckrufe.forEach(function (r) {
+      var x = r.p;
       html += '<div class="kue-aufgabe rueckruf"><span class="kue-aufgabe-text"><span class="kue-label warn">Rückruf</span><strong>' + esc(x.name) +
         '</strong><small>' + esc([x.mhd && x.mhd !== '–' ? 'MHD ' + x.mhd : '', x.grund ? 'Grund: ' + x.grund : ''].filter(Boolean).join(' · ')) +
-        '</small><small>Ware sperren, nicht verwenden, Lieferant informieren.</small></span>' +
-        '<button type="button" class="button-secondary" data-aussondern="' + x.id + '">Ware ausgesondert</button></div>';
+        '</small><small class="kue-menge">' + esc(rueckrufMenge(x, r.verbraucht)) + '</small><small>' +
+        (r.verbraucht ? 'Bereits verbraucht oder entsorgt. Bitte Küchenleitung informieren und klären, ob die Ware ausgegeben wurde.'
+          : 'Ware sperren, nicht verwenden, Lieferant informieren.') + '</small></span>' +
+        (r.verbraucht ? '<button type="button" class="button-secondary" data-geklaert="' + x.id + '">Informiert und geklärt</button></div>'
+          : '<button type="button" class="button-secondary" data-aussondern="' + x.id + '">Ware ausgesondert</button></div>');
     });
     a.datum.forEach(function (x) {
       var text = x.art === 'abgelaufen' ? 'Datum abgelaufen' : x.art === 'heute' ? 'Datum läuft heute ab' : 'Datum läuft morgen ab';
       html += '<div class="kue-aufgabe"><span class="kue-aufgabe-text"><span class="kue-label">' + esc(text) + '</span><strong>' + esc(x.p.name) +
-        '</strong><small>MHD ' + esc(x.p.mhd) + '</small></span>' +
+        '</strong><small>MHD ' + esc(x.p.mhd) + ' · ' + esc(Lager.restText(x.p)) + '</small></span>' +
         '<button type="button" class="button-secondary" data-erledigt="' + x.p.id + '">Verbraucht oder entsorgt</button></div>';
     });
     if (a.zuerst.length) {
       html += '<p class="kue-unter">Zuerst verbrauchen</p>';
       a.zuerst.forEach(function (x) {
         html += '<div class="kue-aufgabe"><span class="kue-aufgabe-text"><strong>' + esc(x.p.name) + '</strong><small>' +
-          esc(Haltbarkeit.text(x.b)) + '</small>' + (x.p.mhd && x.p.mhd !== '–' ? '<small>MHD ' + esc(x.p.mhd) + '</small>' : '') + '</span>' +
+          esc(Haltbarkeit.text(x.b)) + '</small><small>' + (x.p.mhd && x.p.mhd !== '–' ? 'MHD ' + esc(x.p.mhd) + ' · ' : '') + esc(Lager.restText(x.p)) + '</small></span>' +
           '<button type="button" class="button-secondary" data-erledigt="' + x.p.id + '">Verbraucht oder entsorgt</button></div>';
       });
     }
     html += '</div>';
+    if (html === heuteHtml) return;
+    heuteHtml = html;
+    ziel.innerHTML = html;
+    bindeHeute(ziel);
+  }
 
-    // Lieferscheine (lieferschein.js, nur angemeldet)
-    html += '<div id="ls-bereich"></div>';
+  // Ohne Produkte führt die Statuskarte zur Annahme, sonst wie gewohnt
+  function statusTippen() {
+    if (((h.produkte && h.produkte()) || []).length) statusKarteTippen(); else switchTab('scan');
+  }
+
+  // ------------------------------------------------------------ Annahme
+  function renderAnnahme() {
+    var ziel = $('ls-bereich');
+    if (!ziel) return;
+    if (!global.Lieferschein || !person()) { ziel.innerHTML = ''; return; }
+    Lieferschein.render(ziel, {
+      person: person, istLeitung: istLeitung, protokoll: protokoll,
+      banner: h.banner, nachAenderung: renderAnnahme
+    });
+  }
+
+  // ------------------------------------------------------------ Mehr
+  function renderAnsicht() { renderHeute(); renderAnnahme(); renderMehr(); }
+
+  function renderMehr() {
+    var ziel = $('mehr-inhalt');
+    if (!ziel || !daten) return;
+    var p = person();
+    $('mehr-person').textContent = p ? 'Angemeldet: ' + p.name + ' · ' + ROLLEN[p.rolle] : 'Nicht angemeldet';
+    var html = '';
 
     // Protokoll
-    var prot = lade(K_PROT, []);
+    var prot = D.protokoll();
     html += '<h2 class="group-title">Protokoll</h2><div class="card kue-karte">' +
       '<p class="kue-leer">Wer hat wann was geprüft, eingetragen oder ausgesondert. Bleibt nur auf diesem Gerät.</p><ol class="kue-prot">' +
       prot.slice(0, 25).map(function (x) {
@@ -523,42 +536,58 @@
         '<button type="button" class="kue-text-btn kue-gefahr" id="kue-zuruecksetzen">Küche zurücksetzen und alle Küchendaten löschen</button></div>';
     }
     ziel.innerHTML = html;
-    bindeAnsicht(ziel);
-    if (global.Lieferschein && p) {
-      Lieferschein.render($('ls-bereich'), {
-        person: person, istLeitung: istLeitung, protokoll: protokoll,
-        banner: h.banner, nachAenderung: renderAnsicht
-      });
-    }
+    bindeMehr(ziel);
   }
 
-  function produktMarkieren(id, feld, typ, text) {
+  function kopieren(p) { return JSON.parse(JSON.stringify(p)); }
+
+  /* Bestätigung am Produkt mit Person und Uhrzeit, dazu das Protokoll.
+   * Lässt sich eines von beiden nicht speichern, gilt nichts davon. */
+  function bestaetigen(id, aendern, typ, text) {
     var liste = (h.produkte && h.produkte()) || [];
     var p = liste.filter(function (x) { return String(x.id) === String(id); })[0];
     var wer = person();
-    if (!p || !wer) return;
-    p[feld] = { von: wer.name, zeit: new Date().toISOString() };
-    protokoll(typ, text + ': ' + p.name + (p.mhd && p.mhd !== '–' ? ' (MHD ' + p.mhd + ')' : ''));
-    if (h.speichern) h.speichern();
-    renderAnsicht();
+    if (!p || !wer || !h.speichern) return;
+    var vorher = kopieren(p);
+    // Betroffene Menge: der Rest, bei schon verbrauchter Ware die gelieferte
+    var menge = Lager.bekannt(p) ? { wert: Lager.istVerbraucht(p) ? p.menge.geliefert : p.menge.rest, einheit: p.menge.einheit } : null;
+    Object.assign(p, aendern(p, wer.name, new Date().toISOString()));
+    var ok = h.speichern() && protokoll(typ, text + ': ' + p.name + (p.mhd && p.mhd !== '–' ? ' (MHD ' + p.mhd + ')' : '') +
+      ', ' + (menge ? Lager.mengeText(menge.wert, menge.einheit) : 'Menge unbekannt'), { menge: menge, lieferant: Lager.lieferant(p) });
+    if (!ok) {
+      Object.keys(p).forEach(function (k) { delete p[k]; });
+      Object.assign(p, vorher);
+      h.speichern();
+      meldeFehler(false);
+    }
+    renderHeute();
   }
 
-  function bindeAnsicht(ziel) {
-    ziel.querySelectorAll('[data-aussondern]').forEach(function (b) {
-      b.onclick = function () { produktMarkieren(b.dataset.aussondern, 'ausgesondert', 'aussonderung', 'Ware wegen Rückruf ausgesondert'); };
+  function bindeHeute(ziel) {
+    function je(name, tun) {
+      ziel.querySelectorAll('[data-' + name + ']').forEach(function (b) { b.onclick = function () { tun(b.dataset[name]); }; });
+    }
+    je('aussondern', function (id) {
+      bestaetigen(id, function (p, von, zeit) { return { ausgesondert: { von: von, zeit: zeit } }; }, 'aussonderung', 'Ware wegen Rückruf ausgesondert');
     });
-    ziel.querySelectorAll('[data-erledigt]').forEach(function (b) {
-      b.onclick = function () { produktMarkieren(b.dataset.erledigt, 'erledigt', 'erledigt', 'Verbraucht oder entsorgt'); };
+    je('geklaert', function (id) {
+      bestaetigen(id, function (p, von, zeit) { return { rueckrufGeklaert: { von: von, zeit: zeit } }; }, 'rueckruf',
+        'Rückruf nach Verbrauch: Küchenleitung informiert und Ausgabe geklärt');
     });
+    je('erledigt', function (id) { bestaetigen(id, Lager.verbrauchen, 'erledigt', 'Verbraucht oder entsorgt'); });
+  }
+
+  function bindeMehr(ziel) {
     var ex = $('kue-export'); if (ex) ex.onclick = csvExport;
     ziel.querySelectorAll('[data-person-weg]').forEach(function (b) {
       b.onclick = function () {
         var t = daten.team.filter(function (x) { return x.id === b.dataset.personWeg; })[0];
         if (!t || !global.confirm(t.name + ' aus dem Team entfernen? Einträge im Protokoll bleiben erhalten.')) return;
-        daten.team = daten.team.filter(function (x) { return x.id !== t.id; });
-        sichere(K_DATEN, daten);
+        var vorher = daten.team;
+        daten.team = vorher.filter(function (x) { return x.id !== t.id; });
+        if (!sichereKueche()) { daten.team = vorher; return; }
         protokoll('team', t.name + ' entfernt');
-        renderAnsicht();
+        renderMehr();
       };
     });
     ziel.querySelectorAll('[data-neue-pin]').forEach(function (b) {
@@ -571,10 +600,12 @@
         $('kue-np-ok').onclick = async function () {
           var pin = pinLesen('kue-np');
           if (pin.fehler) { $('kue-np-fehler').textContent = pin.fehler; return; }
-          t.salz = uid(); t.pin = await pinHash(pin.pin, t.salz);
-          sichere(K_DATEN, daten);
+          var alt = { salz: t.salz, pin: t.pin };
+          var salz = uid();
+          Object.assign(t, { salz: salz, pin: await pinHash(pin.pin, salz) });
+          if (!sichereKueche()) { Object.assign(t, alt); return; }
           protokoll('team', 'Neue PIN für ' + t.name);
-          renderAnsicht();
+          renderMehr();
           if (h.banner) h.banner('Neue PIN für ' + t.name + ' gespeichert.', true);
         };
       };
@@ -587,22 +618,22 @@
       var pin = pinLesen('kue-p');
       if (pin.fehler) { f.textContent = pin.fehler; return; }
       daten.team.push(await personMitPin(name, $('kue-p-rolle').value, pin.pin));
-      sichere(K_DATEN, daten);
+      if (!sichereKueche()) { daten.team.pop(); return; }
       protokoll('team', name + ' hinzugefügt (' + ROLLEN[$('kue-p-rolle').value] + ')');
-      renderAnsicht();
+      renderMehr();
     };
     var ab = $('kue-abmelden');
     if (ab) ab.onchange = function () {
+      var vorher = daten.abmeldenNachMin;
       daten.abmeldenNachMin = +ab.value;
-      sichere(K_DATEN, daten);
+      if (!sichereKueche()) { daten.abmeldenNachMin = vorher; renderMehr(); return; }
       protokoll('einstellung', 'Automatische Abmeldung nach ' + ab.value + ' Minuten');
     };
     var ende = $('kue-zuruecksetzen');
     if (ende) ende.onclick = function () {
       if (!global.confirm('Küche zurücksetzen? Team, PINs, das Küchenprotokoll und alle Lieferscheine werden auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Vorher das Protokoll als Tabelle speichern und Lieferscheine bei Bedarf teilen.')) return;
       var fertig = function () {
-        [K_DATEN, K_PROT].forEach(function (k) { try { localStorage.removeItem(k); } catch (err) {} });
-        try { sessionStorage.removeItem(K_SITZUNG); } catch (err) {}
+        D.zuruecksetzen();
         location.reload();
       };
       if (global.Lieferschein) Lieferschein.allesLoeschen().then(fertig); else fertig();
@@ -626,45 +657,51 @@
     $('we-verpackung').checked = true;
   }
 
-  /* Aus checkProduct: Eintrag um Person und Wareneingang ergänzen, protokollieren. */
-  function nachPruefung(eintrag, status) {
+  /* Aus checkProduct, vor dem Speichern: Person, Menge, Wareneingang. */
+  function nachPruefung(eintrag) {
     var p = person();
     if (p) eintrag.erfasstVon = p.name;
     // Art der Ware merken (auch ohne Lieferant): hilft bei der Haltbarkeit
-    var art = warenart();
-    if (art) eintrag.warenart = art;
+    eintrag.warenart = warenart();
+    var m = MengenFeld.lesen();
+    if (m) eintrag.menge = Lager.neueMenge(m.wert, m.einheit, p ? p.name : '', new Date().toISOString());
     var we = wareneingangLesen();
+    if (we) eintrag.wareneingang = we;
+  }
+
+  /* Der Eintrag ist gespeichert: jetzt ins Protokoll. */
+  function gespeichert(eintrag, status) {
+    var we = eintrag.wareneingang;
     var ergebnis = { warn: 'Rückruf', unklar: 'unklar', unbekannt: 'unbekannt', safe: 'kein Rückruf' }[status] || status;
-    var text = eintrag.name + (eintrag.mhd && eintrag.mhd !== '–' ? ', MHD ' + eintrag.mhd : '') + ' – ' + ergebnis;
+    protokoll(we ? 'wareneingang' : 'pruefung', [eintrag.name + (eintrag.mhd && eintrag.mhd !== '–' ? ', MHD ' + eintrag.mhd : ''),
+      Lager.geliefertText(eintrag), ergebnis].join(' – ') + (we ? ' · ' + [we.lieferant ? 'Lieferant ' + we.lieferant : '', WARENARTEN[we.art].label,
+      we.verpackungOk ? '' : 'Verpackung beschädigt'].filter(Boolean).join(', ') : ''),
+      { menge: eintrag.menge ? { wert: eintrag.menge.geliefert, einheit: eintrag.menge.einheit } : null, lieferant: Lager.lieferant(eintrag) });
+    if (eintrag.menge) D.einheitMerken(eintrag.barcode, eintrag.menge.einheit);
     if (we) {
-      eintrag.wareneingang = we;
-      var teile = [we.lieferant ? 'Lieferant ' + we.lieferant : '', WARENARTEN[we.art].label,
-        we.verpackungOk ? '' : 'Verpackung beschädigt'].filter(Boolean);
-      protokoll('wareneingang', text + ' · ' + teile.join(', '));
-      var liste = lade('angelusvit.kueche.lieferanten', []);
-      if (we.lieferant && liste.indexOf(we.lieferant) === -1) { liste.unshift(we.lieferant); sichere('angelusvit.kueche.lieferanten', liste.slice(0, 30)); }
+      D.lieferantMerken(we.lieferant);
       lieferantenListe();
       wareneingangLeeren();
-    } else {
-      protokoll('pruefung', text);
     }
   }
 
   function lieferantenListe() {
     var dl = $('we-lieferanten');
     if (!dl) return;
-    dl.innerHTML = lade('angelusvit.kueche.lieferanten', []).map(function (l) { return '<option value="' + esc(l) + '">'; }).join('');
+    dl.innerHTML = D.lieferanten().map(function (l) { return '<option value="' + esc(l) + '">'; }).join('');
   }
 
   // ------------------------------------------------------------ Start
   function start(verbindungen) {
     h = verbindungen || {};
-    daten = lade(K_DATEN, null);
+    daten = D.kueche();
     lieferantenListe();
+    MengenFeld.aufbauen($('menge-feld'));
+    $('input-barcode').addEventListener('change', function () { MengenFeld.einheitVorschlagen($('input-barcode').value.trim()); });
     oberflaeche();
     if (!daten) return einrichten();
     if (!sitzung() || abgelaufen()) {
-      try { sessionStorage.removeItem(K_SITZUNG); } catch (err) {}
+      D.sitzungBeenden();
       sperren();
     }
     ueberwachen();
@@ -675,13 +712,13 @@
   function ueberwachen() {
     if (ueberwacht) return;
     ueberwacht = true;
-    ['pointerdown', 'keydown'].forEach(function (t) { document.addEventListener(t, aktivitaet, { passive: true }); });
+    ['pointerdown', 'keydown'].forEach(function (t) { document.addEventListener(t, D.aktivitaet, { passive: true }); });
     aktivitaetTimer = setInterval(pruefeAbmeldung, 30000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) pruefeAbmeldung(); });
   }
 
   // Sofort laden, damit die App schon beim ersten Zeichnen die Küche kennt
-  daten = lade(K_DATEN, null);
+  daten = D.kueche();
 
   global.Kueche = {
     start: start,
@@ -689,7 +726,11 @@
     istLeitung: istLeitung,
     abmelden: abmelden,
     nachPruefung: nachPruefung,
-    renderAnsicht: renderAnsicht,
+    gespeichert: gespeichert,
+    renderHeute: renderHeute,
+    statusTippen: statusTippen,
+    renderAnnahme: renderAnnahme,
+    renderMehr: renderMehr,
     protokoll: protokoll
   };
 })(window);
