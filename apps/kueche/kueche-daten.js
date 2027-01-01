@@ -14,6 +14,7 @@
     lieferanten: 'angelusvit.kueche.lieferanten',
     einheiten: 'angelusvit.kueche.einheiten',
     reklamationen: 'angelusvit.kueche.reklamationen',
+    schritt: 'angelusvit.kueche.letzterschritt',
     kohorten: 'angelusvit.schutz.kohorten'      // gemeinsam mit schutzcheck.js
   };
   var SITZUNG = 'angelusvit.kueche.sitzung';    // sessionStorage
@@ -88,9 +89,15 @@
     return A.schreiben(K.einheiten, l.slice(0, EINHEITEN_MAX));
   }
 
+  // ------------------------------------------------------------ Letzter Schritt im Bestand
+  function letzterSchritt() { return A.lesen(K.schritt, null); }
+  /* Ohne gespeicherten Schritt gibt es nur kein "Rückgängig"; der Bestand selbst
+   * ist da schon gesichert. Ein älterer Schritt darf dann nicht stehen bleiben. */
+  function schrittSichern(s) { if (!s || !A.schreiben(K.schritt, s)) A.entfernen(K.schritt); }
+
   /* "Küche zurücksetzen" */
   function zuruecksetzen() {
-    [K.kueche, K.protokoll, K.einheiten, K.reklamationen].forEach(A.entfernen);
+    [K.kueche, K.protokoll, K.einheiten, K.reklamationen, K.schritt].forEach(A.entfernen);
     sitzungBeenden();
   }
 
@@ -99,6 +106,7 @@
     sitzung: sitzung, sitzungSichern: sitzungSichern, sitzungBeenden: sitzungBeenden,
     aktivitaet: aktivitaet, sitzungAbgelaufen: sitzungAbgelaufen,
     reklamationen: reklamationen, reklamationenSichern: reklamationenSichern,
+    letzterSchritt: letzterSchritt, schrittSichern: schrittSichern,
     protokoll: protokoll, protokollieren: protokollieren,
     lieferanten: lieferanten, lieferantMerken: lieferantMerken,
     einheitFuer: einheitFuer, einheitMerken: einheitMerken, zuruecksetzen: zuruecksetzen

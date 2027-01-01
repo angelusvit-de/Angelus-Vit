@@ -39,28 +39,15 @@ const App = {
   ansichtGewechselt(name) {
     if (name === 'kueche') Kueche.renderHeute();
     if (name === 'scan') Kueche.renderAnnahme();
+    if (name === 'products') Bestand.oeffnen();
     if (name === 'mehr') Kueche.renderMehr();
     // Rückrufe und Einstellungen liegen unter "Mehr"
     if (name === 'recalls' || name === 'settings') document.getElementById('tab-mehr').classList.add('active');
   },
 
-  // Verbraucht oder entsorgt wird unter "Heute" bestätigt, mit Person und Zeit
-  verbrauchtKnopf: () => '',
-  karteHerkunft: p => `<p class="karten-info">${esc([Lager.istVerbraucht(p) ? 'Verbraucht oder entsorgt' : '',
-    Lager.bekannt(p) ? 'Rest: ' + Lager.restText(p) + ' von ' + Lager.angenommenText(p) : 'Menge unbekannt',
-    (p.maengel || []).length ? 'Gemeldet: ' + p.maengel.map(m => Lager.mangelText(m, p.menge.einheit)).join('; ') : '',
-    Lager.lieferant(p) ? 'Lieferant ' + Lager.lieferant(p) : '', p.erfasstVon ? 'Geprüft von ' + p.erfasstVon : ''].filter(Boolean).join(' · '))}</p>`,
-  rueckrufKarte: p => {
-    const wann = b => esc(b.von) + ' am ' + esc(new Date(b.zeit).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }));
-    const text = p.ausgesondert ? 'Ausgesondert von ' + wann(p.ausgesondert)
-      : p.rueckrufGeklaert ? 'Nach Verbrauch geklärt von ' + wann(p.rueckrufGeklaert)
-      : Lager.istVerbraucht(p) ? 'Bereits verbraucht oder entsorgt. Bitte Küchenleitung informieren, klären, ob die Ware ausgegeben wurde, und unter „Heute“ bestätigen.'
-      : 'Noch nicht ausgesondert. Ware sperren und unter „Heute“ bestätigen. Wurde davon schon ausgegeben, Pflege- oder Heimleitung informieren.';
-    return `${p.grund ? `<p style="margin:10px 0 0;">Grund: ${esc(p.grund)}</p>` : ''}
-      <p class="verzehr-info">${text}</p>
-      ${Lager.rueckrufOffen(p) ? `<button class="btn btn-secondary" style="margin-top:12px;" onclick="switchTab('kueche')">Zu „Heute“</button>` : ''}`;
-  },
-  rueckrufDetails: () => ''
+  // Der Bestand zeichnet seine Liste selbst (bestand.js)
+  listeZeichnen: ziel => Bestand.zeichnen(ziel, products),
+  verbrauchtKnopf: () => ''
 };
 
 appStarten();

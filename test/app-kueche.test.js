@@ -16,7 +16,7 @@ test('Küchen-App lädt vollständig', async () => {
   try {
     const dateien = await allesLaden(s.basis);
     for (const p of [...GEMEINSAM, '/kueche.js', '/lieferschein.js', '/kueche.css', '/kueche-app.js', '/kueche-erfassen.js',
-      '/lager.js', '/kueche-daten.js', '/menge.js', '/menge.css', '/bilder.js', '/fenster.js', '/fotos.js', '/annahme.js', '/reklamation.js']) {
+      '/lager.js', '/kueche-daten.js', '/menge.js', '/menge.css', '/bilder.js', '/fenster.js', '/fotos.js', '/annahme.js', '/reklamation.js', '/bestand.js']) {
       assert.ok(dateien.has(p), `${p} ist nicht eingebunden`);
     }
     assert.equal(JSON.parse(dateien.get('/manifest.json')).name, 'Angelus Vit Küche');

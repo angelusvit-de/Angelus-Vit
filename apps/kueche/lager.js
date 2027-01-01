@@ -1,7 +1,7 @@
 /* Angelus Vit Küche – Rechenlogik für Mengen und offene Aufgaben.
  *
  * Reine Logik: keine Oberfläche, kein Speicher, kein Netz. Auch Mängel bei der
- * Annahme und Reklamationen werden hier berechnet.
+ * Annahme, Reklamationen und der Bestand werden hier berechnet.
  *
  * Datenform am Produkt:
  *   menge: { geliefert, angenommen, rest, einheit, bestaetigt: { von, zeit } }
@@ -29,8 +29,8 @@
   // Auf Tausendstel runden, damit 0,1 + 0,2 genau 0,3 ergibt
   function rund(n) { return Math.round(n * 1000) / 1000; }
 
-  /* Eingabe lesen: { wert } oder { fehler }. */
-  function mengeLesen(text, einheitId) {
+  /* Eingabe lesen: { wert } oder { fehler }. mitNull: 0 ist erlaubt (Rest). */
+  function mengeLesen(text, einheitId, mitNull) {
     var e = einheit(einheitId);
     if (!e) return { fehler: 'Bitte eine Einheit wählen.' };
     var t = String(text == null ? '' : text).trim();
@@ -40,16 +40,19 @@
     var n = Number(t.replace(',', '.'));
     if (!e.komma && n !== Math.floor(n)) return { fehler: 'Komma-Werte gibt es nur bei kg und Liter.' };
     if (e.komma && !/^\d+([.,]\d{1,3})?$/.test(t)) return { fehler: 'Bitte höchstens drei Stellen nach dem Komma.' };
+    if (n === 0 && mitNull) return { wert: 0 };
     if (n <= 0) return { fehler: 'Die Menge muss größer als 0 sein.' };
     if (n > HOECHSTENS) return { fehler: 'Die Menge ist zu groß. Bitte prüfen.' };
     return { wert: rund(n) };
   }
 
-  /* Plus und Minus: in ganzen Schritten, nie auf 0 oder darunter. */
-  function schritt(text, einheitId, richtung) {
-    var g = mengeLesen(text, einheitId);
+  /* Plus und Minus: in ganzen Schritten, nie auf 0 oder darunter. Mit mitNull
+   * geht es bis 0. Nie negativ. */
+  function schritt(text, einheitId, richtung, mitNull) {
+    var g = mengeLesen(text, einheitId, mitNull);
     if (g.fehler) return 1;
     var n = rund(g.wert + richtung);
+    if (mitNull && n <= 0) return 0;
     return n <= 0 || n > HOECHSTENS ? g.wert : n;
   }
 
@@ -97,7 +100,100 @@
     if (bekannt(p)) neu.menge = Object.assign({}, p.menge, { rest: 0, bestaetigt: { von: von, zeit: zeit } });
     return neu;
   }
+  /* "Rest angeben". 0 ergibt genau denselben Stand wie "Aufgebraucht". War die
+   * Menge unbekannt, bleibt unbekannt, wie viel angenommen wurde. Ungültige
+   * Werte (negativ, keine Zahl, unbekannte Einheit) ergeben null. */
+  function restSetzen(p, wert, einheitId, von, zeit) {
+    if (!istZahl(wert) || !einheit(einheitId)) return null;
+    if (bekannt(p) && p.menge.einheit !== einheitId) return null;   // nie umrechnen
+    if (wert === 0) return verbrauchen(p, von, zeit);
+    var neu = Object.assign({}, p);
+    neu.menge = Object.assign({ geliefert: null, angenommen: null }, p.menge, { rest: rund(wert), einheit: einheitId, bestaetigt: { von: von, zeit: zeit } });
+    return neu;
+  }
+  // Mehr Rest als angenommen: kann stimmen, aber bitte nachfragen
+  function restZuGross(p, wert) { return bekannt(p) && istZahl(p.menge.angenommen) && wert > p.menge.angenommen; }
+
+  /* Der letzte Schritt ("Aufgebraucht", "Rest angeben") lässt sich zurücknehmen,
+   * solange sich am Produkt seitdem nichts davon geändert hat. */
+  function mengenStand(p) { return { menge: p.menge || null, erledigt: p.erledigt || null }; }
+  function schrittMerken(vorher, nachher, text, zeit) {
+    return { id: nachher.id, text: text, zeit: zeit, vorher: mengenStand(vorher), nachher: mengenStand(nachher) };
+  }
+  function ruecknehmbar(s, p) {
+    return !!(s && p && String(p.id) === String(s.id) && !p.ausgesondert && !p.rueckrufGeklaert &&
+      JSON.stringify(mengenStand(p)) === JSON.stringify(s.nachher));
+  }
+  function zuruecknehmen(s, p) {
+    var neu = Object.assign({}, p);
+    ['menge', 'erledigt'].forEach(function (k) { if (s.vorher[k]) neu[k] = s.vorher[k]; else delete neu[k]; });
+    return neu;
+  }
+
   function istVerbraucht(p) { return !!(p && (p.erledigt || p.verbraucht)); }
+
+  // ------------------------------------------------------------ Datum
+  /* Letzter gültiger Tag als 'JJJJ-MM-TT' oder ''. Nur Monat: gilt bis
+   * Monatsende. Ältere Produkte haben nur mhd (TT.MM.JJJJ, MM.JJJJ). */
+  function ablauf(p) {
+    var iso = (p && p.mhdIso) || '', m;
+    if (!iso && (m = /^(?:(\d{2})\.)?(\d{2})\.(\d{4})$/.exec(String((p && p.mhd) || '').trim()))) iso = m[3] + '-' + m[2] + (m[1] ? '-' + m[1] : '');
+    if (!(m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(iso))) return '';
+    var letzter = new Date(Date.UTC(+m[1], +m[2], 0)).getUTCDate();
+    if (+m[2] < 1 || +m[2] > 12 || (m[3] && (+m[3] < 1 || +m[3] > letzter))) return '';
+    return m[3] ? iso : iso + '-' + letzter;
+  }
+
+  // ------------------------------------------------------------ Bestand
+  /* 'rueckruf'   offener Rückruf, auch nach Verbrauch: bleibt sichtbar
+   * 'erledigt'   aufgebraucht, entsorgt oder ausgesondert
+   * 'abgelaufen' bleibt sichtbar, zählt nicht als verfügbar
+   * 'da'         verfügbar */
+  function zustand(p, heute) {
+    if (rueckrufOffen(p)) return 'rueckruf';
+    if (istVerbraucht(p) || p.ausgesondert || p.status === 'warn') return 'erledigt';
+    var iso = ablauf(p);
+    return iso && iso < heute ? 'abgelaufen' : 'da';
+  }
+
+  /* Gleicher Barcode gehört zusammen, ohne Barcode der gleiche Name. Ware ohne
+   * beides bleibt für sich. */
+  function artikelSchluessel(p) {
+    var code = String((p && p.barcode) || '').trim(), name = String((p && p.name) || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (code && code !== '–') return 'b:' + code;
+    return name && name !== 'unbekanntes produkt' ? 'n:' + name : 'i:' + p.id;
+  }
+
+  /* Artikel mit ihren Lieferungen, frühestes MHD zuerst:
+   * [{ schluessel, name, posten: [{ p, zustand, ablauf }], erledigt: [p],
+   *    verfuegbar: { je, unbekannt }, ablauf }]
+   * Artikel mit Rückruf zuerst, dann mit abgelaufener Ware, dann nach Name. */
+  function bestand(produkte, heute) {
+    var je = {}, artikel = [];
+    (produkte || []).forEach(function (p) {
+      var k = artikelSchluessel(p), a = je[k];
+      if (!a) { a = je[k] = { schluessel: k, name: '', posten: [], erledigt: [] }; artikel.push(a); }
+      if (!a.name || a.name === 'Unbekanntes Produkt') a.name = p.name || 'Unbekanntes Produkt';
+      var z = zustand(p, heute);
+      if (z === 'erledigt') a.erledigt.push(p);
+      else a.posten.push({ p: p, zustand: z, ablauf: ablauf(p) });
+    });
+    artikel.forEach(function (a) {
+      a.posten.sort(function (x, y) { return (x.ablauf || '9') < (y.ablauf || '9') ? -1 : (x.ablauf || '9') > (y.ablauf || '9') ? 1 : 0; });
+      var da = a.posten.filter(function (x) { return x.zustand === 'da'; });
+      a.verfuegbar = summen(da.map(function (x) { return x.p; }));
+      a.ablauf = da.length ? da[0].ablauf : '';
+      a.rang = a.posten.some(function (x) { return x.zustand === 'rueckruf'; }) ? 0 : a.posten.some(function (x) { return x.zustand === 'abgelaufen'; }) ? 1 : 2;
+    });
+    return artikel.sort(function (a, b) { return a.rang - b.rang || a.name.localeCompare(b.name, 'de'); });
+  }
+
+  /* "9 Kartons und 2,5 kg", dazu Lieferungen mit unbekannter Menge */
+  function verfuegbarText(s) {
+    var teile = s.je.map(function (x) { return mengeText(x.menge, x.einheit); });
+    if (s.unbekannt) teile.push(s.je.length || s.unbekannt > 1 ? s.unbekannt + (s.unbekannt === 1 ? ' Lieferung' : ' Lieferungen') + ' mit unbekannter Menge' : 'Menge unbekannt');
+    return teile.join(' und ') || 'nichts';
+  }
 
   // ------------------------------------------------------------ Aufgaben
   /* Ein Rückruf ist erst erledigt, wenn eine Person die Ware als ausgesondert
@@ -113,9 +209,8 @@
         if (rueckrufOffen(p)) rueckrufe.push({ p: p, verbraucht: istVerbraucht(p) });
         return;
       }
-      if (p.ausgesondert || p.erledigt) return;
-      var iso = p.mhdIso || '';
-      if (iso.length === 7) iso += '-31';   // nur Monat: gilt bis Monatsende
+      if (p.ausgesondert || istVerbraucht(p)) return;
+      var iso = ablauf(p);
       if (iso && iso <= morgen) datum.push({ p: p, art: iso < heute ? 'abgelaufen' : iso === heute ? 'heute' : 'morgen' });
     });
     return { rueckrufe: rueckrufe, datum: datum };
@@ -202,6 +297,8 @@
     zahlText: zahlText, mengeText: mengeText, neueMenge: neueMenge, bekannt: bekannt,
     restText: restText, angenommenText: angenommenText, lieferant: lieferant, summen: summen,
     verbrauchen: verbrauchen, istVerbraucht: istVerbraucht, rueckrufOffen: rueckrufOffen,
+    restSetzen: restSetzen, restZuGross: restZuGross, schrittMerken: schrittMerken, ruecknehmbar: ruecknehmbar, zuruecknehmen: zuruecknehmen,
+    ablauf: ablauf, zustand: zustand, artikelSchluessel: artikelSchluessel, bestand: bestand, verfuegbarText: verfuegbarText,
     offeneAufgaben: offeneAufgaben, GRUENDE: GRUENDE, grundText: grundText, BEHANDLUNG: BEHANDLUNG,
     behandlungFuer: behandlungFuer, annahme: annahme, mangelText: mangelText, STAENDE: STAENDE, stand: stand,
     offeneTage: offeneTage, erinnern: erinnern, lieferantenText: lieferantenText, datumDe: datumDe, CSV_KOPF: CSV_KOPF, csvMenge: csvMenge

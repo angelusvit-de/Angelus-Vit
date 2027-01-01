@@ -68,6 +68,7 @@ const App = {
   neuesProdukt() {},
   eingabenPruefen: () => true,
   verpackungBeschaedigt: () => false,
+  listeZeichnen: () => false,
   nachPruefung() {},
   gespeichert: () => '',
   rueckrufOffen: p => !p.ausgesondert,

@@ -6,6 +6,7 @@
  *   titel      Beschriftung
  *   einheit    Funktion: feste Einheit von woanders (dann keine Auswahl)
  *   geaendert  Funktion nach jeder Änderung
+ *   mitNull    true: 0 ist erlaubt (Rest)
  * })
  */
 (function (global) {
@@ -40,7 +41,7 @@
     });
 
     function schritt(richtung) {
-      feld.value = Lager.zahlText(Lager.schritt(feld.value, einheit(), richtung));
+      feld.value = Lager.zahlText(Lager.schritt(feld.value, einheit(), richtung, o.mitNull));
       el('fehler').textContent = '';
       geaendert();
     }
@@ -62,7 +63,7 @@
     }
     /* Fehlertext oder ''. Ein Fehler wird auch am Feld gezeigt. */
     function pruefen() {
-      var f = Lager.mengeLesen(feld.value, einheit()).fehler || '';
+      var f = Lager.mengeLesen(feld.value, einheit(), o.mitNull).fehler || '';
       el('fehler').textContent = f;
       return f;
     }
@@ -72,14 +73,15 @@
     }
     /* { wert, einheit } oder null */
     function lesen() {
-      var g = Lager.mengeLesen(feld.value, einheit());
+      var g = Lager.mengeLesen(feld.value, einheit(), o.mitNull);
       return g.fehler ? null : { wert: g.wert, einheit: einheit() };
     }
+    function setzen(wert) { feld.value = Lager.zahlText(wert); el('fehler').textContent = ''; geaendert(); }
     function titel(text) { el('titel').textContent = text; }
 
     vorgeben('');
     return { vorgeben: vorgeben, einheitVorschlagen: einheitVorschlagen, tastatur: tastatur, einheit: einheit,
-             pruefen: pruefen, zumFeld: zumFeld, lesen: lesen, titel: titel };
+             pruefen: pruefen, zumFeld: zumFeld, lesen: lesen, setzen: setzen, titel: titel };
   }
 
   global.MengenFeld = { neu: neu };

@@ -101,7 +101,7 @@
     return meldeFehler(D.protokollieren(Object.assign({ person: p ? p.name : '–', rolle: p ? ROLLEN[p.rolle] : '', typ: typ, text: text }, extra)));
   }
   var TYPEN = { anmeldung: 'Anmeldung', abmeldung: 'Abmeldung', pruefung: 'Produkt geprüft', wareneingang: 'Wareneingang',
-                temperatur: 'Temperatur', lieferschein: 'Lieferschein', reklamation: 'Reklamation', aussonderung: 'Ware ausgesondert', rueckruf: 'Rückruf geklärt', erledigt: 'Erledigt', team: 'Team', einstellung: 'Einstellung' };
+                temperatur: 'Temperatur', lieferschein: 'Lieferschein', reklamation: 'Reklamation', aussonderung: 'Ware ausgesondert', rueckruf: 'Rückruf geklärt', erledigt: 'Erledigt', bestand: 'Bestand', team: 'Team', einstellung: 'Einstellung' };
 
   function csvExport() {
     var liste = D.protokoll();
@@ -509,7 +509,7 @@
   }
 
   // ------------------------------------------------------------ Mehr
-  function renderAnsicht() { renderHeute(); renderAnnahme(); renderMehr(); }
+  function renderAnsicht() { renderHeute(); renderAnnahme(); renderMehr(); schrittZeigen(); }
 
   function renderMehr() {
     var ziel = $('mehr-inhalt');
@@ -559,25 +559,81 @@
   function kopieren(p) { return JSON.parse(JSON.stringify(p)); }
 
   /* Bestätigung am Produkt mit Person und Uhrzeit, dazu das Protokoll.
-   * Lässt sich eines von beiden nicht speichern, gilt nichts davon. */
-  function bestaetigen(id, aendern, typ, text) {
+   * Lässt sich eines von beiden nicht speichern, gilt nichts davon.
+   * o: { schritt: Text, macht es rücknehmbar; neuerRest: true protokolliert
+   *      den neuen Rest }. Gibt zurück, ob gespeichert. */
+  function bestaetigen(id, aendern, typ, text, o) {
+    o = o || {};
     var liste = (h.produkte && h.produkte()) || [];
     var p = liste.filter(function (x) { return String(x.id) === String(id); })[0];
     var wer = person();
-    if (!p || !wer || !h.speichern) return;
+    if (!p || !wer || !h.speichern) return false;
     var vorher = kopieren(p);
     // Betroffene Menge: der Rest, bei schon verbrauchter Ware die angenommene
     var menge = Lager.bekannt(p) ? { wert: Lager.istVerbraucht(p) ? p.menge.angenommen : p.menge.rest, einheit: p.menge.einheit } : null;
-    Object.assign(p, aendern(p, wer.name, new Date().toISOString()));
+    var zeit = new Date().toISOString(), neu = aendern(p, wer.name, zeit);
+    if (!neu) return false;
+    // Zurücknehmen entfernt Angaben: dann gilt genau das neue Objekt
+    if (o.ersetzen) Object.keys(p).forEach(function (k) { if (!(k in neu)) delete p[k]; });
+    Object.assign(p, neu);
+    var davor = Lager.bekannt(vorher) ? Lager.restText(vorher) : 'unbekannt';
+    if (o.neuerRest) menge = Lager.bekannt(p) ? { wert: p.menge.rest, einheit: p.menge.einheit } : null;
     var ok = h.speichern() && protokoll(typ, text + ': ' + p.name + (p.mhd && p.mhd !== '–' ? ' (MHD ' + p.mhd + ')' : '') +
-      ', ' + (menge ? Lager.mengeText(menge.wert, menge.einheit) : 'Menge unbekannt'), { menge: menge, lieferant: Lager.lieferant(p) });
+      ', ' + (menge ? Lager.mengeText(menge.wert, menge.einheit) : 'Menge unbekannt') +
+      (o.neuerRest ? ' (vorher ' + davor + ')' : ''), { menge: menge, lieferant: Lager.lieferant(p) });
     if (!ok) {
       Object.keys(p).forEach(function (k) { delete p[k]; });
       Object.assign(p, vorher);
       h.speichern();
       meldeFehler(false);
+    } else if (o.schritt) {
+      D.schrittSichern(Lager.schrittMerken(vorher, kopieren(p), o.schritt + ': ' + p.name, zeit));
     }
     renderHeute();
+    schrittZeigen();
+    return ok;
+  }
+
+  // ------------------------------------------------------------ Entnahme
+  /* "Aufgebraucht" im Bestand und "Verbraucht oder entsorgt" unter "Heute" sind
+   * derselbe Schritt. */
+  function aufgebraucht(id) { return bestaetigen(id, Lager.verbrauchen, 'erledigt', 'Verbraucht oder entsorgt', { schritt: 'Aufgebraucht' }); }
+  function restSetzen(id, wert, einheit) {
+    if (wert === 0) return aufgebraucht(id);
+    return bestaetigen(id, function (p, von, zeit) { return Lager.restSetzen(p, wert, einheit, von, zeit); }, 'bestand', 'Rest angegeben',
+      { schritt: 'Rest angegeben', neuerRest: true });
+  }
+
+  function produkt(id) { return ((h.produkte && h.produkte()) || []).filter(function (x) { return String(x.id) === String(id); })[0]; }
+  // Der letzte Schritt, wenn er von heute ist und noch zurückgenommen werden kann
+  function offenerSchritt() {
+    var s = D.letzterSchritt();
+    if (!s || !person() || new Date(s.zeit).toDateString() !== new Date().toDateString()) return null;
+    return Lager.ruecknehmbar(s, produkt(s.id)) ? s : null;
+  }
+  function rueckgaengig() {
+    var s = offenerSchritt();
+    if (s && bestaetigen(s.id, function (p) { return Lager.zuruecknehmen(s, p); }, 'bestand', 'Rückgängig gemacht', { ersetzen: true, neuerRest: true })) D.schrittSichern(null);
+    schrittZeigen();
+  }
+  // Leiste unten in "Heute" und "Bestand"
+  function schrittZeigen() {
+    var s = offenerSchritt();
+    document.querySelectorAll('.letzter-schritt').forEach(function (l) {
+      l.hidden = !s;
+      l.innerHTML = s ? '<span>' + esc(s.text) + '</span><button type="button" class="kue-text-btn">Rückgängig</button>' : '';
+      if (s) l.querySelector('button').onclick = rueckgaengig;
+    });
+  }
+
+  /* Falsch erfasst: ganz entfernen. Danach kann die App dazu nicht mehr warnen. */
+  function entfernen(id) {
+    var p = produkt(id);
+    if (!p || !person() || !global.confirm('„' + p.name + '“ ganz entfernen? Nur sinnvoll, wenn der Artikel falsch erfasst wurde. Bei einem späteren Rückruf warnt die App dann nicht mehr. Ist die Ware nur verbraucht, bitte „Aufgebraucht“ tippen.')) return;
+    if (!protokoll('bestand', 'Eintrag entfernt: ' + p.name + (p.mhd && p.mhd !== '–' ? ' (MHD ' + p.mhd + ')' : '') + ', ' + Lager.restText(p),
+      { menge: Lager.bekannt(p) ? { wert: p.menge.rest, einheit: p.menge.einheit } : null, lieferant: Lager.lieferant(p) })) return;
+    produktEntfernen(p.id);
+    schrittZeigen();
   }
 
   function bindeHeute(ziel) {
@@ -592,7 +648,7 @@
         'Rückruf nach Verbrauch: Küchenleitung informiert und Ausgabe geklärt');
     });
     je('reklamation', function (id) { Reklamation.ansehen(id); });
-    je('erledigt', function (id) { bestaetigen(id, Lager.verbrauchen, 'erledigt', 'Verbraucht oder entsorgt'); });
+    je('erledigt', aufgebraucht);
   }
 
   function bindeMehr(ziel) {
@@ -723,6 +779,10 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) pruefeAbmeldung(); });
   }
 
+  // Zurückgewischt aus "Lieferung erfassen": Der Browser zeigt dann die alte
+  // Seite mit alter Liste. Neu laden, damit sie nichts Neues überschreibt.
+  global.addEventListener('pageshow', function (ev) { if (ev.persisted) location.reload(); });
+
   // Sofort laden, damit die App schon beim ersten Zeichnen die Küche kennt
   daten = D.kueche();
 
@@ -735,6 +795,10 @@
     gespeichert: gespeichert,
     renderHeute: renderHeute,
     statusTippen: statusTippen,
+    aufgebraucht: aufgebraucht,
+    restSetzen: restSetzen,
+    entfernen: entfernen,
+    schrittZeigen: schrittZeigen,
     renderAnnahme: renderAnnahme,
     renderMehr: renderMehr,
     protokoll: protokoll

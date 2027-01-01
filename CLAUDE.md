@@ -15,7 +15,7 @@ Diese Richtlinie gilt für **jede** Änderung an der Oberfläche dieser Codebase
 | Ordner | Inhalt |
 |---|---|
 | `apps/patient/` | Oberfläche der Patienten-App (`patient.js`, `patient-erfassen.js`) |
-| `apps/kueche/` | Oberfläche der Küchen-App (`kueche.js`, `lieferschein.js`, `kueche-app.js`, `kueche-erfassen.js`, `lager.js`, `kueche-daten.js`, `menge.js`, `annahme.js`, `reklamation.js`, `fotos.js`, `bilder.js`, `fenster.js`, `kueche.css`, `menge.css`) |
+| `apps/kueche/` | Oberfläche der Küchen-App (`kueche.js`, `lieferschein.js`, `kueche-app.js`, `kueche-erfassen.js`, `lager.js`, `kueche-daten.js`, `menge.js`, `annahme.js`, `reklamation.js`, `fotos.js`, `bilder.js`, `fenster.js`, `bestand.js`, `kueche.css`, `menge.css`) |
 | `kern/abgleich.js` | Rückruf-Abgleich (läuft nur auf dem Server) |
 | `kern/web/` | alles Gemeinsame im Browser: Schutzcheck, MHD-Regeln, Scanner, Texterkennung, Textgröße, Ablauf (`app-kern.js`, `erfassung.js`), Designsystem (`stil.css`), Team-Werkzeuge |
 | `server.js` | ein Server für beide Apps; `APP=patient` (Standard) oder `APP=kueche` |
@@ -284,6 +284,22 @@ Für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas. Start mit
 - Mengen und Lieferanten gehen nie an den Server.
 - Tempo zählt: kein zusätzlicher Schritt beim Erfassen, Lieferant einmal je
   Lieferung.
+
+## Bestand (`bestand.js`, Rechnen in `lager.js`)
+
+- Eine Schätzung, und so heißt sie auch in der Oberfläche. Niemand muss jede
+  Entnahme buchen.
+- Gleicher Barcode ist ein Artikel, ohne Barcode der gleiche Name. Darunter jede
+  Lieferung, frühestes MHD zuerst.
+- „Aufgebraucht“, „Rest angeben“ mit 0 und „Verbraucht oder entsorgt“ ergeben
+  denselben Stand (`Lager.verbrauchen`). Das Produkt bleibt gespeichert, damit
+  ein späterer Rückruf warnt.
+- Rest nie negativ. Mehr als angenommen: nachfragen, nicht ablehnen.
+- Nur der letzte Schritt des Tages lässt sich rückgängig machen, und nur, wenn
+  sich am Produkt seitdem nichts geändert hat.
+- Zurückgerufen, ausgesondert, abgelaufen: nicht verfügbar, aber sichtbar, bis es
+  erledigt ist. Suche und Filter dürfen einen Rückruf nicht still verbergen.
+- Ganz entfernen nur bei falscher Erfassung, mit Rückfrage und Protokoll.
 
 ## Mängel und Reklamationen (`annahme.js`, `reklamation.js`, `fotos.js`)
 

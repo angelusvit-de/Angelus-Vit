@@ -90,6 +90,7 @@
         <span class="fact-label">Produkte im Rückruf</span>
       </button>
     </div>
+    <div class="letzter-schritt" role="status" hidden></div>
 
   </section>
 
@@ -215,14 +216,24 @@
   <!-- BESTAND -->
   <section class="view" id="view-products">
     <h1 class="large-title">Bestand</h1>
-    <p class="lead">Alles, was erfasst wurde. Wird ein Produkt später zurückgerufen, warnt die App.</p>
+    <p class="lead">Eine Schätzung aus Annahme und Entnahme. Im Zweifel am Regal nachsehen.</p>
+    <div class="suche">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="bestand-suche" placeholder="Artikel suchen" autocomplete="off" aria-label="Bestand durchsuchen">
+    </div>
+    <div class="menge-einheiten bestand-filter" role="radiogroup" aria-label="Filter">
+      <label><input type="radio" name="bestand-filter" value="alle" checked><span>Alle</span></label>
+      <label><input type="radio" name="bestand-filter" value="bald"><span>Bald verbrauchen</span></label>
+      <label><input type="radio" name="bestand-filter" value="unbekannt"><span>Menge unbekannt</span></label>
+    </div>
+    <div id="products-list"></div>
     <div class="btn-stack">
       <button class="button-secondary" onclick="recheckAllProducts()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
-        Alle erneut prüfen
+        Alle auf Rückrufe prüfen
       </button>
     </div>
-    <div id="products-list"></div>
+    <div class="letzter-schritt" role="status" hidden></div>
   </section>
 
   <!-- MEHR – Protokoll, Team und Küche baut kueche.js -->
@@ -382,6 +393,7 @@
 <script src="lieferschein.js"></script>
 <script src="reklamation.js"></script>
 <script src="kueche.js"></script>
+<script src="bestand.js"></script>
 <script src="kueche-app.js"></script>
 
 </body>

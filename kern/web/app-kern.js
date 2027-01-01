@@ -21,6 +21,8 @@
  *   rueckrufOffen(p)     ist der Rückruf zu diesem Produkt noch offen?
  *   produkteGeaendert()  Haltbarkeits-Angaben haben sich geändert
  *   ansichtGewechselt(n) eine Ansicht wurde geöffnet
+ *   listeZeichnen(ziel)  eigene Produktliste zeichnen; false: die Liste hier,
+ *                        mit den folgenden Teilen
  *   verbrauchtKnopf(p), karteHerkunft(p), rueckrufKarte(p),
  *   rueckrufDetails(p)   HTML-Teile der Produktkarte
  */
@@ -1012,6 +1014,7 @@ function renderProducts() {
   const gesichert = sichereProdukte();
   renderStatus();
   const list = document.getElementById('products-list');
+  if (App.listeZeichnen(list)) return gesichert;
   if (!products.length) {
     list.innerHTML = '<div class="empty-state">Noch keine Produkte geprüft.<br>Scanne auf der Startseite dein erstes Produkt.</div>';
     return gesichert;
