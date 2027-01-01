@@ -59,7 +59,8 @@
     safe:      ['ok',   'Nicht vom Rückruf betroffen', 'Keine aktuelle Meldung passt zu diesem Produkt.'],
     warn:      ['warn', 'Rückruf – nicht verwenden', 'Das Produkt passt zu einer aktiven Meldung.'],
     unklar:    ['ask',  'Bitte Angaben vergleichen', 'Es gibt eine Meldung zu einem ähnlichen Produkt.'],
-    unbekannt: ['ask',  'Nicht geprüft', 'Das Produkt ist in der Datenbank nicht bekannt. Bitte den Namen eintragen.']
+    unbekannt: ['ask',  'Nicht geprüft', 'Das Produkt ist in der Datenbank nicht bekannt. Bitte den Namen eintragen.'],
+    ungeprueft: ['ask', 'Noch nicht geprüft', 'Rückrufe konnten noch nicht geprüft werden. Die App holt das automatisch nach.']
   };
   var AMPEL = {
     green:  ['ok',   'Grün – Keine Warnzeichen erkannt'],
@@ -226,7 +227,7 @@
   }
 
   /* opt: { name, zeile, zielText: Text der jeweiligen App, dauer,
-   *        rueckruf: 'safe'|'warn'|'unklar'|'unbekannt' (oder true/false),
+   *        rueckruf: 'safe'|'warn'|'unklar'|'unbekannt'|'ungeprueft' (oder true/false),
    *        uebersicht: true → mit Kurzübersicht, bleibt stehen,
    *        weiter: Funktion für "Nächstes Produkt scannen" } */
   function zeigen(opt) {

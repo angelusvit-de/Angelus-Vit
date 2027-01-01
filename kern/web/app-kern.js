@@ -54,6 +54,7 @@ function sichereProdukte() {
   return ok;
 }
 let products = Ablage.produkte(); // { id, barcode, name, charge, mhd, status, date, serverId }
+products.forEach(RueckrufStand.ohneNachweis);
 
 // Texte aus fremden Quellen (Rückrufmeldungen, Produktdatenbank, Eingaben)
 // nie ungeprüft als HTML einsetzen.
@@ -79,8 +80,45 @@ function textgroesseAnzeigen() {
 }
 
 // ---- Statuskarte auf der Startseite ----
-let datenStand = null;     // Zeitpunkt der letzten Rückruf-Aktualisierung
+// Zeitpunkt der letzten Rückruf-Aktualisierung, zuletzt vom Server genannt.
+// Bleibt auf dem Gerät: So gilt er auch ohne Verbindung, bis er 24 Stunden alt ist.
+const STAND_SPEICHER = 'angelusvit.rueckrufstand';
+let datenStand = Ablage.lesen(STAND_SPEICHER, null);
+let datenBekannt = false;  // hat der Server seit dem Öffnen geantwortet?
 let datenFehler = false;   // Backend nicht erreichbar
+
+/* Nur mit aktuellen Rückrufdaten darf irgendwo "kein Rückruf" stehen. */
+// Nennt der Server sie veraltet, gilt das, auch wenn die Uhr des Geräts falsch geht.
+let serverVeraltet = false;
+function datenAktuell() { return !serverVeraltet && RueckrufStand.aktuell(datenStand); }
+let warAktuell = datenAktuell();
+
+/* Sind alle Produkte mit aktuellen Daten geprüft? */
+function rueckrufeGeprueft() { return datenAktuell() && !products.some(p => p.status === 'ungeprueft'); }
+
+// Gespeicherter Status, wie er gezeigt werden darf
+function anzeigeStatus(p) { return p.status === 'safe' && !datenAktuell() ? 'ungeprueft' : p.status; }
+
+function datenStandMerken(stand, aktuell) {
+  serverVeraltet = aktuell === false;
+  datenStand = typeof stand === 'string' ? stand : null;
+  datenBekannt = true;
+  datenFehler = false;
+  Ablage.schreiben(STAND_SPEICHER, datenStand);
+  datenWechsel();
+}
+
+/* Daten sind aktuell geworden oder veraltet: Anzeigen nachziehen und, sobald
+ * Daten da sind, alles Ungeprüfte nachholen. */
+function datenWechsel() {
+  const jetzt = datenAktuell();
+  if (jetzt !== warAktuell) {
+    warAktuell = jetzt;
+    renderProducts();
+    loadRecalls();
+  }
+  if (jetzt) ungepruefteNachholen();
+}
 
 // ---------------------------------------------------------------------
 // Warnton bei einem Rückruf, solange die App offen ist. Erzeugt im Browser
@@ -137,7 +175,7 @@ function begruessung() {
 
 // Status-Wörter: "Kein Rückruf" statt "unbedenklich" – die App beurteilt
 // nur den Rückrufabgleich, nicht die Eignung (siehe Schutzcheck)
-var STATUS_LABEL = { safe: 'Kein Rückruf', warn: 'Rückruf', unbekannt: 'Unbekannt', ungeprueft: 'Wird geprüft', unklar: 'Bitte prüfen' };
+var STATUS_LABEL = { safe: 'Kein Rückruf', warn: 'Rückruf', unbekannt: 'Unbekannt', ungeprueft: 'Noch nicht geprüft', unklar: 'Bitte prüfen' };
 
 function renderStatus() {
   const karte = document.getElementById('status-card');
@@ -155,11 +193,21 @@ function renderStatus() {
   if (rueckrufe.length) {
     karte.classList.add('warn');
     titel.textContent = rueckrufe.length === 1 ? '1 Produkt zurückgerufen' : `${rueckrufe.length} Produkte zurückgerufen`;
-    text.textContent = 'Nicht mehr essen. Tippe hier für Details und was jetzt zu tun ist.';
+    text.textContent = 'Nicht mehr essen. Tippe hier für Details und was jetzt zu tun ist.' +
+      (rueckrufeGeprueft() ? '' : ' Weitere Rückrufe konnten noch nicht geprüft werden.');
   } else if (datenFehler) {
     karte.classList.add('hinweis');
     titel.textContent = 'Keine Verbindung';
     text.textContent = 'Rückrufdaten konnten gerade nicht geladen werden. Wir versuchen es erneut.';
+  } else if (!datenBekannt && !datenAktuell()) {
+    karte.classList.add('hinweis');
+    titel.textContent = 'Rückrufe werden geprüft';
+    text.textContent = 'Einen Moment bitte.';
+  } else if (!rueckrufeGeprueft()) {
+    karte.classList.add('hinweis');
+    titel.textContent = 'Rückrufe noch nicht geprüft';
+    text.textContent = RueckrufStand.TEXT + ' Die App versucht es weiter.' +
+      (unklar.length ? (unklar.length === 1 ? ' Bei 1 Produkt' : ` Bei ${unklar.length} Produkten`) + ' gibt es eine mögliche Meldung, bitte prüfen.' : '');
   } else if (unklar.length) {
     karte.classList.add('hinweis');
     titel.textContent = unklar.length === 1 ? '1 Produkt bitte prüfen' : `${unklar.length} Produkte bitte prüfen`;
@@ -197,7 +245,7 @@ function renderStatus() {
         <span class="zuletzt-name">${esc(p.name)}</span>
         <span class="zuletzt-meta">${esc([p.mhd && p.mhd !== '–' ? 'MHD ' + p.mhd : '', ampel].filter(Boolean).join(' · ') || 'Geprüft am ' + p.date)}</span>
       </span>
-      <span class="zuletzt-status">${esc(STATUS_LABEL[p.status] || 'Bitte prüfen')}</span>
+      <span class="zuletzt-status">${esc(STATUS_LABEL[anzeigeStatus(p)] || 'Bitte prüfen')}</span>
     </button>`;
   }).join('');
 
@@ -211,7 +259,7 @@ function renderStatus() {
 
 function statusKarteTippen() {
   const karte = document.getElementById('status-card');
-  if (datenFehler && !karte.classList.contains('warn')) {
+  if ((datenFehler || !datenAktuell()) && !karte.classList.contains('warn')) {
     checkBackend();
   } else if (karte.classList.contains('warn') || karte.classList.contains('hinweis')) {
     switchTab('products');
@@ -243,6 +291,7 @@ async function produkteVomServerAbgleichen() {
           date: sp.date ? new Date(sp.date).toLocaleDateString('de-DE') : '–',
           serverId: sp.id
         };
+        RueckrufStand.ohneNachweis(p);
         products.push(p);
         geaendert = true;
       }
@@ -556,10 +605,13 @@ let nextId = products.reduce((m, p) => Math.max(m, Number(p.id) || 0), 0) + 1;
 // ---------------------------------------------------------------------
 // Backend-Verbindung
 // ---------------------------------------------------------------------
-async function checkBackend() {
+// still: im Hintergrund, ohne "Verbindung wird geprüft" zu zeigen
+async function checkBackend(still) {
   const statusEl = document.getElementById('backend-status');
-  statusEl.className = 'backend-status pending';
-  statusEl.textContent = 'Verbindung wird geprüft …';
+  if (still !== true) {
+    statusEl.className = 'backend-status pending';
+    statusEl.textContent = 'Verbindung wird geprüft …';
+  }
 
   // Der Reihe nach probieren: erst die Herkunft der Seite, dann die
   // hinterlegte Adresse. Die erste, die antwortet, wird übernommen.
@@ -571,13 +623,12 @@ async function checkBackend() {
 
       apiBase = kandidat;
       document.getElementById('input-backend').value = kandidat;
-      datenFehler = false;
-      datenStand = data.letzteAktualisierung || null;
+      datenStandMerken(data.letzteAktualisierung, data.datenAktuell);
       renderStatus();
 
-      statusEl.className = 'backend-status ok';
+      statusEl.className = datenAktuell() ? 'backend-status ok' : 'backend-status pending';
       statusEl.textContent = data.letzteAktualisierung
-        ? `Verbunden · ${data.anzahlRueckrufe} Rückrufe geladen (Stand ${new Date(data.letzteAktualisierung).toLocaleTimeString('de-DE')})`
+        ? `Verbunden · ${data.anzahlRueckrufe} Rückrufe geladen (Stand ${new Date(data.letzteAktualisierung).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}${datenAktuell() ? '' : ', nicht mehr aktuell'})`
         : 'Verbunden · Rückrufe werden noch geladen …';
       return true;
     } catch (err) {
@@ -662,6 +713,7 @@ async function checkProduct() {
       // deviceId nur, damit eigene Testrückrufe greifen – sie gelten nie für andere Geräte
       body: JSON.stringify({ barcode, charge, mhd, bezeichnung, deviceId })
     });
+    if (!res.ok) throw new Error('Status ' + res.status);
     data = await res.json();
   } catch (err) {
     slot.innerHTML = `<div class="result">
@@ -679,14 +731,16 @@ async function checkProduct() {
   }
 
   let html;
-  let listenStatus;
+  // Ob entwarnt werden darf, entscheidet allein rueckrufStand.js
+  const ergebnis = RueckrufStand.auswerten(data);
+  const listenStatus = ergebnis.status;
+  if ('datenStand' in data) datenStandMerken(data.datenStand, data.datenAktuell);
 
   const merkmal = [mhd && 'MHD ' + mhd, charge && 'Charge ' + charge]
     .filter(Boolean).join(', ');
 
   if (data.status === 'treffer_bestaetigt') {
     const r = data.treffer;
-    listenStatus = 'warn';
     warnton();
     // Nennt die Meldung weder Charge noch MHD, ist die ganze Produktion
     // betroffen – dann gibt es nichts zu vergleichen und der Produktname
@@ -717,8 +771,18 @@ async function checkProduct() {
       <div class="meta">Gemeldet am ${r.published ? new Date(r.published).toLocaleDateString('de-DE') : '–'} · Quelle: lebensmittelwarnung.de</div>
     </div>`;
 
+  } else if (listenStatus === 'ungeprueft') {
+    html = `<div class="result ask">
+      <div class="result-head ask-head">Noch nicht geprüft</div>
+      <p>${data.name ? '<strong>' + esc(name) + '</strong>' : 'Diese Chargennummer'}${merkmal ? ', ' + esc(merkmal) : ''}</p>
+      <p>${RueckrufStand.TEXT} Das ist keine Entwarnung. Die App holt die Prüfung automatisch nach, sobald aktuelle Daten da sind.</p>
+      ${(data.kandidaten || []).length ? `<div class="kandidaten-block">
+        <div class="kandidaten-label">Ähnliche Meldungen aus älteren Daten:</div>
+        ${kandidatenListe(data.kandidaten)}
+      </div>` : ''}
+    </div>`;
+
   } else if (data.status === 'charge_weicht_ab') {
-    listenStatus = 'safe';
     html = `<div class="result safe">
       <div class="result-head">Keine passende Meldung gefunden</div>
       <p><strong>${name}</strong>${merkmal ? ', ' + merkmal : ''}</p>
@@ -730,7 +794,6 @@ async function checkProduct() {
     </div>`;
 
   } else if (data.status === 'rueckfrage') {
-    listenStatus = 'unklar';
     html = `<div class="result ask">
       <div class="result-head ask-head">Könnte eines dieser Produkte sein</div>
       <p><strong>${name}</strong></p>
@@ -742,7 +805,6 @@ async function checkProduct() {
     </div>`;
 
   } else if (data.status === 'nur_charge_hinweis') {
-    listenStatus = 'unklar';
     html = `<div class="result ask">
       <div class="result-head ask-head">Hinweis, noch keine Warnung</div>
       <p>Diese Chargennummer taucht in einer Meldung auf. Chargennummern sind aber nicht herstellerübergreifend eindeutig, deshalb ist das allein kein Nachweis.</p>
@@ -753,7 +815,6 @@ async function checkProduct() {
     </div>`;
 
   } else if (data.status === 'name_noetig') {
-    listenStatus = 'unbekannt';
     html = `<div class="result ask">
       <div class="result-head ask-head">Produkt noch nicht bekannt</div>
       <p>Zu diesem Barcode ist in den Produktdatenbanken nichts hinterlegt. Trag oben den Produktnamen von der Packung ein und tippe noch einmal auf „Jetzt prüfen“.</p>
@@ -761,12 +822,16 @@ async function checkProduct() {
     </div>`;
 
   } else {
-    listenStatus = 'safe';
     html = `<div class="result safe">
       <div class="result-head">Kein Rückruf</div>
       <p>${data.name ? '<strong>' + name + '</strong>' : 'Diese Chargennummer'}${charge ? ', Charge ' + charge : ''}</p>
       <p>Es liegt aktuell keine passende Meldung vor.</p>
     </div>`;
+  }
+
+  // Treffer aus älteren Daten gelten, sagen aber nichts über neuere Meldungen
+  if (!ergebnis.recallCurrent && (listenStatus === 'warn' || listenStatus === 'unklar')) {
+    html += `<div class="result ask"><p>Die Rückrufdaten sind nicht aktuell${data.datenStand ? ' (Stand ' + new Date(data.datenStand).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) + ')' : ''}. Neuere Meldungen sind noch nicht berücksichtigt.</p></div>`;
   }
 
   slot.innerHTML = html;
@@ -788,9 +853,6 @@ async function checkProduct() {
   // Sicherheitsengine im Browser – der Server liefert nur Produktfakten und
   // den Rückrufabgleich und erfährt die Personengruppe nicht.
   if (window.Schutzcheck) {
-    const rueckruf = data.status === 'treffer_bestaetigt' ? 'active'
-      : ['charge_weicht_ab', 'rueckfrage', 'nur_charge_hinweis'].includes(data.status) ? 'unclear'
-      : data.status === 'name_noetig' ? 'unknown' : 'clear';
     // Auch ohne Datenbankeintrag: ein eingetippter Name wird mitbewertet
     // (z. B. "Weichkäse aus Rohmilch"). Fehlende Zutaten machen die Ampel
     // dabei strenger, nie milder.
@@ -798,13 +860,13 @@ async function checkProduct() {
       ? Object.assign({}, data.produkt, bezeichnung ? { name: bezeichnung } : {})
       : (data.name ? { name: data.name } : null);
     Schutzcheck.anzeigen(fuerSchutzcheck, slot, apiBase, {
-      recallStatus: rueckruf, expiryText: mhd,
+      recallStatus: ergebnis.recallStatus, recallCurrent: ergebnis.recallCurrent, expiryText: mhd,
       packagingDamage: App.verpackungBeschaedigt(),
       // Ampel am gespeicherten Produkt merken (für "Produkte mit Risiko")
       beiErgebnis: bericht => {
         ampelZiel.ampel = bericht.ampel;
         ampelZiel.bericht = bericht;
-        if (ampelZiel.eintrag) { ampelZiel.eintrag.ampel = bericht.ampel; renderProducts(); }
+        if (ampelZiel.eintrag) { ampelMerken(ampelZiel.eintrag, bericht); renderProducts(); }
         if (window.Bestaetigung) Bestaetigung.ampel(bericht);
       }
     });
@@ -826,6 +888,7 @@ async function checkProduct() {
     date: new Date().toLocaleDateString('de-DE'),
     serverId: null
   };
+  if (listenStatus === 'safe') eintrag.geprueftMit = data.datenStand;
   // Bei bestätigtem Rückruf die amtliche Bezeichnung und den Grund mitspeichern
   if (data.status === 'treffer_bestaetigt' && data.treffer) {
     eintrag.rueckrufTitel = data.treffer.title || '';
@@ -841,7 +904,7 @@ async function checkProduct() {
       warenart: eintrag.warenart || null
     }, Haltbarkeit.konfig());
   }
-  if (ampelZiel.ampel) eintrag.ampel = ampelZiel.ampel;
+  if (ampelZiel.bericht) ampelMerken(eintrag, ampelZiel.bericht);
   if (aufnehmen) products.unshift(eintrag);
   const fehlt = aufnehmen && !renderProducts() ? Ablage.FEHLER : App.gespeichert(eintrag, listenStatus);
   if (fehlt) {
@@ -894,40 +957,58 @@ async function checkProduct() {
 // ---------------------------------------------------------------------
 // Alle gespeicherten Produkte erneut prüfen (nachträgliche Warnung)
 // ---------------------------------------------------------------------
-// Ein einzelnes gespeichertes Produkt gegen den aktuellen Stand prüfen.
+// Ampel am Produkt. Fehlte nur der Rückrufabgleich, steht daneben, was danach
+// gilt (RueckrufStand.uebernehmen setzt es ein).
+function ampelMerken(p, bericht) {
+  p.ampel = bericht.ampel;
+  delete p.ampelNachAbgleich;
+  if (!bericht.ampelNachAbgleich) return;
+  if (p.status === 'ungeprueft') p.ampelNachAbgleich = bericht.ampelNachAbgleich;
+  else if (p.status === 'safe') p.ampel = bericht.ampelNachAbgleich;
+}
+
+// Ein gespeichertes Produkt gegen den aktuellen Stand prüfen und das Ergebnis
+// eintragen. Gibt zurück, ob ein neuer Rückruf dazugekommen ist. Wirft bei
+// Verbindungs- und Serverfehlern; das Produkt bleibt dann, wie es ist.
 async function produktPruefen(p) {
+  const angaben = {
+    barcode: p.barcode === '–' ? '' : p.barcode,
+    charge: p.charge === '–' ? '' : p.charge,
+    mhd: (p.mhd && p.mhd !== '–') ? p.mhd : '',
+    bezeichnung: p.name && p.name !== 'Unbekanntes Produkt' ? p.name : ''
+  };
+  // Nichts zum Vergleichen: Das ändert auch ein neuer Versuch nicht
+  if (!Object.values(angaben).some(Boolean)) return RueckrufStand.uebernehmen(p, { status: 'name_noetig' });
   const res = await fetch(`${apiBase}/api/check`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      barcode: p.barcode === '–' ? '' : p.barcode,
-      charge: p.charge === '–' ? '' : p.charge,
-      mhd: (p.mhd && p.mhd !== '–') ? p.mhd : '',
-      bezeichnung: p.name && p.name !== 'Unbekanntes Produkt' ? p.name : '',
-      deviceId
-    })
+    body: JSON.stringify({ ...angaben, deviceId })
   });
-  const data = await res.json();
-  return data.status === 'treffer_bestaetigt' ? 'warn'
-    : data.status === 'rueckfrage' || data.status === 'nur_charge_hinweis' ? 'unklar'
-    : data.status === 'name_noetig' ? 'unbekannt'
-    : 'safe';
+  if (!res.ok) throw new Error('Status ' + res.status);
+  return RueckrufStand.uebernehmen(p, await res.json());
 }
 
-// Produkte aus der geführten Erfassung sind noch ungeprüft – das holt
-// die App beim Öffnen still nach.
+// Ungeprüfte Produkte (geführte Erfassung, fehlende Rückrufdaten) holt die App
+// still nach, sobald aktuelle Daten da sind.
+let nachholenLaeuft = false;
 async function ungepruefteNachholen() {
+  if (nachholenLaeuft || !datenAktuell()) return;
   const offen = products.filter(p => p.status === 'ungeprueft');
   if (!offen.length) return;
-  let warnungen = 0;
+  nachholenLaeuft = true;
+  let warnungen = 0, geaendert = false;
   for (const p of offen) {
     try {
-      p.status = await produktPruefen(p);
-      if (p.status === 'warn') warnungen++;
-    } catch (e) { /* bleibt ungeprüft, nächster Versuch beim nächsten Öffnen */ }
+      if (await produktPruefen(p)) warnungen++;
+      if (p.status !== 'ungeprueft') geaendert = true;
+    } catch (e) { break; /* bleibt ungeprüft, die App versucht es weiter */ }
   }
-  renderProducts();
-  if (warnungen) showBanner(`${warnungen} deiner erfassten Produkte ${warnungen === 1 ? 'ist' : 'sind'} zurückgerufen.`);
+  nachholenLaeuft = false;
+  if (geaendert) renderProducts();
+  if (warnungen) {
+    warnton();
+    showBanner(`${warnungen} deiner erfassten Produkte ${warnungen === 1 ? 'ist' : 'sind'} zurückgerufen.`);
+  }
 }
 
 async function recheckAllProducts() {
@@ -936,40 +1017,26 @@ async function recheckAllProducts() {
     return;
   }
   showBanner('Prüfe gespeicherte Produkte gegen den aktuellen Rückruf-Stand …', true);
+  await checkBackend(true);
 
-  let neueWarnungen = 0;
+  let neueWarnungen = 0, offen = 0;
   for (const p of products) {
     // Testrückruf: bleibt als Test stehen, der echte Abgleich kennt ihn nicht
     if (p.testfall) continue;
     try {
-      const res = await fetch(`${apiBase}/api/check`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          barcode: p.barcode === '–' ? '' : p.barcode,
-          charge: p.charge === '–' ? '' : p.charge,
-          mhd: (p.mhd && p.mhd !== '–') ? p.mhd : '',
-          bezeichnung: p.name && p.name !== 'Unbekanntes Produkt' ? p.name : '',
-          deviceId
-        })
-      });
-      const data = await res.json();
-      const neuerStatus =
-        data.status === 'treffer_bestaetigt' ? 'warn'
-        : data.status === 'rueckfrage' || data.status === 'nur_charge_hinweis' ? 'unklar'
-        : data.status === 'name_noetig' ? 'unbekannt'
-        : 'safe';
-      if (p.status !== 'warn' && neuerStatus === 'warn') neueWarnungen++;
-      p.status = neuerStatus;
+      if (await produktPruefen(p)) neueWarnungen++;
+      if (p.status === 'ungeprueft') offen++;
     } catch (err) {
-      // Backend kurzzeitig nicht erreichbar – Produkt einfach überspringen
+      offen++;   // nicht erreichbar: bleibt, wie es war, gilt aber nicht als geprüft
     }
   }
   renderProducts();
+  const rest = !datenAktuell() ? ' ' + RueckrufStand.TEXT + ' Die App versucht es weiter.'
+    : offen ? ` Bei ${offen} ${offen === 1 ? 'Produkt' : 'Produkten'} konnten Rückrufe noch nicht geprüft werden.` : '';
   if (neueWarnungen > 0) {
-    showBanner(`Nachträgliche Warnung: ${neueWarnungen} Produkt(e) sind jetzt als zurückgerufen markiert.`);
+    showBanner(`Nachträgliche Warnung: ${neueWarnungen} Produkt(e) sind jetzt als zurückgerufen markiert.${rest}`);
   } else {
-    showBanner('Alle gespeicherten Produkte erneut geprüft – keine neuen Rückrufe gefunden.', true);
+    showBanner(rest.trim() || 'Alle gespeicherten Produkte erneut geprüft – keine neuen Rückrufe gefunden.', true);
   }
 }
 
@@ -1028,8 +1095,9 @@ function renderProducts() {
   }
   // Rückrufe zuerst, dann Unklares, dann der Rest – das Wichtige oben.
   const rang = { warn: 0, unklar: 1, unbekannt: 2, ungeprueft: 2, safe: 3 };
-  const sortiert = products.slice().sort((a, b) => (rang[a.status] ?? 2) - (rang[b.status] ?? 2));
+  const sortiert = products.slice().sort((a, b) => (rang[anzeigeStatus(a)] ?? 2) - (rang[anzeigeStatus(b)] ?? 2));
   list.innerHTML = sortiert.map(p => {
+    const status = anzeigeStatus(p);
     // Auf der Karte nur das Nötige; der Rest steckt unter "Details"
     const meta = p.mhd && p.mhd !== '–' ? 'MHD ' + p.mhd : 'Ohne MHD';
     const mehr = [
@@ -1038,16 +1106,17 @@ function renderProducts() {
       'Geprüft am ' + p.date
     ].filter(Boolean).join(' · ');
     return `
-    <div class="product-card ${p.status === 'warn' ? 'warn' : p.ampel === 'red' ? 'ampel-rot' : p.ampel === 'yellow' ? 'ampel-gelb' : p.status === 'safe' ? 'safe' : ''}">
+    <div class="product-card ${p.status === 'warn' ? 'warn' : p.ampel === 'red' ? 'ampel-rot' : p.ampel === 'yellow' ? 'ampel-gelb' : status === 'safe' ? 'safe' : ''}">
       <div class="product-top">
         <div>
           <div class="product-name">${esc(p.name)}</div>
           <div class="product-meta">${esc(meta)}</div>
         </div>
-        <span class="badge ${p.status === 'safe' || p.status === 'warn' ? p.status : 'neutral'}">
-          ${STATUS_LABEL[p.status] || 'Bitte prüfen'}
+        <span class="badge ${status === 'safe' || status === 'warn' ? status : 'neutral'}">
+          ${STATUS_LABEL[status] || 'Bitte prüfen'}
         </span>
       </div>
+      ${status === 'ungeprueft' ? `<p class="karten-info">${RueckrufStand.TEXT}</p>` : ''}
       ${p.ampel && p.ampel !== 'green' && p.status !== 'warn' ? `<p class="karten-info">Schutzcheck: ${p.ampel === 'red' ? 'Rot – nicht essen' : 'Gelb – bitte prüfen'}</p>` : ''}
       ${haltbarkeitKarte(p)}
       ${p.testfall ? '<p class="karten-info">Testrückruf – kein echter Rückruf.</p>' : ''}
@@ -1073,6 +1142,7 @@ function renderProducts() {
 const RECALLS_PAGE_SIZE = 10;
 let allRecalls = [];
 let currentRecallsPage = 1;
+let recallsFrisch = false;   // gehört die gezeigte Liste zu aktuellen Daten?
 
 async function loadRecalls() {
   const list = document.getElementById('recalls-list');
@@ -1092,23 +1162,26 @@ async function loadRecalls() {
     allRecalls = istListe ? data : (Array.isArray(data.recalls) ? data.recalls : []);
     const stand = istListe ? null : data.updated;
 
-    updatedEl.className = 'backend-status ok';
-    updatedEl.textContent = stand
-      ? `Stand ${new Date(stand).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${allRecalls.length} Meldungen`
+    const frisch = RueckrufStand.aktuell(stand) && data.datenAktuell !== false;
+    recallsFrisch = frisch;
+    updatedEl.className = frisch ? 'backend-status ok' : 'backend-status pending';
+    updatedEl.textContent = !frisch && !stand ? 'Noch keine aktuellen Daten' : stand
+      ? `${frisch ? '' : 'Nicht mehr aktuell · '}Stand ${new Date(stand).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${allRecalls.length} Meldungen`
       : `${allRecalls.length} Meldungen`;
 
     if (!allRecalls.length) {
       // Leer kann zwei Dinge heißen: wirklich keine Rückrufe, oder eine
       // Antwort in einem Format, das hier nicht gelesen werden konnte.
       const unerwartet = !istListe && !Array.isArray(data.recalls);
-      updatedEl.className = unerwartet ? 'backend-status error' : 'backend-status ok';
+      if (unerwartet) updatedEl.className = 'backend-status error';
       list.innerHTML = unerwartet
         ? `<div class="empty-state">Das Backend hat geantwortet, aber in einem unerwarteten Format.
              Prüfe, ob die aktuelle <code>server.js</code> auf Render liegt.</div>`
-        : '<div class="empty-state">Aktuell keine laufenden Lebensmittel-Rückrufe.</div>';
+        : `<div class="empty-state">${frisch ? 'Aktuell keine laufenden Lebensmittel-Rückrufe.' : RueckrufStand.TEXT}</div>`;
       return;
     }
     renderRecallsPage(1);
+    if (!frisch) list.insertAdjacentHTML('afterbegin', `<p class="karten-info recalls-alt">${RueckrufStand.TEXT} Unten stehen ältere Meldungen, neuere können fehlen.</p>`);
   } catch (err) {
     updatedEl.className = 'backend-status error';
     updatedEl.textContent = 'Backend nicht erreichbar.';
@@ -1131,7 +1204,7 @@ function renderRecallsPage(page) {
   const items = treffer.slice(start, start + RECALLS_PAGE_SIZE);
 
   if (!items.length) {
-    list.innerHTML = '<div class="empty-state">Keine Rückrufe zu dieser Suche.</div>';
+    list.innerHTML = `<div class="empty-state">Keine Rückrufe zu dieser Suche.${recallsFrisch ? '' : ' Die Daten sind nicht aktuell, neuere Meldungen können fehlen.'}</div>`;
     pagination.style.display = 'none';
     return;
   }
@@ -1217,6 +1290,12 @@ function appStarten() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) { checkBackend(); renderStatus(); produkteVomServerAbgleichen(); }
   });
+  // Fehlen aktuelle Daten oder ist etwas ungeprüft: alle 10 Sekunden nachsehen
+  setInterval(() => {
+    if (document.hidden || navigator.onLine === false) return;
+    if (!datenAktuell() || datenFehler) { datenWechsel(); checkBackend(true); }
+    else ungepruefteNachholen();
+  }, 10000);
   // Solange die App offen ist, alle 20 Sekunden nach neuen Rückrufen sehen.
   setInterval(() => { if (!document.hidden) produkteVomServerAbgleichen(); }, 20000);
 

@@ -173,7 +173,7 @@
         var bericht = global.SafetyEngine.evaluate({
           product: ausAntwort(produktRoh),
           recallStatus: kontext.recallStatus || 'unknown',
-          recallCurrent: kontext.recallCurrent !== false,
+          recallCurrent: kontext.recallCurrent === true,
           expiryText: kontext.expiryText || '',
           cohorts: getKohorten(),
           preparation: zustand.preparation,

@@ -482,13 +482,6 @@
     catch (e) { return []; }
   }
 
-  // Gleiche Zuordnung wie in app-kern.js
-  function listenStatus(s){
-    return s === 'treffer_bestaetigt' ? 'warn'
-      : s === 'rueckfrage' || s === 'nur_charge_hinweis' ? 'unklar'
-      : s === 'name_noetig' ? 'unbekannt' : 'safe';
-  }
-
   function lokalAktualisieren(id, felder){
     var liste = Ablage.produkte();
     var p = liste.filter(function(x){ return x.id === id; })[0];
@@ -505,10 +498,13 @@
         body: JSON.stringify({ barcode: posten.barcode, bezeichnung: name, mhd: posten.mhd,
                                charge: posten.charge, deviceId: geraetId() })
       });
+      if (!res.ok) throw new Error('Status ' + res.status);
       var data = await res.json();
-      posten.status = listenStatus(data.status);
+      var ergebnis = RueckrufStand.auswerten(data);
+      posten.status = ergebnis.status;
       posten.treffer = data.treffer || null;
       var felder = { status: posten.status };
+      if (posten.status === 'safe') felder.geprueftMit = data.datenStand;
       if (window.Haltbarkeit) {
         var prd = data.produkt || {};
         felder.gruppe = Haltbarkeit.ermitteln({ name: name || prd.name || data.name || '', kategorien: prd.kategorien || [] },
@@ -522,14 +518,14 @@
         var pr = data.produkt || {};
         posten.bericht = SafetyEngine.evaluate({
           product: { name: name || pr.name || '', kategorien: pr.kategorien || [], labels: pr.labels || [], zutaten: pr.zutaten || '' },
-          recallStatus: data.status === 'treffer_bestaetigt' ? 'active'
-            : posten.status === 'unklar' ? 'unclear' : posten.status === 'unbekannt' ? 'unknown' : 'clear',
-          recallCurrent: true,
+          recallStatus: ergebnis.recallStatus,
+          recallCurrent: ergebnis.recallCurrent,
           cohorts: kohorten(),
           expiryText: posten.mhd || '',
           packagingDamage: !!(eintrag && eintrag.verpackungBeschaedigt)
         }, k);
         felder.ampel = posten.bericht.ampel;
+        if (posten.status === 'ungeprueft') felder.ampelNachAbgleich = posten.bericht.ampelNachAbgleich;
       }
       if (eintrag && eintrag.id) lokalAktualisieren(eintrag.id, felder);
     } catch (e) {
@@ -545,6 +541,7 @@
     warn:      ['warn','Betroffen – nicht verwenden'],
     unklar:    ['ask', 'Ähnliche Meldung – bitte in der App vergleichen'],
     unbekannt: ['ask', 'Produkt unbekannt – Rückruf nicht geprüft'],
+    ungeprueft: ['ask', RueckrufStand.TEXT + ' Die App holt das nach.'],
     offen:     ['ask', 'Noch nicht geprüft (keine Verbindung) – die App holt das nach']
   };
   var AMPEL_ZEILE = { green:['ok','Grün – Keine Warnzeichen erkannt'], yellow:['ask','Gelb – Vorsicht, bitte prüfen'], red:['warn','Rot – Nicht essen'] };
@@ -575,11 +572,15 @@
 
     var rueckrufe = posten.filter(function(x){ return x.p.status === 'warn'; }).length;
     var ohne = posten.filter(function(x){ return x.p.status === 'safe'; }).length;
+    var ungeprueft = posten.filter(function(x){ return ['warn','safe','unklar'].indexOf(x.p.status) === -1; }).length;
     var ansehen = posten.filter(function(x){ return x.stufe !== 'ok'; }).length;
 
     el('zus-kopf').textContent = ErfassungApp.fertigText;
     el('zus-text').textContent = rueckrufe
-      ? (rueckrufe === 1 ? 'Ein Produkt ist' : rueckrufe + ' Produkte sind') + ' von einem Rückruf betroffen. Bitte nicht verwenden und zur Seite legen. Details stehen unten und in der App.'
+      ? (rueckrufe === 1 ? 'Ein Produkt ist' : rueckrufe + ' Produkte sind') + ' von einem Rückruf betroffen. Bitte nicht verwenden und zur Seite legen. Details stehen unten und in der App.' +
+        (ungeprueft ? ' Bei ' + ungeprueft + ' weiteren konnten Rückrufe noch nicht geprüft werden.' : '')
+      : ungeprueft
+        ? 'Bei ' + ungeprueft + (ungeprueft === 1 ? ' Produkt' : ' Produkten') + ' konnten Rückrufe noch nicht geprüft werden. Das ist keine Entwarnung. Einzelheiten stehen unten.'
       : ansehen
         ? 'Kein Produkt ist von einem Rückruf betroffen. Bei ' + ansehen + (ansehen === 1 ? ' Produkt' : ' Produkten') + ' gibt es einen Hinweis – sieh sie dir unten kurz an.'
         : 'Kein Produkt ist von einem Rückruf betroffen, und der Schutzcheck hat keine Warnzeichen erkannt.';

@@ -124,6 +124,21 @@ verstreut im CSS.
 - Interne Seiten (`messung.html`, `cockpit9.12.html`) sind Werkzeuge für das
   Team, folgen aber denselben Farb-Tokens.
 
+## Keine Entwarnung ohne aktuelle Rückrufdaten
+
+- „Kein Rückruf“ nur mit geladenen Rückrufdaten, die höchstens 24 Stunden alt
+  sind. Sonst: „Rückrufe konnten noch nicht geprüft werden.“ Gilt für
+  Einzelprüfung, geführte Erfassung, erneutes Prüfen, Startseite, Rückrufseite
+  und Schutzcheck (Grün ist dann nicht möglich).
+- Die Regel steht nur in `kern/web/safety/rueckrufStand.js`; Server und Apps
+  verwenden sie gemeinsam. Jede unbekannte oder fehlerhafte Antwort gilt als
+  ungeprüft, nie als „kein Rückruf“.
+- Treffer aus älteren Daten werden weiter gezeigt. Ein erkannter Rückruf
+  (`warn`) fällt nie auf einen anderen Status zurück.
+- Betroffene Produkte haben den Status `ungeprueft` und werden automatisch
+  nachgeprüft. `geprueftMit` am Produkt nennt den Datenstand der Prüfung.
+- Eine leere Antwort der Rückrufquelle ist eine Störung, nicht „keine Rückrufe“.
+
 ## Schutzcheck (Ampel) – verbindliche Invarianten
 
 Die Ampel ROT / GELB / GRÜN ist ein sicherheitskritischer Teil der App.

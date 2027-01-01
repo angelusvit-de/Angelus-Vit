@@ -60,7 +60,9 @@
     if (p.testfall) hinweise.push('Testrückruf – kein echter Rückruf.');
     if (alt) hinweise.push('Nicht mehr verwenden. Zählt nicht als verfügbar.');
     if (!warn && p.ampel === 'red') hinweise.push('Schutzcheck: Rot – nicht essen');
-    if (!warn && p.status !== 'safe') hinweise.push(p.status === 'ungeprueft' ? 'Rückruf wird noch geprüft.' : 'Rückruf unklar, bitte Angaben prüfen.');
+    // Fehlen die Daten für alle, steht der Hinweis einmal über der Liste
+    if (p.status === 'ungeprueft') { if (datenAktuell()) hinweise.push(RueckrufStand.TEXT); }
+    else if (!warn && p.status !== 'safe') hinweise.push('Rückruf unklar, bitte Angaben prüfen.');
     if (b && b.zeigen) hinweise.push(Haltbarkeit.text(b));
     var label = warn ? '<span class="kue-label warn">Rückruf</span>' : alt ? '<span class="kue-label">Datum abgelaufen</span>' : '';
     var mehr = [wert(p.charge) ? 'Charge ' + p.charge : '', wert(p.barcode) ? 'Barcode ' + p.barcode : '', 'Erfasst am ' + p.date + (p.erfasstVon ? ' von ' + p.erfasstVon : ''),
@@ -102,7 +104,8 @@
     var treffer = da.filter(passt);
     var verborgen = da.filter(function (a) { return a.rang === 0 && treffer.indexOf(a) === -1; }).length;
     if (filter === 'bald') treffer.sort(function (a, b) { return a.rang - b.rang || ((a.ablauf || '9') < (b.ablauf || '9') ? -1 : 1); });
-    box.innerHTML = (verborgen ? '<p class="posten-hinweis">' + (verborgen === 1 ? 'Ein Artikel mit Rückruf ist' : verborgen + ' Artikel mit Rückruf sind') + ' gerade ausgeblendet. Siehe „Heute“.</p>' : '') +
+    box.innerHTML = (da.length && !datenAktuell() ? '<p class="posten-hinweis">' + RueckrufStand.TEXT + ' Die App holt das nach, sobald aktuelle Daten da sind.</p>' : '') +
+      (verborgen ? '<p class="posten-hinweis">' + (verborgen === 1 ? 'Ein Artikel mit Rückruf ist' : verborgen + ' Artikel mit Rückruf sind') + ' gerade ausgeblendet. Siehe „Heute“.</p>' : '') +
       (treffer.length ? treffer.map(function (a) {
         return '<section class="card artikel"><h2>' + esc(a.name) + '</h2><p class="artikel-summe">Verfügbar, geschätzt: <strong>' + esc(Lager.verfuegbarText(a.verfuegbar)) + '</strong></p>' +
           Mindest.artikelHtml(a) + a.posten.map(posten).join('') + '</section>';

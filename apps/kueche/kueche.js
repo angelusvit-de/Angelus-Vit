@@ -448,7 +448,8 @@
     var anzahl = a.rueckrufe.length + a.datum.length + a.zuerst.length + a.reklamationen.length + a.mindest.length;
     var html = '<h2 class="group-title">Heute zu erledigen</h2><div class="card kue-karte">';
     if (!anzahl) {
-      html += '<p class="kue-leer">Nichts offen. Rückrufe und Haltbarkeit sind erledigt.</p>';
+      html += '<p class="kue-leer">' + (rueckrufeGeprueft() ? 'Nichts offen. Rückrufe und Haltbarkeit sind erledigt.'
+        : RueckrufStand.TEXT + ' Sonst ist nichts offen.') + '</p>';
     }
     a.rueckrufe.forEach(function (r) {
       var x = r.p;
@@ -753,7 +754,7 @@
   /* Protokoll und Reklamationen. Gibt '' zurück oder eine Meldung. */
   function gespeichert(eintrag, status) {
     var p = person(), we = eintrag.wareneingang;
-    var ergebnis = { warn: 'Rückruf', unklar: 'unklar', unbekannt: 'unbekannt', safe: 'kein Rückruf' }[status] || status;
+    var ergebnis = { warn: 'Rückruf', unklar: 'unklar', unbekannt: 'unbekannt', safe: 'kein Rückruf', ungeprueft: 'Rückruf noch nicht geprüft' }[status] || status;
     var meldung = Annahme.speichern(eintrag, { person: p ? p.name : '', rolle: p ? ROLLEN[p.rolle] : '',
       zusatz: [ergebnis, we ? WARENARTEN[we.art].label : ''].filter(Boolean).join(' · ') });
     if (!meldung) { lieferantenListe(); renderAnnahme(); }

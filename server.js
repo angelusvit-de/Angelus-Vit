@@ -15,6 +15,7 @@ import webpush from 'web-push';
 import {
   pruefe, bewerteTreffer, recallContainsCharge, recallGrenztEin, ersteZeile
 } from './kern/abgleich.js';
+import './kern/web/safety/rueckrufStand.js';   // legt RueckrufStand an, gemeinsam mit den Apps
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -50,6 +51,8 @@ app.use((req, res, next) => {
 
 const PORT = process.env.PORT || 3001;
 const RECALL_REFRESH_MS = 20 * 60 * 1000; // alle 20 Minuten neu laden
+const RECALL_NEUVERSUCH_MS = 60 * 1000;   // nach einem Fehler früher noch einmal
+const RECALL_TIMEOUT_MS = 3 * 60 * 1000;  // hängt die Abfrage, gilt sie als Fehler
 
 let recallCache = [];
 let lastRefresh = null;
@@ -93,6 +96,8 @@ let lastRefreshError = null;
 // 1) Rückrufe von lebensmittelwarnung.de laden
 //    (über die offizielle CLI, die die amtlichen RSS-Feeds parst)
 // ---------------------------------------------------------------------------
+// Gibt zurück, ob neue Daten geladen wurden. Bei einem Fehler bleiben die
+// bisherigen Meldungen und ihr Stand unverändert.
 async function refreshRecalls() {
   try {
     const { stdout } = await execFileAsync(
@@ -105,27 +110,40 @@ async function refreshRecalls() {
         '--type', 'lebensmittel',
         '--compact'
       ],
-      { maxBuffer: 1024 * 1024 * 20 }
+      { maxBuffer: 1024 * 1024 * 20, timeout: RECALL_TIMEOUT_MS }
     );
     const vorher = new Set(recallCache.map(r => r.id || r.title));
-    recallCache = JSON.parse(stdout);
+    const geladen = JSON.parse(stdout);
+    // Bundesweit gibt es immer laufende Meldungen. Eine leere Antwort ist eine
+    // Störung und darf nicht als "keine Rückrufe" gelten.
+    if (!Array.isArray(geladen) || !geladen.length) throw new Error('Antwort ohne Meldungen');
+    recallCache = geladen;
     lastRefresh = new Date().toISOString();
     lastRefreshError = null;
     console.log(`[recalls] ${recallCache.length} aktuelle Meldungen geladen (${lastRefresh})`);
 
-    // Nur wirklich NEUE Meldungen gegen gespeicherte Einkäufe prüfen
-    if (vorher.size > 0) {
-      const neue = recallCache.filter(r => !vorher.has(r.id || r.title));
-      if (neue.length) {
-        const versendet = await matchPurchasesAgainstRecalls(neue);
-        console.log(`[push] ${neue.length} neue Meldungen, ${versendet} Benachrichtigungen versendet`);
-      }
+    // Nur wirklich NEUE Meldungen gegen gespeicherte Einkäufe prüfen. Beim
+    // ersten Laden sind das alle: Was vorher gespeichert wurde, ist ungeprüft.
+    const neue = recallCache.filter(r => !vorher.has(r.id || r.title));
+    if (neue.length && purchases.length) {
+      const versendet = await matchPurchasesAgainstRecalls(neue);
+      console.log(`[push] ${neue.length} neue Meldungen, ${versendet} Benachrichtigungen versendet`);
     }
+    return true;
   } catch (err) {
     lastRefreshError = err.message;
     console.error('[recalls] Aktualisierung fehlgeschlagen:', err.message);
+    return false;
   }
 }
+
+async function rueckrufeLaufendLaden() {
+  const ok = await refreshRecalls();
+  setTimeout(rueckrufeLaufendLaden, ok ? RECALL_REFRESH_MS : RECALL_NEUVERSUCH_MS);
+}
+
+// Steht in jeder Antwort, aus der eine App auf "kein Rückruf" schließen könnte
+const datenlage = () => ({ datenAktuell: RueckrufStand.aktuell(lastRefresh), datenStand: lastRefresh });
 
 // ---------------------------------------------------------------------------
 // 3) Barcode -> Produktname (Open Food Facts – offiziell, kostenlos, kein Key)
@@ -166,6 +184,7 @@ async function lookupBarcode(barcode) {
 app.get('/api/status', (req, res) => {
   res.json({
     letzteAktualisierung: lastRefresh,
+    datenAktuell: RueckrufStand.aktuell(lastRefresh),
     letzterFehler: lastRefreshError,
     anzahlRueckrufe: recallCache.length
   });
@@ -174,7 +193,7 @@ app.get('/api/status', (req, res) => {
 app.get('/api/recalls', (req, res) => {
   // Testrückrufe erscheinen nicht in der öffentlichen Liste
   const alle = recallCache;
-  res.json({ updated: lastRefresh, count: alle.length, recalls: alle });
+  res.json({ updated: lastRefresh, datenAktuell: RueckrufStand.aktuell(lastRefresh), count: alle.length, recalls: alle });
 });
 
 // ---------------------------------------------------------------------------
@@ -414,6 +433,10 @@ app.get('/api/lookup', async (req, res) => {
 // durchsucht. Da Chargennummern nicht herstellerübergreifend eindeutig sind,
 // entstanden dabei Fehlalarme. Ein reiner Chargentreffer ohne Namen gilt jetzt
 // als Hinweis, der bestätigt werden muss, nicht als Warnung.
+//
+// Ohne aktuelle Rückrufdaten (nie geladen oder älter als 24 Stunden) gibt es
+// keine Entwarnung, sondern den Status "nicht_geprueft". Treffer aus älteren
+// Daten werden weiter gemeldet (kern/web/safety/rueckrufStand.js).
 // ---------------------------------------------------------------------------
 app.post('/api/check', async (req, res) => {
   const barcode = req.body?.barcode ? String(req.body.barcode).trim() : '';
@@ -438,6 +461,7 @@ app.post('/api/check', async (req, res) => {
   const marke = bezeichnung ? '' : (product?.brand || '');
   const urteil = pruefe({ name, marke, charge, mhd }, alleRueckrufe);
   const kandidaten = urteil.kandidaten;
+  const lage = datenlage();
 
   // Die Meldungen tragen mehr verwertbare Angaben, als bisher weitergereicht
   // wurden: MHD, Verpackungseinheit, Hersteller und die betroffenen
@@ -462,7 +486,7 @@ app.post('/api/check', async (req, res) => {
   // ---- Fall A: Name vorhanden ------------------------------------------
   if (name) {
     return res.json({
-      status: urteil.status,
+      status: RueckrufStand.antwortStatus(urteil.status, lastRefresh), ...lage,
       barcode: barcode || null, charge: charge || null, mhd: mhd || null,
       name, nameQuelle, produkt: product, treffer: urteil.treffer,
       pauschal: !!urteil.pauschal, gruende: urteil.gruende || [],
@@ -485,7 +509,7 @@ app.post('/api/check', async (req, res) => {
       }));
 
     return res.json({
-      status: chargenFunde.length ? 'nur_charge_hinweis' : 'kein_rueckruf',
+      status: RueckrufStand.antwortStatus(chargenFunde.length ? 'nur_charge_hinweis' : 'kein_rueckruf', lastRefresh), ...lage,
       barcode: barcode || null, charge, name: null, nameQuelle: null,
       produkt: null, treffer: null, kandidaten: chargenFunde
     });
@@ -493,7 +517,7 @@ app.post('/api/check', async (req, res) => {
 
   // ---- Fall C: Barcode unbekannt, nichts zum Vergleichen ----------------
   return res.json({
-    status: 'name_noetig',
+    status: 'name_noetig', ...lage,
     barcode: barcode || null, charge: null, name: null, nameQuelle: null,
     produkt: null, treffer: null, kandidaten: []
   });
@@ -746,8 +770,7 @@ async function matchPurchasesAgainstRecalls(newRecalls, nur = purchases) {
 
 app.listen(PORT, async () => {
   console.log(`Angelus-Vit-Backend (App: ${APP}) läuft auf http://localhost:${PORT}`);
-  await refreshRecalls();
+  await rueckrufeLaufendLaden();
   raeumeAlteEinkaeufe();
-  setInterval(refreshRecalls, RECALL_REFRESH_MS);
   setInterval(raeumeAlteEinkaeufe, RECALL_REFRESH_MS);
 });
