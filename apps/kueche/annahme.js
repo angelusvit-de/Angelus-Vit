@@ -202,7 +202,7 @@
   }
 
   function aufgenommenText() {
-    return letzte && !letzte.angenommen ? 'Nicht in den Bestand aufgenommen. Reklamation gespeichert.' : 'In die Digi-Küche aufgenommen';
+    return letzte && !letzte.angenommen ? 'Nicht in den Bestand aufgenommen. Reklamation gespeichert.' : 'In den Bestand aufgenommen';
   }
 
   // ------------------------------------------------------------ Artikel fehlt ganz

@@ -417,12 +417,10 @@
   function offeneAufgaben() {
     var produkte = (h.produkte && h.produkte()) || [];
     var a = Lager.offeneAufgaben(produkte, heuteIso(), heuteIso(1));
-    // Zuerst verbrauchen: frühe MHD-Warnung, ohne Doppelte (Rückruf und
-    // "abgelaufen / heute / morgen" stehen schon oben)
-    var schon = {};
-    a.rueckrufe.concat(a.datum).forEach(function (x) { schon[x.p.id] = true; });
     var hk = global.Haltbarkeit && Haltbarkeit.konfig();
-    a.zuerst = hk ? Haltbarkeit.baldVerbrauchen(produkte, hk).filter(function (x) { return !schon[x.p.id]; }) : [];
+    a.zuerst = Lager.zuerst(a.datum, hk ? Haltbarkeit.baldVerbrauchen(produkte, hk) : []);
+    a.unklar = produkte.filter(function (p) { return p.status === 'unklar' && !p.ausgesondert; });
+    a.leer = !produkte.length;
     a.reklamationen = Lager.erinnern(D.reklamationen(), heuteIso(), erinnerungTage());
     a.mindest = Mindest.auffaellig();
     return a;
@@ -430,79 +428,87 @@
   // Nach so vielen Tagen an offene Reklamationen erinnern
   function erinnerungTage() { return daten.reklamationTage || 7; }
 
-  // Betroffene Menge und Lieferant zu einem Rückruf
+  // Betroffene Menge zu einem Rückruf
   function rueckrufMenge(p, verbraucht) {
-    var menge = !Lager.bekannt(p) ? 'Menge unbekannt'
-      : verbraucht ? 'Angenommen: ' + Lager.angenommenText(p)
-      : 'Betroffene Restmenge: bis zu ' + Lager.restText(p);
-    return menge + ' · ' + (Lager.lieferant(p) ? 'Lieferant: ' + Lager.lieferant(p) : 'Lieferant nicht eingetragen');
+    return !Lager.bekannt(p) ? 'Menge unbekannt' : verbraucht ? Lager.angenommenText(p) + ' angenommen' : 'bis zu ' + Lager.restText(p);
   }
 
   var heuteHtml = '';   // zuletzt gezeichnet: nur bei Änderungen neu aufbauen
+  var ZUERST_MAX = 3, alleZeigen = false, offen = null;   // offen: aufgeklappte Zeile
+  function mhd(p) { return p.mhd && p.mhd !== '–' ? 'MHD ' + p.mhd : ''; }
+  function zeile(teile) { return esc(teile.filter(Boolean).join(' · ')); }
+
+  function rueckrufKarte(r, einzeln) {
+    var x = r.p;
+    return '<section class="rueckruf-karte' + (einzeln ? ' einzeln' : '') + '"><h2>' + (r.verbraucht ? 'Rückruf: schon verbraucht' : 'Rückruf: nicht ausgeben') + '</h2>' +
+      '<strong>' + esc(x.name) + '</strong><p>' + zeile([rueckrufMenge(x, r.verbraucht), mhd(x)]) + '</p>' +
+      '<p>' + zeile([x.grund, Lager.lieferant(x) || 'Lieferant nicht eingetragen']) + '</p>' +
+      (x.testfall ? '<p>Testrückruf – kein echter Rückruf.</p>' : '') +
+      (r.verbraucht ? '<button type="button" class="button-secondary" data-geklaert="' + x.id + '">Klärung bestätigen</button>'
+        : '<button type="button" class="button-secondary" data-aussondern="' + x.id + '">Ware aussondern</button>') + '</section>';
+  }
+
+  function aufgabe(x) {
+    var p = x.p, id = String(p.id), auf = offen === id, weg = x.art !== 'tage';
+    var tag = x.art === 'abgelaufen' ? 'Abge&shy;laufen' : x.art === 'offen' ? 'Zu lange offen' : x.tage <= 0 ? 'Heute' : x.tage === 1 ? 'Morgen' : x.tage + ' Tage';
+    return '<li class="aufgabe"><div class="aufgabe-zeile"><span class="tag' + (x.tage <= 0 ? ' jetzt' : '') + '">' + tag + '</span>' +
+      '<button type="button" class="aufgabe-text" data-auf="' + id + '" aria-expanded="' + auf + '"><strong>' + esc(p.name) + '</strong><small>' + esc(Lager.restText(p)) + '</small></button>' +
+      '<button type="button" class="aufgabe-knopf" data-erledigt="' + id + '">' + (weg ? 'Wegwerfen' : 'Ist weg') + '</button></div>' +
+      (auf ? '<div class="aufgabe-mehr"><p>' + zeile([mhd(p) || 'Ohne MHD', Lager.lieferant(p), p.geoeffnet ? 'geöffnet' : '']) + '</p>' +
+        (x.art === 'offen' ? '<p>Zu lange geöffnet. Im Zweifel wegwerfen.</p>' : '') +
+        (x.art === 'abgelaufen' ? '' : '<button type="button" class="button-secondary" data-rest="' + id + '">Rest angeben</button>') + '</div>' : '') + '</li>';
+  }
+
+  // Stand der Rückrufprüfung: nur sichtbar, wenn etwas fehlt
+  function pruefHinweis() {
+    if (!datenFehler && !datenBekannt && !datenAktuell()) return '<p class="kue-hinweiskarte">Rückrufe werden geprüft.</p>';
+    if (rueckrufeGeprueft() && !datenFehler) return '';
+    return '<div class="kue-hinweiskarte"><p>' + (rueckrufeGeprueft() ? 'Keine Verbindung. Neue Rückrufe kommen gerade nicht an.' : RueckrufStand.TEXT) +
+      '</p><button type="button" class="button-secondary" data-nochmal>Erneut prüfen</button></div>';
+  }
+
   function renderHeute() {
     var ziel = $('kueche-inhalt');
     if (!ziel || !daten) return;
-    var p = person();
-    var a = offeneAufgaben();
-    $('heute-kueche').textContent = daten.name + (p ? ' · ' + ROLLEN[p.rolle] : '');
-    var anzahl = a.rueckrufe.length + a.datum.length + a.zuerst.length + a.reklamationen.length + a.mindest.length;
-    var html = '<h2 class="group-title">Heute zu erledigen</h2><div class="card kue-karte">';
-    if (!anzahl) {
-      html += '<p class="kue-leer">' + (rueckrufeGeprueft() ? 'Nichts offen. Rückrufe und Haltbarkeit sind erledigt.'
-        : RueckrufStand.TEXT + ' Sonst ist nichts offen.') + '</p>';
-    }
-    a.rueckrufe.forEach(function (r) {
-      var x = r.p;
-      html += '<div class="kue-aufgabe rueckruf"><span class="kue-aufgabe-text"><span class="kue-label warn">Rückruf</span><strong>' + esc(x.name) +
-        '</strong><small>' + esc([x.mhd && x.mhd !== '–' ? 'MHD ' + x.mhd : '', x.grund ? 'Grund: ' + x.grund : ''].filter(Boolean).join(' · ')) +
-        '</small><small class="kue-menge">' + esc(rueckrufMenge(x, r.verbraucht)) + '</small><small>' +
-        (r.verbraucht ? 'Bereits verbraucht oder entsorgt. Bitte Küchenleitung informieren und klären, ob die Ware ausgegeben wurde.'
-          : 'Ware sperren, nicht verwenden, Lieferant informieren.') + '</small></span>' +
-        (r.verbraucht ? '<button type="button" class="button-secondary" data-geklaert="' + x.id + '">Informiert und geklärt</button></div>'
-          : '<button type="button" class="button-secondary" data-aussondern="' + x.id + '">Ware ausgesondert</button></div>');
-    });
-    a.datum.forEach(function (x) {
-      var text = x.art === 'abgelaufen' ? 'Datum abgelaufen' : x.art === 'heute' ? 'Datum läuft heute ab' : 'Datum läuft morgen ab';
-      html += '<div class="kue-aufgabe"><span class="kue-aufgabe-text"><span class="kue-label">' + esc(text) + '</span><strong>' + esc(x.p.name) +
-        '</strong><small>MHD ' + esc(x.p.mhd) + ' · ' + esc(Lager.restText(x.p)) + '</small></span>' +
-        '<button type="button" class="button-secondary" data-erledigt="' + x.p.id + '">Verbraucht oder entsorgt</button></div>';
-    });
-    if (a.zuerst.length) {
-      html += '<p class="kue-unter">Zuerst verbrauchen</p>';
-      a.zuerst.forEach(function (x) {
-        html += '<div class="kue-aufgabe"><span class="kue-aufgabe-text"><strong>' + esc(x.p.name) + '</strong><small>' +
-          esc(Haltbarkeit.text(x.b)) + '</small><small>' + (x.p.mhd && x.p.mhd !== '–' ? 'MHD ' + esc(x.p.mhd) + ' · ' : '') + esc(Lager.restText(x.p)) + '</small></span>' +
-          '<button type="button" class="button-secondary" data-erledigt="' + x.p.id + '">Verbraucht oder entsorgt</button></div>';
-      });
-    }
-    if (a.reklamationen.length) {
-      html += '<p class="kue-unter">Reklamationen</p>';
-      a.reklamationen.forEach(function (x) {
-        html += '<div class="kue-aufgabe"><span class="kue-aufgabe-text"><strong>' + esc(x.name) + '</strong><small>' + esc(Lager.mangelText(x, x.einheit)) +
-          '</small><small>' + esc((x.lieferant ? x.lieferant + ' · ' : '') + 'seit ' + Lager.offeneTage(x, heuteIso()) + ' Tagen nicht abgeschlossen') + '</small></span>' +
-          '<button type="button" class="button-secondary" data-reklamation="' + esc(x.id) + '">Ansehen</button></div>';
-      });
-    }
-    html += Mindest.heuteHtml(a.mindest) + '</div>';
+    var a = offeneAufgaben(), anzahl = a.rueckrufe.length + a.zuerst.length;
+    // "Alles erledigt" nur mit aktuellen Rückrufdaten und ohne offene Frage
+    var fertig = !anzahl && !a.leer && !a.unklar.length && rueckrufeGeprueft() && !datenFehler;
+    var titel = anzahl ? 'Heute: ' + anzahl + ' offen' : fertig ? 'Alles erledigt' : 'Heute';
+    if ($('heute-titel').textContent !== titel) $('heute-titel').textContent = titel;
+    var sichtbar = alleZeigen ? a.zuerst : a.zuerst.slice(0, ZUERST_MAX);
+    var html = a.rueckrufe.map(function (r) { return rueckrufKarte(r, a.rueckrufe.length === 1); }).join('') + pruefHinweis() +
+      (a.unklar.length ? '<div class="kue-hinweiskarte"><p>' + (a.unklar.length === 1 ? 'Bei 1 Artikel' : 'Bei ' + a.unklar.length + ' Artikeln') +
+        ' ist ein Rückruf möglich.</p><button type="button" class="button-secondary" data-unklar>Ansehen</button></div>' : '') +
+      (a.leer ? '<p class="kue-leer">Noch keine Ware erfasst.</p>' : '') +
+      (a.zuerst.length ? '<h2 class="heute-gruppe">Zuerst verbrauchen</h2><ul class="aufgaben">' + sichtbar.map(aufgabe).join('') + '</ul>' +
+        (a.zuerst.length > ZUERST_MAX ? '<button type="button" class="kue-text-btn alle-zeigen" data-alle>' + (alleZeigen ? 'Weniger anzeigen' : 'Alle ' + a.zuerst.length + ' anzeigen') + '</button>' : '') : '');
+    zahlenZeigen(a);
     if (html === heuteHtml) return;
     heuteHtml = html;
     ziel.innerHTML = html;
     bindeHeute(ziel);
   }
 
-  // Ohne Produkte führt die Statuskarte zur Annahme, sonst wie gewohnt
-  function statusTippen() {
-    if (((h.produkte && h.produkte()) || []).length) statusKarteTippen(); else switchTab('scan');
+  // Was unter "Mehr" wartet: knappe Artikel, lange offene Reklamationen
+  function zahlenZeigen(a) {
+    function zahl(id, n, was) {
+      var z = $(id);
+      z.hidden = !n; z.textContent = n || '';
+      z.setAttribute('aria-label', n + ' ' + was);
+    }
+    zahl('zahl-nachbestellen', a.mindest.length, 'knapp oder nachzuzählen');
+    zahl('zahl-reklamationen', a.reklamationen.length, 'seit Tagen offen');
+    zahl('nav-badge-mehr', a.mindest.length + a.reklamationen.length, 'offen');
   }
 
-  // ------------------------------------------------------------ Annahme
+  // ------------------------------------------------------------ Reklamationen, Lieferscheine
   function renderAnnahme() {
     var ziel = $('ls-bereich');
     if (!ziel) return;
     if (!person()) { ziel.innerHTML = $('rk-bereich').innerHTML = ''; return; }
     Reklamation.render($('rk-bereich'), {
       person: person, rolle: function () { var p = person(); return p ? ROLLEN[p.rolle] : ''; },
-      kueche: function () { return daten.name; }, geaendert: function () { renderHeute(); renderMehr(); }
+      kueche: function () { return daten.name; }, erinnern: erinnerungTage, geaendert: function () { renderHeute(); renderMehr(); }
     });
     Lieferschein.render(ziel, {
       person: person, istLeitung: istLeitung, protokoll: protokoll,
@@ -514,29 +520,28 @@
   function renderAnsicht() { renderHeute(); renderAnnahme(); renderMehr(); schrittZeigen(); }
 
   function renderMehr() {
-    var ziel = $('mehr-inhalt');
-    if (!ziel || !daten) return;
-    var p = person();
-    $('mehr-person').textContent = p ? 'Angemeldet: ' + p.name + ' · ' + ROLLEN[p.rolle] : 'Nicht angemeldet';
-    var html = '';
+    if (!$('protokoll-inhalt') || !daten) return;
+    var p = person(), leitung = istLeitung();
+    $('mehr-person').textContent = (p ? p.name + ' · ' + ROLLEN[p.rolle] + ' · ' : '') + daten.name;
+    $('zu-team').hidden = !leitung;
 
-    // Protokoll
     var prot = D.protokoll();
-    html += '<h2 class="group-title">Protokoll</h2><div class="card kue-karte">' +
-      '<p class="kue-leer">Wer hat wann was geprüft, eingetragen oder ausgesondert. Bleibt nur auf diesem Gerät.</p><ol class="kue-prot">' +
-      prot.slice(0, 25).map(function (x) {
+    $('protokoll-inhalt').innerHTML = '<p class="lead">Bleibt nur auf diesem Gerät</p>' +
+      '<button type="button" class="button-secondary" id="kue-export"' + (prot.length ? '' : ' disabled') + '>Als Tabelle speichern (CSV)</button>' +
+      '<div class="card kue-karte kue-prot-karte">' + (prot.length ? '<ol class="kue-prot">' + prot.slice(0, 25).map(function (x) {
         return '<li><span class="kue-prot-zeit">' + esc(zeitText(x.zeit)) + '</span><span><strong>' + esc(TYPEN[x.typ] || x.typ) + '</strong> ' +
           esc(x.text) + '<small>' + esc(x.person) + '</small></span></li>';
-      }).join('') + '</ol>' +
-      '<button type="button" class="button-secondary" id="kue-export"' + (prot.length ? '' : ' disabled') + '>Protokoll als Tabelle speichern (CSV)</button></div>';
+      }).join('') + '</ol>' : '<p class="kue-leer">Noch keine Einträge.</p>') + '</div>';
 
-    // Nur Küchenleitung: Team, Einstellungen
-    if (istLeitung()) {
-      html += '<h2 class="group-title">Team</h2><div class="card kue-karte"><ul class="kue-liste">' + daten.team.map(function (t) {
+    $('nachbestellen-inhalt').innerHTML = Mindest.seiteHtml();
+
+    // Nur Küchenleitung: Team, Einstellungen der Küche
+    $('team-inhalt').innerHTML = !leitung ? '<p class="kue-leer">Das Team verwaltet die Küchenleitung.</p>' :
+      '<div class="card kue-karte"><ul class="kue-liste">' + daten.team.map(function (t) {
         var selbst = p && p.id === t.id;
         return '<li><span class="kue-avatar" aria-hidden="true">' + esc(initialen(t.name)) + '</span><span class="kue-liste-text"><strong>' + esc(t.name) +
           '</strong><small>' + esc(ROLLEN[t.rolle]) + '</small></span>' +
-          '<button type="button" class="kue-text-btn" data-neue-pin="' + esc(t.id) + '">Neue PIN</button>' +
+          '<button type="button" class="kue-text-btn" data-neue-pin="' + esc(t.id) + '">PIN ändern</button>' +
           (selbst ? '' : '<button type="button" class="kue-text-btn" data-person-weg="' + esc(t.id) + '">Entfernen</button>') + '</li>';
       }).join('') + '</ul><div id="kue-pin-neu"></div>' +
         '<details class="more kue-neu"><summary>Person hinzufügen</summary>' +
@@ -545,19 +550,15 @@
         pinFelder('kue-p') + '<p class="kue-fehler" id="kue-team-fehler" role="alert"></p>' +
         '<button type="button" class="button-secondary" id="kue-p-dazu">Person hinzufügen</button></details></div>';
 
-      html += Mindest.mehrHtml();
-
-      html += '<h2 class="group-title">Einstellungen der Küche</h2><div class="card kue-karte">' +
+    $('kue-einstellungen').innerHTML = !leitung ? '' : '<h2 class="group-title">Küche</h2><div class="card kue-karte">' +
         '<label for="kue-abmelden">Automatisch abmelden nach</label><select id="kue-abmelden">' +
         [5, 10, 30, 60].map(function (m) { return '<option value="' + m + '"' + (daten.abmeldenNachMin === m ? ' selected' : '') + '>' + m + ' Minuten ohne Bedienung</option>'; }).join('') +
         '</select><label for="kue-erinnern">An offene Reklamationen erinnern nach</label><select id="kue-erinnern">' +
         [3, 5, 7, 10, 14, 21, 30].map(function (t) { return '<option value="' + t + '"' + (erinnerungTage() === t ? ' selected' : '') + '>' + t + ' Tagen</option>'; }).join('') +
         '</select><p class="kue-leer">Schutzstufe: ' + esc(daten.art === 'altenheim' && daten.immun === 'nein' ? 'ältere, gebrechliche Menschen' : 'strengste Bewertung für alle Risikogruppen') +
-        '. Ändern unter Einstellungen → Schutzcheck.</p>' +
+        '. Ändern oben unter Schutzcheck.</p>' +
         '<button type="button" class="kue-text-btn kue-gefahr" id="kue-zuruecksetzen">Küche zurücksetzen und alle Küchendaten löschen</button></div>';
-    }
-    ziel.innerHTML = html;
-    bindeMehr(ziel);
+    bindeMehr($('view-team'));
   }
 
   function kopieren(p) { return JSON.parse(JSON.stringify(p)); }
@@ -599,9 +600,9 @@
   }
 
   // ------------------------------------------------------------ Entnahme
-  /* "Aufgebraucht" im Bestand und "Verbraucht oder entsorgt" unter "Heute" sind
-   * derselbe Schritt. */
-  function aufgebraucht(id) { return bestaetigen(id, Lager.verbrauchen, 'erledigt', 'Verbraucht oder entsorgt', { schritt: 'Aufgebraucht' }); }
+  /* "Ist weg" und "Wegwerfen", unter "Heute" wie im Bestand, sind derselbe
+   * Schritt; im Protokoll heißt er "Verbraucht oder entsorgt". */
+  function aufgebraucht(id) { return bestaetigen(id, Lager.verbrauchen, 'erledigt', 'Verbraucht oder entsorgt', { schritt: 'Ist weg' }); }
   // gezaehlt: aus "Kurz zählen", so steht es dann im Protokoll
   function restSetzen(id, wert, einheit, gezaehlt) {
     if (wert === 0) return aufgebraucht(id);
@@ -622,7 +623,7 @@
     if (s && bestaetigen(s.id, function (p) { return Lager.zuruecknehmen(s, p); }, 'bestand', 'Rückgängig gemacht', { ersetzen: true, neuerRest: true })) D.schrittSichern(null);
     schrittZeigen();
   }
-  // Leiste unten in "Heute" und "Bestand"
+  // Rückmeldung nach jedem Schritt, unten in "Heute" und "Bestand"
   function schrittZeigen() {
     var s = offenerSchritt();
     document.querySelectorAll('.letzter-schritt').forEach(function (l) {
@@ -635,7 +636,7 @@
   /* Falsch erfasst: ganz entfernen. Danach kann die App dazu nicht mehr warnen. */
   function entfernen(id) {
     var p = produkt(id);
-    if (!p || !person() || !global.confirm('„' + p.name + '“ ganz entfernen? Nur sinnvoll, wenn der Artikel falsch erfasst wurde. Bei einem späteren Rückruf warnt die App dann nicht mehr. Ist die Ware nur verbraucht, bitte „Aufgebraucht“ tippen.')) return;
+    if (!p || !person() || !global.confirm('„' + p.name + '“ ganz entfernen? Nur sinnvoll, wenn der Artikel falsch erfasst wurde. Bei einem späteren Rückruf warnt die App dann nicht mehr. Ist die Ware nur verbraucht, bitte „Ist weg“ tippen.')) return;
     if (!protokoll('bestand', 'Eintrag entfernt: ' + p.name + (p.mhd && p.mhd !== '–' ? ' (MHD ' + p.mhd + ')' : '') + ', ' + Lager.restText(p),
       { menge: Lager.bekannt(p) ? { wert: p.menge.rest, einheit: p.menge.einheit } : null, lieferant: Lager.lieferant(p) })) return;
     produktEntfernen(p.id);
@@ -647,20 +648,32 @@
       ziel.querySelectorAll('[data-' + name + ']').forEach(function (b) { b.onclick = function () { tun(b.dataset[name]); }; });
     }
     je('aussondern', function (id) {
-      bestaetigen(id, function (p, von, zeit) { return { ausgesondert: { von: von, zeit: zeit } }; }, 'aussonderung', 'Ware wegen Rückruf ausgesondert');
+      var p = produkt(id);
+      if (!p || !global.confirm('„' + p.name + '“ aus dem Regal genommen und gesperrt? Bitte auch den Lieferanten informieren. Wurde davon schon ausgegeben, Pflege- oder Heimleitung informieren.')) return;
+      if (bestaetigen(id, function (p, von, zeit) { return { ausgesondert: { von: von, zeit: zeit } }; }, 'aussonderung', 'Ware wegen Rückruf ausgesondert')) h.banner('Ausgesondert: ' + esc(p.name), true);
     });
     je('geklaert', function (id) {
-      bestaetigen(id, function (p, von, zeit) { return { rueckrufGeklaert: { von: von, zeit: zeit } }; }, 'rueckruf',
-        'Rückruf nach Verbrauch: Küchenleitung informiert und Ausgabe geklärt');
+      var p = produkt(id);
+      if (!p || !global.confirm('„' + p.name + '“: Küchenleitung informiert und geklärt, ob die Ware ausgegeben wurde?')) return;
+      if (bestaetigen(id, function (p, von, zeit) { return { rueckrufGeklaert: { von: von, zeit: zeit } }; }, 'rueckruf',
+        'Rückruf nach Verbrauch: Küchenleitung informiert und Ausgabe geklärt')) h.banner('Rückruf geklärt: ' + esc(p.name), true);
     });
-    je('reklamation', function (id) { Reklamation.ansehen(id); });
     je('erledigt', aufgebraucht);
-    Mindest.binden(ziel);
+    je('rest', function (id) { Bestand.restFenster(id); });
+    je('unklar', function () { Bestand.zeigen('unklar'); });
+    je('nochmal', function () { checkBackend(); });
+    je('alle', function () { alleZeigen = !alleZeigen; renderHeute(); });
+    je('auf', function (id) {
+      offen = offen === id ? null : id;
+      renderHeute();
+      var b = ziel.querySelector('[data-auf="' + id + '"]');
+      if (b) b.focus({ preventScroll: true });
+    });
   }
 
   function bindeMehr(ziel) {
     var ex = $('kue-export'); if (ex) ex.onclick = csvExport;
-    Mindest.bindeMehr(ziel);
+    Mindest.bindeSeite($('nachbestellen-inhalt'));
     ziel.querySelectorAll('[data-person-weg]').forEach(function (b) {
       b.onclick = function () {
         var t = daten.team.filter(function (x) { return x.id === b.dataset.personWeg; })[0];
@@ -811,13 +824,13 @@
     nachPruefung: nachPruefung,
     gespeichert: gespeichert,
     renderHeute: renderHeute,
-    statusTippen: statusTippen,
     aufgebraucht: aufgebraucht,
     restSetzen: restSetzen,
     entfernen: entfernen,
     schrittZeigen: schrittZeigen,
     renderAnnahme: renderAnnahme,
     renderMehr: renderMehr,
+    erinnerungTage: erinnerungTage,
     protokoll: protokoll
   };
 })(window);

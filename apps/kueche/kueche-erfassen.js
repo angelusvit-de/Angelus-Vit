@@ -38,7 +38,7 @@
     fertigText: 'Lieferung erfasst',
     texte: {
       bereit: 'Bereit für die Lieferung',
-      bereitHilfe: 'Die App führt dich Artikel für Artikel: erst der Barcode, dann das Haltbarkeitsdatum, dann die Menge. Tippe auf „Kamera starten“.',
+      bereitHilfe: 'Erst Barcode, dann Datum, dann Menge.',
       vollstaendig: 'Lieferung vollständig erfasst',
       wirdGeprueft: 'Einen Moment, die Lieferung wird geprüft …'
     },

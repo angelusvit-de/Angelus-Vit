@@ -60,8 +60,9 @@
   --tabbar-h: 64px;
   --sidebar-w: 260px;
 }
+/* data-theme="light" am html-Element: immer hell (wie in erfassung.css) */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #121414;
     --surface: #1C1F1F;

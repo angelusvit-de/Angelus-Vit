@@ -1,13 +1,12 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="basis.js"></script>
 <script src="ablage.js"></script>
 <title>Lieferung erfassen – Angelus Vit Küche</title>
-<meta name="theme-color" content="#F7F7F5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121414" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F7F7F5">
 <link rel="stylesheet" href="erfassung.css">
 <link rel="stylesheet" href="menge.css">
 </head>
@@ -24,7 +23,7 @@
     <label for="feld-lieferant">Lieferant</label>
     <input id="feld-lieferant" list="lieferanten" autocomplete="off" placeholder="z. B. Frischedienst Müller" aria-describedby="lieferant-hilfe">
     <datalist id="lieferanten"></datalist>
-    <p class="lieferung-hilfe" id="lieferant-hilfe">Gilt für alle Artikel, die du ab jetzt erfasst.</p>
+    <p class="lieferung-hilfe" id="lieferant-hilfe">Gilt für die ganze Lieferung.</p>
   </div>
 
   <div class="karte" id="arbeit">
@@ -34,7 +33,7 @@
       <div class="schritt-text" id="anweisung" aria-live="assertive">Bereit für die Lieferung</div>
     </div>
     <p class="schritt-hilfe" id="hilfe">
-      Die App führt dich Artikel für Artikel.
+      Erst Barcode, dann Datum, dann Menge.
     </p>
 
     <div id="buehne">

@@ -263,13 +263,23 @@ Für Risikopatientinnen und -patienten und pflegende Angehörige. Start mit
 Für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas. Start mit
 `npm run kueche` (Port 3002).
 
+**Bedienung:** Die zehn Regeln in `docs/bedienung-kueche.md` sind für jede
+Änderung an der Küchen-App verbindlich.
+
 - Startet direkt mit der Einrichtung oder der PIN-Anmeldung. Kein Ratgeber,
   keine private Einrichtung.
-- Vier Bereiche: „Heute“ (Start, alles Offene, Rückrufe zuerst), „Annahme“
-  (Lieferung, einzelnes Produkt, Reklamationen, Lieferscheine), „Bestand“, „Mehr“ (amtliche
-  Rückrufe, Einstellungen, Mindestbestand, Protokoll, Team, Küche zurücksetzen).
-- „Zuerst verbrauchen“ steht unter „Heute“. Erledigt wird dort mit Person und
-  Uhrzeit.
+- Vier Bereiche: „Heute“ (Start: Rückrufe, dann „Zuerst verbrauchen“), „Annahme“
+  (Lieferung, einzelnes Produkt, Lieferschein fotografieren), „Bestand“, „Mehr“
+  (eigene Seiten: Nachbestellen, Reklamationen, Lieferscheine, Rückrufliste,
+  Protokoll, Team, Einstellungen).
+- Immer hell, auch wenn das Gerät dunkel eingestellt ist (`data-theme="light"`
+  am `html`-Element). Der Dunkelmodus gilt nur für die Patienten-App.
+- „Zuerst verbrauchen“ ist eine Liste nach Dringlichkeit (`Lager.zuerst`), mit
+  Abgelaufenem zuerst. Erledigt wird dort mit Person und Uhrzeit.
+- „Alles erledigt“ nur mit aktuellen Rückrufdaten, mit Verbindung und ohne
+  möglichen Rückruf.
+- Knöpfe heißen überall gleich: „Ist weg“, „Wegwerfen“ (abgelaufen), „Rest
+  angeben“, „Ware aussondern“.
 - „Küche zurücksetzen“ (nur Küchenleitung, mit Rückfrage) löscht Team, PINs,
   Küchenprotokoll, Bestand, Mindestbestände, alle Lieferscheine, alle
   Reklamationen mit Fotos und die Lieferantennamen. Zuerst vergisst der Server
@@ -308,7 +318,7 @@ Für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas. Start mit
   Entnahme buchen.
 - Gleicher Barcode ist ein Artikel, ohne Barcode der gleiche Name. Darunter jede
   Lieferung, frühestes MHD zuerst.
-- „Aufgebraucht“, „Rest angeben“ mit 0 und „Verbraucht oder entsorgt“ ergeben
+- „Ist weg“, „Wegwerfen“ und „Rest angeben“ mit 0 ergeben
   denselben Stand (`Lager.verbrauchen`). Das Produkt bleibt gespeichert, damit
   ein späterer Rückruf warnt.
 - Rest nie negativ. Mehr als angenommen: nachfragen, nicht ablehnen.
@@ -323,7 +333,8 @@ Für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas. Start mit
 - Nur die Küchenleitung legt ihn fest. Ohne Auswahl keine Warnung.
 - Er bleibt gespeichert, auch wenn nichts mehr da ist; genau dann warnt er.
 - Andere Einheit oder unbekannte Menge: „Bitte nachzählen“, keine Rechnung.
-- Anzeige unter „Heute“, ruhig, kein Rot, kein Ton, keine Mitteilung.
+- Anzeige unter „Mehr“, „Nachbestellen“, mit ruhiger Zahl in der Leiste. Kein Rot,
+  kein Ton, keine Mitteilung.
 - „Kurz zählen“ speichert jeden Schritt sofort und lässt sich 24 Stunden lang
   fortsetzen. Eine unbekannte Menge wird nie vorbelegt.
 - Einkaufsliste nur zum Teilen oder Kopieren, keine Bestellung.
@@ -343,7 +354,7 @@ Für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas. Start mit
   keine Namen aus dem Team und keine interne Notiz.
 - Fotos (höchstens drei je Mangel) in IndexedDB (`angelusvit-reklamationen`),
   Verkleinern und Ablage nur über `bilder.js`.
-- Erinnerung unter „Heute“ nach 7 Tagen, änderbar durch die Küchenleitung.
+- Erinnerung als Zahl an „Mehr“ nach 7 Tagen, änderbar durch die Küchenleitung.
 
 ## Lieferscheine (`apps/kueche/lieferschein.js`)
 

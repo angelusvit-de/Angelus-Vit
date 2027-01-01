@@ -158,3 +158,12 @@ test('Einheit je Barcode wird gemerkt', () => {
   k.KuecheDaten.einheitMerken('–', 'kg');
   assert.equal(k.KuecheDaten.einheitFuer('–'), '');
 });
+
+test('Zuerst verbrauchen: eine Liste, Dringendstes zuerst, jede Ware einmal', () => {
+  const p = (id, name) => ({ id, name });
+  const datum = [{ p: p(1, 'Quark'), art: 'morgen' }, { p: p(2, 'Huhn'), art: 'abgelaufen' }, { p: p(3, 'Sahne'), art: 'heute' }, { p: p(4, 'Lachs'), art: 'morgen' }];
+  const bald = [{ p: p(4, 'Lachs'), b: { art: 'ueberschritten', tage: 0 } }, { p: p(1, 'Quark'), b: { art: 'kuehl', tage: 0 } }, { p: p(5, 'Schinken'), b: { art: 'kuehl', tage: 3 } }];
+  gleich(L.zuerst(datum, bald).map(x => [x.p.name, x.art, x.tage]),
+    [['Huhn', 'abgelaufen', -2], ['Lachs', 'offen', -1], ['Quark', 'tage', 0], ['Sahne', 'tage', 0], ['Schinken', 'tage', 3]]);
+  gleich(L.zuerst([], []), []);
+});

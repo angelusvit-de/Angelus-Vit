@@ -46,3 +46,15 @@ test('Keine Abfrage, welche App gerade läuft', () => {
     }
   }
 });
+
+test('Küche: immer hell, jede Ansicht vorhanden, „Alles erledigt“ nur mit aktuellen Daten', () => {
+  const lies = d => readFileSync(wurzel + 'apps/kueche/' + d, 'utf8');
+  for (const d of ['index.html', 'erfassen.html']) assert.match(lies(d), /<html lang="de" data-theme="light">/);
+  for (const d of ['stil.css', 'erfassung.css']) {
+    const css = readFileSync(wurzel + 'kern/web/' + d, 'utf8');
+    assert.match(css, /prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)/);
+  }
+  const ansichten = lies('kueche-app.js').match(/ansichten: \[([^\]]+)\]/)[1].match(/\w+/g);
+  for (const a of ansichten) assert.ok(lies('index.html').includes(`id="view-${a}"`), a);
+  assert.match(lies('kueche.js'), /var fertig = .*!a\.unklar\.length && rueckrufeGeprueft\(\) && !datenFehler;/);
+});

@@ -63,6 +63,7 @@ const App = {
     }
   },
   begruessungsName: gespeicherterName,
+  startZeichnen: () => false,
   statusErgaenzen: baldVerbrauchenZeigen,
   nachAbgleich: offeneWarnungAbfragen,
   neuesProdukt() {},

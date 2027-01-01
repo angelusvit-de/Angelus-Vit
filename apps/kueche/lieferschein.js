@@ -63,7 +63,7 @@
     if (verbindungen) h = verbindungen;
     if (!ziel) return;
     if (!erlaubt()) { ziel.innerHTML = ''; return; }
-    ziel.innerHTML = '<h2 class="group-title">Lieferscheine</h2><div class="card kue-karte ls-karte">' +
+    ziel.innerHTML = '<div class="card kue-karte ls-karte">' +
       '<p class="kue-leer">' + esc(HINWEIS) + '</p>' +
       '<button type="button" class="button-secondary" id="ls-neu">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>' +
@@ -277,6 +277,7 @@
     render: render,
     alle: alle,
     ansehen: ansehen,
+    erfassen: erfassen,
     allesLoeschen: ablage.allesLoeschen,
     HINWEIS: HINWEIS,
     _intern: { passt: passt }

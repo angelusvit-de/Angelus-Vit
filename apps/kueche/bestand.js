@@ -1,6 +1,6 @@
-/* Angelus Vit Küche – Bestand: Artikel mit ihren Lieferungen, Suche, Filter,
- * "Aufgebraucht" und "Rest angeben". Gerechnet wird in lager.js, gespeichert und
- * protokolliert in kueche.js.
+/* Angelus Vit Küche – Bestand: eine kurze Zeile je Artikel, nach Antippen die
+ * Lieferungen mit "Ist weg" und "Rest angeben". Dazu Suche und Filter. Gerechnet
+ * wird in lager.js, gespeichert und protokolliert in kueche.js.
  *
  * Der Bestand ist eine Schätzung: niemand muss jede Entnahme buchen.
  */
@@ -9,7 +9,7 @@
 
   var ziel = null, produkte = [];
   var suche = '', filter = 'alle';
-  var offen = {};          // aufgeklappte "Details" bleiben beim Neuzeichnen offen
+  var offen = {};          // Aufgeklapptes bleibt beim Neuzeichnen offen; Artikel: "a:" + Schlüssel
   var ERLEDIGT_MAX = 50;
 
   function $(id) { return document.getElementById(id); }
@@ -39,6 +39,7 @@
   function passt(a) {
     if (suche && a.name.toLowerCase().indexOf(suche) === -1 && !a.posten.some(function (x) { return String(x.p.name).toLowerCase().indexOf(suche) !== -1; })) return false;
     if (filter === 'bald') return a.posten.some(bald);
+    if (filter === 'unklar') return a.posten.some(function (x) { return x.p.status === 'unklar'; });
     if (filter === 'unbekannt') return a.posten.some(function (x) { return x.zustand === 'da' && !Lager.bekannt(x.p); });
     return true;
   }
@@ -50,8 +51,14 @@
   }
   function mengeZeile(p) {
     if (!Lager.bekannt(p)) return 'Menge unbekannt';
-    if (Lager.istVerbraucht(p)) return 'Aufgebraucht, angenommen: ' + Lager.angenommenText(p);
+    if (Lager.istVerbraucht(p)) return 'Ist weg, angenommen: ' + Lager.angenommenText(p);
     return 'Noch etwa ' + (p.menge.angenommen != null ? Lager.zahlText(p.menge.rest) + ' von ' + Lager.angenommenText(p) : Lager.restText(p));
+  }
+  // Wie Haltbarkeit.text, in den Worten der Küche
+  function fristText(b) {
+    if (b.art === 'ueberschritten') return 'Zu lange geöffnet. Im Zweifel wegwerfen.';
+    return (b.art === 'geoeffnet' ? 'Geöffnet. ' : b.gruppe === 'kuehl' ? 'Leicht verderblich. ' : '') +
+      (b.tage <= 0 ? 'Heute verbrauchen.' : b.tage === 1 ? 'Bis morgen verbrauchen.' : 'In den nächsten ' + b.tage + ' Tagen verbrauchen.');
   }
   function posten(x) {
     var p = x.p, b = bewertung(p), warn = x.zustand === 'rueckruf', alt = x.zustand === 'abgelaufen';
@@ -59,18 +66,18 @@
     if (warn) hinweise.push((p.grund ? 'Grund: ' + p.grund + '. ' : '') + rueckrufText(p));
     if (p.testfall) hinweise.push('Testrückruf – kein echter Rückruf.');
     if (alt) hinweise.push('Nicht mehr verwenden. Zählt nicht als verfügbar.');
-    if (!warn && p.ampel === 'red') hinweise.push('Schutzcheck: Rot – nicht essen');
+    if (!warn && p.ampel === 'red') hinweise.push('Schutzcheck: Rot – nicht ausgeben');
     // Fehlen die Daten für alle, steht der Hinweis einmal über der Liste
     if (p.status === 'ungeprueft') { if (datenAktuell()) hinweise.push(RueckrufStand.TEXT); }
-    else if (!warn && p.status !== 'safe') hinweise.push('Rückruf unklar, bitte Angaben prüfen.');
-    if (b && b.zeigen) hinweise.push(Haltbarkeit.text(b));
+    else if (!warn && p.status !== 'safe') hinweise.push('Rückruf möglich, bitte Angaben prüfen.');
+    if (b && b.zeigen) hinweise.push(fristText(b));
     var label = warn ? '<span class="kue-label warn">Rückruf</span>' : alt ? '<span class="kue-label">Datum abgelaufen</span>' : '';
     var mehr = [wert(p.charge) ? 'Charge ' + p.charge : '', wert(p.barcode) ? 'Barcode ' + p.barcode : '', 'Erfasst am ' + p.date + (p.erfasstVon ? ' von ' + p.erfasstVon : ''),
       !warn && p.ampel === 'yellow' ? 'Schutzcheck: Gelb – bitte prüfen' : ''].filter(Boolean).join(' · ');
     var maengel = (p.maengel || []).map(function (m) { return Lager.mangelText(m, Lager.annahmeEinheit(p)); }).join('; ');
     var knoepfe = warn
-      ? '<button type="button" class="button-secondary" data-heute>Zu „Heute“</button>' + (Lager.istVerbraucht(p) ? '' : '<button type="button" class="kue-text-btn" data-auf="' + p.id + '">War schon aufgebraucht</button>')
-      : '<button type="button" class="button-secondary" data-auf="' + p.id + '">' + (alt ? 'Entsorgt' : 'Aufgebraucht') + '</button>' +
+      ? '<button type="button" class="button-secondary" data-heute>Unter „Heute“ bestätigen</button>' + (Lager.istVerbraucht(p) ? '' : '<button type="button" class="kue-text-btn" data-auf="' + p.id + '">War schon weg</button>')
+      : '<button type="button" class="button-secondary" data-auf="' + p.id + '">' + (alt ? 'Wegwerfen' : 'Ist weg') + '</button>' +
         '<button type="button" class="button-secondary" data-rest="' + p.id + '">Rest angeben</button>';
     return '<div class="posten' + (warn ? ' rueckruf' : '') + '">' + label +
       '<p class="posten-kopf"><strong>' + esc(wert(p.mhd) ? 'MHD ' + p.mhd : 'Ohne MHD') + '</strong><span>' + esc(mengeZeile(p)) + '</span></p>' +
@@ -94,6 +101,30 @@
   }
 
   // ------------------------------------------------------------ Liste
+  // "bis 04.01.": das Jahr nur, wenn es nicht das laufende ist
+  function bisText(x) {
+    var t = wert(x.p.mhd);
+    if (!t) return 'ohne MHD';
+    if (x.ablauf === tagIso()) return 'bis heute';
+    if (x.ablauf === tagIso(1)) return 'bis morgen';
+    var jahr = new RegExp('^(\\d\\d\\.\\d\\d\\.)' + new Date().getFullYear() + '$').exec(t);
+    return 'bis ' + (jahr ? jahr[1] : t);
+  }
+  function zeile(a) {
+    var x = a.posten.filter(function (y) { return y.zustand === (a.rang === 0 ? 'rueckruf' : a.rang === 1 ? 'abgelaufen' : 'da'); });
+    var menge = a.rang === 2 ? a.verfuegbar : Lager.summen(x.map(function (y) { return y.p; }));
+    var ps = a.posten.map(function (y) { return y.p; }), k = 'a:' + a.schluessel;
+    var unten = a.rang === 0 ? '<small class="warn">Rückruf: nicht ausgeben</small>' : '<small>' + [
+      a.rang === 1 ? 'abgelaufen' : bisText(x[0]),
+      ps.some(function (p) { return p.status === 'unklar' || p.status === 'unbekannt'; }) ? 'Rückruf möglich' : '',
+      datenAktuell() && ps.some(function (p) { return p.status === 'ungeprueft'; }) ? 'nicht geprüft' : '',
+      ps.some(function (p) { return p.ampel === 'red'; }) ? 'Schutzcheck Rot' : ''].filter(Boolean).map(esc).join(' · ') + '</small>';
+    return '<section class="artikel' + (a.rang === 0 ? ' rueckruf' : '') + '"><button type="button" class="artikel-zeile" data-artikel="' + esc(k) + '" aria-expanded="' + !!offen[k] + '">' +
+      '<span class="artikel-name"><strong>' + esc(a.name) + '</strong>' + unten + '</span><span class="artikel-menge">' + esc(Lager.verfuegbarText(menge)) + '</span></button>' +
+      (offen[k] ? '<div class="artikel-mehr">' + (a.posten.length > 1 ? '<p class="artikel-summe">Verfügbar, geschätzt: <strong>' + esc(Lager.verfuegbarText(a.verfuegbar)) + '</strong></p>' : '') +
+        a.posten.map(posten).join('') + Mindest.artikelHtml(a) + '</div>' : '') + '</section>';
+  }
+
   /* Aus renderProducts(): gibt true zurück, die Liste gehört dieser Ansicht.
    * Gezeichnet wird nur, wenn der Bestand zu sehen ist. */
   function zeichnen(box, liste) {
@@ -103,31 +134,29 @@
     var da = alle.filter(function (a) { return a.posten.length; });
     var treffer = da.filter(passt);
     var verborgen = da.filter(function (a) { return a.rang === 0 && treffer.indexOf(a) === -1; }).length;
-    if (filter === 'bald') treffer.sort(function (a, b) { return a.rang - b.rang || ((a.ablauf || '9') < (b.ablauf || '9') ? -1 : 1); });
+    // Rückruf und Abgelaufenes oben, dann was zuerst abläuft
+    treffer.sort(function (a, b) { var x = a.ablauf || '9', y = b.ablauf || '9'; return a.rang - b.rang || (x < y ? -1 : x > y ? 1 : a.name.localeCompare(b.name, 'de')); });
     box.innerHTML = (da.length && !datenAktuell() ? '<p class="posten-hinweis">' + RueckrufStand.TEXT + ' Die App holt das nach, sobald aktuelle Daten da sind.</p>' : '') +
       (verborgen ? '<p class="posten-hinweis">' + (verborgen === 1 ? 'Ein Artikel mit Rückruf ist' : verborgen + ' Artikel mit Rückruf sind') + ' gerade ausgeblendet. Siehe „Heute“.</p>' : '') +
-      (treffer.length ? treffer.map(function (a) {
-        return '<section class="card artikel"><h2>' + esc(a.name) + '</h2><p class="artikel-summe">Verfügbar, geschätzt: <strong>' + esc(Lager.verfuegbarText(a.verfuegbar)) + '</strong></p>' +
-          Mindest.artikelHtml(a) + a.posten.map(posten).join('') + '</section>';
-      }).join('') : '<div class="empty-state">' + (da.length ? 'Kein Artikel passt zu Suche und Filter.' : 'Noch keine Ware im Bestand. Sie erscheint hier, sobald sie unter „Annahme“ erfasst ist.') + '</div>') +
+      (treffer.length ? treffer.map(zeile).join('') : '<div class="empty-state">' + (da.length ? 'Nichts gefunden.' : 'Noch keine Ware erfasst.') + '</div>') +
       erledigtHtml(alle);
     binden(box);
     return true;
   }
 
-  // Aufgebrauchtes und Ausgesondertes: eingeklappt, neueste zuerst
+  // Was nicht mehr da ist: eingeklappt, neueste zuerst
   function erledigtHtml(alle) {
-    if (filter !== 'alle') return '';
+    if (filter !== 'alle' && filter !== 'unklar') return '';
     var l = [];
-    alle.forEach(function (a) { a.erledigt.forEach(function (p) { if (!suche || String(p.name).toLowerCase().indexOf(suche) !== -1) l.push(p); }); });
+    alle.forEach(function (a) { a.erledigt.forEach(function (p) { if (filter === 'unklar' && p.status !== 'unklar') return; if (!suche || String(p.name).toLowerCase().indexOf(suche) !== -1) l.push(p); }); });
     if (!l.length) return '';
     function wann(p) { return (p.rueckrufGeklaert || p.ausgesondert || p.erledigt || {}).zeit || (typeof p.verbraucht === 'string' ? p.verbraucht : '') || ''; }
     l.sort(function (a, b) { return wann(a) < wann(b) ? 1 : -1; });
-    return '<details class="more erledigtes" data-details="erledigt"' + (offen.erledigt ? ' open' : '') + '><summary>Aufgebraucht oder ausgesondert (' + l.length + ')</summary>' +
+    return '<details class="more erledigtes" data-details="erledigt"' + (offen.erledigt ? ' open' : '') + '><summary>Nicht mehr da (' + l.length + ')</summary>' +
       '<p class="kue-leer">Bleibt gespeichert, damit ein späterer Rückruf weiter warnt.</p>' + l.slice(0, ERLEDIGT_MAX).map(function (p) {
         var b = p.rueckrufGeklaert || p.ausgesondert || p.erledigt;
-        var was = p.rueckrufGeklaert ? 'Rückruf geklärt' : p.ausgesondert ? 'Wegen Rückruf ausgesondert' : 'Aufgebraucht';
-        return '<p class="erledigt-zeile"><strong>' + esc(p.name) + '</strong><small>' + esc([wert(p.mhd) ? 'MHD ' + p.mhd : '', was + (b ? ' ' + zeitDe(b.zeit) + ' von ' + b.von : '')].filter(Boolean).join(' · ')) + '</small></p>';
+        var was = p.rueckrufGeklaert ? 'Rückruf geklärt' : p.ausgesondert ? 'Wegen Rückruf ausgesondert' : 'Ist weg';
+        return '<p class="erledigt-zeile"><strong>' + esc(p.name) + '</strong><small>' + esc([wert(p.mhd) ? 'MHD ' + p.mhd : '', was + (b ? ' ' + zeitDe(b.zeit) + ' von ' + b.von : ''), p.status === 'unklar' ? 'Rückruf möglich, bitte prüfen' : ''].filter(Boolean).join(' · ')) + '</small></p>';
       }).join('') + (l.length > ERLEDIGT_MAX ? '<p class="kue-leer">Gezeigt werden die letzten ' + ERLEDIGT_MAX + '.</p>' : '') + '</details>';
   }
 
@@ -143,6 +172,11 @@
     je('test', function (id) { simulateRecall(+id); });
     je('offen', function (id) { haltbarSetzen(+id, 'geoeffnet', true); });
     je('zu', function (id) { haltbarSetzen(+id, 'geoeffnet', false); });
+    je('artikel', function (k) {
+      offen[k] = !offen[k];
+      neu();
+      box.querySelectorAll('[data-artikel]').forEach(function (b) { if (b.dataset.artikel === k) b.focus({ preventScroll: true }); });
+    });
     box.querySelectorAll('[data-details]').forEach(function (d) { d.ontoggle = function () { offen[d.dataset.details] = d.open; }; });
   }
 
@@ -167,7 +201,7 @@
     var bekannt = Lager.bekannt(p);
     Fenster.zeigen('<h1 id="rest-titel">' + esc(p.name) + '</h1><p class="onb-lead">' +
       esc([wert(p.mhd) ? 'MHD ' + p.mhd : 'Ohne MHD', Lager.lieferant(p), bekannt ? 'bisher etwa ' + Lager.restText(p) : 'Menge bisher unbekannt'].filter(Boolean).join(' · ')) + '</p>' +
-      '<div id="rest-menge"></div><p class="kue-leer">0 heißt aufgebraucht.</p><p class="kue-fehler" id="rest-meldung" role="alert"></p>' +
+      '<div id="rest-menge"></div><p class="kue-leer">0 heißt: ist weg.</p><p class="kue-fehler" id="rest-meldung" role="alert"></p>' +
       '<button class="primary" id="rest-ok">Speichern</button><button type="button" class="kue-text-btn" id="rest-zu">Abbrechen</button>', 'rest-titel');
     var feld = MengenFeld.neu($('rest-menge'), { praefix: 'rest', mitNull: true,
       titel: 'Wie viel ist noch da?' + (bekannt ? ' (' + Lager.einheit(p.menge.einheit).label + ')' : ''),
@@ -182,19 +216,33 @@
   // ------------------------------------------------------------ Ansicht
   // Beim Öffnen ohne Suche und Filter: ein Rückruf soll nie verborgen sein
   function oeffnen() {
-    Mindest.knoepfe();
-    suche = ''; filter = 'alle';
+    suche = ''; offen = {};
     $('bestand-suche').value = '';
-    document.querySelector('input[name="bestand-filter"][value="alle"]').checked = true;
+    filterSetzen('alle', false);
     neu();
     Kueche.schrittZeigen();
   }
+  function filterSetzen(wert, sichtbar) {
+    filter = wert;
+    document.querySelector('input[name="bestand-filter"][value="' + wert + '"]').checked = true;
+    filterZeigen(sichtbar);
+  }
+  function filterZeigen(sichtbar) {
+    $('bestand-filter').hidden = !sichtbar;
+    $('bestand-filter-knopf').setAttribute('aria-expanded', String(sichtbar));
+  }
+  // Von "Heute" aus: Bestand mit diesem Filter öffnen
+  function zeigen(wert) { switchTab('products'); filterSetzen(wert, true); neu(); }
   function neu() { if (ziel) zeichnen(ziel, produkte); }
 
+  // Zuklappen hebt den Filter auf, damit nichts unbemerkt fehlt
+  $('bestand-filter-knopf').addEventListener('click', function () {
+    if ($('bestand-filter').hidden) filterZeigen(true); else { filterSetzen('alle', false); neu(); }
+  });
   $('bestand-suche').addEventListener('input', function (ev) { suche = ev.target.value.trim().toLowerCase(); neu(); });
   document.querySelectorAll('input[name="bestand-filter"]').forEach(function (r) {
     r.addEventListener('change', function () { filter = r.value; neu(); });
   });
 
-  global.Bestand = { zeichnen: zeichnen, oeffnen: oeffnen, neu: neu, restUebernehmen: restUebernehmen };
+  global.Bestand = { zeichnen: zeichnen, oeffnen: oeffnen, zeigen: zeigen, neu: neu, restFenster: restFenster, restUebernehmen: restUebernehmen };
 })(window);

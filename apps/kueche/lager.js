@@ -278,6 +278,26 @@
     return { rueckrufe: rueckrufe, datum: datum };
   }
 
+  /* "Zuerst verbrauchen": eine Liste, das Dringendste zuerst.
+   * datum: aus offeneAufgaben, bald: aus Haltbarkeit.baldVerbrauchen.
+   * art 'abgelaufen' | 'offen' (zu lange geöffnet) | 'tage' (noch so viele Tage).
+   * Nennen beide ein Datum, zählt das frühere. */
+  function zuerst(datum, bald) {
+    var je = {}, l = [], schon = {};
+    (bald || []).forEach(function (x) { je[x.p.id] = x.b; });
+    function dazu(p, tage, b) {
+      schon[p.id] = true;
+      if (b && b.art === 'ueberschritten') l.push({ p: p, art: 'offen', tage: -1 });
+      else l.push({ p: p, art: 'tage', tage: b ? Math.min(tage, Math.max(0, b.tage)) : tage });
+    }
+    (datum || []).forEach(function (x) {
+      if (x.art === 'abgelaufen') { schon[x.p.id] = true; l.push({ p: x.p, art: 'abgelaufen', tage: -2 }); }
+      else dazu(x.p, x.art === 'heute' ? 0 : 1, je[x.p.id]);
+    });
+    (bald || []).forEach(function (x) { if (!schon[x.p.id]) dazu(x.p, Infinity, x.b); });
+    return l.sort(function (a, b) { return a.tage - b.tage || String(a.p.name).localeCompare(String(b.p.name), 'de'); });
+  }
+
   // ------------------------------------------------------------ Mängel
   var GRUENDE = [
     { id: 'zu_wenig', label: 'Zu wenig geliefert' },
@@ -363,7 +383,7 @@
     ablauf: ablauf, zustand: zustand, artikelSchluessel: artikelSchluessel, bestand: bestand, verfuegbarText: verfuegbarText,
     angenommen: angenommen, annahmeEinheit: annahmeEinheit,
     mindestPruefen: mindestPruefen, mindestText: mindestText, zaehlSchritte: zaehlSchritte, einkaufsText: einkaufsText,
-    offeneAufgaben: offeneAufgaben, GRUENDE: GRUENDE, grundText: grundText, BEHANDLUNG: BEHANDLUNG,
+    offeneAufgaben: offeneAufgaben, zuerst: zuerst, GRUENDE: GRUENDE, grundText: grundText, BEHANDLUNG: BEHANDLUNG,
     behandlungFuer: behandlungFuer, annahme: annahme, mangelText: mangelText, STAENDE: STAENDE, stand: stand,
     offeneTage: offeneTage, erinnern: erinnern, lieferantenText: lieferantenText, datumDe: datumDe, CSV_KOPF: CSV_KOPF, csvMenge: csvMenge
   };

@@ -1,7 +1,7 @@
 /* Angelus Vit Küche – verbindet den gemeinsamen Ablauf (kern/web/app-kern.js)
  * mit Team, Aufgaben und Protokoll der Küche (kueche.js). */
 const App = {
-  ansichten: ['kueche', 'scan', 'products', 'mehr', 'recalls', 'settings'],
+  ansichten: ['kueche', 'scan', 'products', 'mehr', 'nachbestellen', 'reklamationen', 'lieferscheine', 'recalls', 'protokoll', 'team', 'settings'],
   get aufgenommenText() { return Annahme.aufgenommenText(); },
 
   // Einrichtung oder Anmeldung vor allem anderen
@@ -13,20 +13,11 @@ const App = {
       nachAnmeldung: () => { renderProducts(); switchTab('kueche'); }
     });
   },
-  begruessungsName() {
-    const p = Kueche.person();
-    return p ? p.name.split(' ')[0] : '';
-  },
-  // Bei jeder Änderung an den Produkten: "Heute" mitziehen, auch wenn ein
-  // Rückruf eintrifft, während die Ansicht offen ist
-  statusErgaenzen() {
-    const karte = document.getElementById('status-card');
-    if (products.length && !karte.classList.contains('warn') && !karte.classList.contains('hinweis')) {
-      document.getElementById('status-title').textContent = 'Kein Rückruf';
-      document.getElementById('status-text').textContent = 'Zu den erfassten Produkten gibt es keinen Rückruf.';
-    }
-    Kueche.renderHeute();
-  },
+  begruessungsName: () => '',
+  // "Heute" statt der Statuskarte, bei jeder Änderung an den Produkten: auch
+  // wenn ein Rückruf eintrifft, während die Ansicht offen ist
+  startZeichnen() { Kueche.renderHeute(); return true; },
+  statusErgaenzen() {},
   nachAbgleich() {},
   neuesProdukt: barcode => Annahme.neu(barcode),
   eingabenPruefen: () => Annahme.pruefen(),
@@ -38,11 +29,11 @@ const App = {
   produkteGeaendert: () => Kueche.renderHeute(),
   ansichtGewechselt(name) {
     if (name === 'kueche') Kueche.renderHeute();
-    if (name === 'scan') Kueche.renderAnnahme();
+    if (name === 'reklamationen' || name === 'lieferscheine') Kueche.renderAnnahme();
     if (name === 'products') Bestand.oeffnen();
-    if (name === 'mehr') Kueche.renderMehr();
-    // Rückrufe und Einstellungen liegen unter "Mehr"
-    if (name === 'recalls' || name === 'settings') document.getElementById('tab-mehr').classList.add('active');
+    if (['mehr', 'nachbestellen', 'protokoll', 'team', 'settings'].includes(name)) Kueche.renderMehr();
+    // Alles ohne eigenen Punkt in der Leiste liegt unter "Mehr"
+    if (!document.getElementById('tab-' + name)) document.getElementById('tab-mehr').classList.add('active');
   },
 
   // Der Bestand zeichnet seine Liste selbst (bestand.js)

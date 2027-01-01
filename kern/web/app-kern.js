@@ -9,7 +9,8 @@
  *   aufgenommenText      Titel der Bestätigung nach dem Prüfen
  *   start()              eigener Start (Einrichtung, Anmeldung)
  *   begruessungsName()   Name für die Begrüßung oder ''
- *   statusErgaenzen()    Zusätze auf der Startseite
+ *   startZeichnen()      eigene Startseite zeichnen; false: die Statuskarte hier
+ *   statusErgaenzen()    Zusätze auf der Startseite mit Statuskarte
  *   nachAbgleich()       nach jedem Abgleich mit dem Server
  *   neuesProdukt(code)   ein neues Produkt beginnt (Barcode oder '')
  *   eingabenPruefen()    eigene Felder der App gültig? false hält das Prüfen an
@@ -178,13 +179,20 @@ function begruessung() {
 var STATUS_LABEL = { safe: 'Kein Rückruf', warn: 'Rückruf', unbekannt: 'Unbekannt', ungeprueft: 'Noch nicht geprüft', unklar: 'Bitte prüfen' };
 
 function renderStatus() {
+  // Wann ein Rückruf erledigt ist, legt die App fest
+  const rueckrufe = products.filter(p => p.status === 'warn' && App.rueckrufOffen(p));
+  const badge = document.getElementById('nav-badge');
+  badge.hidden = !rueckrufe.length;
+  badge.textContent = rueckrufe.length;
+
+  const knopf = document.getElementById('btn-push');
+  if (knopf && pushAktiv()) knopf.lastChild.textContent = ' Warnungen sind aktiv';
+
+  if (App.startZeichnen()) return;
   const karte = document.getElementById('status-card');
-  if (!karte) return;
   const wer = App.begruessungsName();
   document.getElementById('gruss').textContent = begruessung() + (wer ? ', ' + wer : '');
 
-  // Wann ein Rückruf erledigt ist, legt die App fest
-  const rueckrufe = products.filter(p => p.status === 'warn' && App.rueckrufOffen(p));
   const unklar = products.filter(p => p.status === 'unklar');
   const titel = document.getElementById('status-title');
   const text = document.getElementById('status-text');
@@ -248,13 +256,6 @@ function renderStatus() {
       <span class="zuletzt-status">${esc(STATUS_LABEL[anzeigeStatus(p)] || 'Bitte prüfen')}</span>
     </button>`;
   }).join('');
-
-  const badge = document.getElementById('nav-badge');
-  badge.hidden = !rueckrufe.length;
-  badge.textContent = rueckrufe.length;
-
-  const knopf = document.getElementById('btn-push');
-  if (knopf && pushAktiv()) knopf.lastChild.textContent = ' Warnungen sind aktiv';
 }
 
 function statusKarteTippen() {

@@ -16,19 +16,24 @@
     });
   }
   function zeitDe(iso) { return new Date(iso).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }); }
+  // Schon so lange offen, dass die App daran erinnert
+  function lange(r) {
+    var heute = new Date(), iso = heute.getFullYear() + '-' + String(heute.getMonth() + 1).padStart(2, '0') + '-' + String(heute.getDate()).padStart(2, '0');
+    return h.erinnern && Lager.erinnern([r], iso, h.erinnern()).length ? 'seit ' + Lager.offeneTage(r, iso) + ' Tagen' : '';
+  }
   function kurz(r) { return Lager.mangelText(r, r.einheit); }
 
   // ------------------------------------------------------------ Liste
   function zeile(r) {
     return '<button type="button" class="ls-zeile" data-rk="' + esc(r.id) + '"><span class="zuletzt-text"><span class="zuletzt-name">' + esc(r.name) +
       '</span><span class="zuletzt-meta">' + esc(kurz(r)) + '</span><span class="zuletzt-meta">' +
-      esc([Lager.stand(r.stand).label, r.lieferant, 'Lieferung ' + Lager.datumDe(r.lieferdatum)].filter(Boolean).join(' · ')) +
+      esc([Lager.stand(r.stand).label, lange(r), r.lieferant, 'Lieferung ' + Lager.datumDe(r.lieferdatum)].filter(Boolean).join(' · ')) +
       '</span></span><span class="ls-pfeil" aria-hidden="true"></span></button>';
   }
   function render(ziel, verbindungen) {
     if (verbindungen) h = verbindungen;
     if (!ziel) return;
-    ziel.innerHTML = '<h2 class="group-title">Reklamationen</h2><div class="card kue-karte"><div id="rk-liste" class="ls-liste"></div>' +
+    ziel.innerHTML = '<div class="card kue-karte"><div id="rk-liste" class="ls-liste"></div>' +
       '<div id="rk-fehlt"></div></div>';
     Annahme.fehltFeld($('rk-fehlt'), { person: function () { var p = h.person(); return p ? p.name : ''; }, rolle: h.rolle, gemeldet: geaendert });
     liste();

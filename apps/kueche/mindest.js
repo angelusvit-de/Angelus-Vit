@@ -25,26 +25,9 @@
   function zu(schluessel) { return KuecheDaten.mindest().filter(function (m) { return m.schluessel === schluessel; })[0]; }
 
   // ------------------------------------------------------------ Anzeige
-  // Unter "Heute": ruhige Zeilen, ein gemeinsames Knopfpaar
-  function heuteHtml(liste) {
-    if (!liste.length) return '';
-    return '<p class="kue-unter">Mindestbestand</p>' + liste.map(function (x) { return '<p class="mindest-zeile">' + esc(Lager.mindestText(x)) + '</p>'; }).join('') +
-      '<div class="posten-knoepfe" data-mindest-knoepfe>' + knopfHtml() + '</div>';
-  }
   function knopfHtml() {
-    return '<button type="button" class="button-secondary" data-zaehlen>' + (laufend() ? 'Weiter zählen' : 'Kurz zählen') + '</button>' +
-      '<button type="button" class="button-secondary" data-einkauf>Einkaufsliste</button>';
-  }
-  function binden(ziel) {
-    ziel.querySelectorAll('[data-zaehlen]').forEach(function (b) { b.onclick = zaehlen; });
-    ziel.querySelectorAll('[data-einkauf]').forEach(function (b) { b.onclick = einkaufsliste; });
-  }
-  // Oben im Bestand, sobald es Mindestbestände gibt
-  function knoepfe() {
-    var box = $('mindest-knoepfe');
-    box.hidden = !KuecheDaten.mindest().length;
-    box.innerHTML = knopfHtml();
-    binden(box);
+    return '<div class="posten-knoepfe"><button type="button" class="button-secondary" data-zaehlen>' + (laufend() ? 'Weiter zählen' : 'Kurz zählen') + '</button>' +
+      '<button type="button" class="button-secondary" data-einkauf>Einkaufsliste öffnen</button></div>';
   }
   // Im Bestand am Artikel
   function artikelHtml(a) {
@@ -52,12 +35,19 @@
     return (m ? '<p class="artikel-mindest">Mindestbestand: ' + esc(Lager.mengeText(m.menge, m.einheit)) + '</p>' : '') +
       (leitung ? '<button type="button" class="kue-text-btn mindest-knopf" data-mindest="' + esc(a.schluessel) + '">' + (m ? 'Mindestbestand ändern' : 'Mindestbestand festlegen') + '</button>' : '');
   }
-  // Unter "Mehr", nur Küchenleitung: auch für Artikel, von denen nichts da ist
-  function mehrHtml() {
-    var l = KuecheDaten.mindest();
+  // Seite "Nachbestellen" unter "Mehr": was knapp ist, für alle
+  function seiteHtml() {
+    var l = KuecheDaten.mindest(), knapp = auffaellig();
+    if (!l.length) return '<p class="kue-leer">' + (h.istLeitung() ? 'Für wichtige Artikel einen Mindestbestand festlegen. Wird es knapp, steht es hier.' : 'Noch kein Mindestbestand festgelegt. Das macht die Küchenleitung.') + '</p>' + festlegenHtml(l);
+    return '<div class="card kue-karte">' + (knapp.length ? knapp.map(function (x) { return '<p class="mindest-zeile">' + esc(Lager.mindestText(x)) + '</p>'; }).join('')
+      : '<p class="kue-leer">Nichts knapp.</p>') + knopfHtml() + '</div>' + festlegenHtml(l);
+  }
+  // Nur Küchenleitung: auch für Artikel, von denen nichts da ist
+  function festlegenHtml(l) {
+    if (!h.istLeitung()) return '';
     var frei = Lager.bestand(h.produkte(), heute()).filter(function (a) { return !zu(a.schluessel) && a.schluessel.slice(0, 2) !== 'i:'; })
       .sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); });
-    return '<h2 class="group-title">Mindestbestand</h2><div class="card kue-karte"><p class="kue-leer">Für wichtige Artikel. Wird es vermutlich knapp, steht das unter „Heute“.</p>' +
+    return '<h2 class="group-title">Mindestbestand</h2><div class="card kue-karte">' +
       (l.length ? '<ul class="kue-liste">' + l.map(function (m) {
         return '<li><span class="kue-liste-text"><strong>' + esc(m.name) + '</strong><small>mindestens ' + esc(Lager.mengeText(m.menge, m.einheit)) + '</small></span>' +
           '<button type="button" class="kue-text-btn" data-mindest="' + esc(m.schluessel) + '">Ändern</button></li>';
@@ -66,7 +56,9 @@
         return '<option value="' + esc(a.schluessel) + '">' + esc(a.name) + '</option>';
       }).join('') + '</select>' : l.length ? '' : '<p class="kue-leer">Artikel stehen hier zur Auswahl, sobald sie einmal erfasst sind.</p>') + '</div>';
   }
-  function bindeMehr(ziel) {
+  function bindeSeite(ziel) {
+    ziel.querySelectorAll('[data-zaehlen]').forEach(function (b) { b.onclick = zaehlen; });
+    ziel.querySelectorAll('[data-einkauf]').forEach(function (b) { b.onclick = einkaufsliste; });
     ziel.querySelectorAll('[data-mindest]').forEach(function (b) { b.onclick = function () { festlegen(b.dataset.mindest); }; });
     var s = $('mindest-neu');
     if (s) s.onchange = function () { if (s.value) festlegen(s.value); s.value = ''; };
@@ -83,7 +75,7 @@
     Fenster.schliessen();
     geaendert();
   }
-  function geaendert() { h.geaendert(); knoepfe(); Bestand.neu(); }
+  function geaendert() { h.geaendert(); Bestand.neu(); }
 
   function festlegen(schluessel) {
     if (!h.istLeitung()) return;
@@ -138,7 +130,7 @@
     Fenster.zeigen('<p class="kue-schritt">Kurz zählen · noch ' + offen.length + '</p><h1 id="zaehl-titel">' + esc(s.m.name) + '</h1>' +
       '<p class="onb-lead">' + esc(p ? [mhd, Lager.lieferant(p), bekannt ? 'laut Liste etwa ' + Lager.restText(p) : 'Menge bisher unbekannt'].filter(Boolean).join(' · ')
         : 'Laut Liste ist nichts mehr da. Steht doch noch etwas im Regal, bitte unter „Annahme“ erfassen.') + '</p>' +
-      (p ? '<div id="zaehl-menge"></div><p class="kue-leer">0 heißt aufgebraucht.</p>' : '') + '<p class="kue-fehler" id="zaehl-meldung" role="alert"></p>' +
+      (p ? '<div id="zaehl-menge"></div><p class="kue-leer">0 heißt: ist weg.</p>' : '') + '<p class="kue-fehler" id="zaehl-meldung" role="alert"></p>' +
       '<button class="primary" id="zaehl-ok">' + (p ? 'Speichern und weiter' : 'Stimmt, nichts da') + '</button>' +
       '<button type="button" class="button-secondary" id="zaehl-spaeter">Überspringen</button>' +
       '<button type="button" class="kue-text-btn" id="zaehl-zu">Später weiterzählen</button>', 'zaehl-titel');
@@ -196,7 +188,7 @@
   }
 
   global.Mindest = {
-    start: start, auffaellig: auffaellig, heuteHtml: heuteHtml, binden: binden, knoepfe: knoepfe, artikelHtml: artikelHtml,
-    mehrHtml: mehrHtml, bindeMehr: bindeMehr, festlegen: festlegen
+    start: start, auffaellig: auffaellig, artikelHtml: artikelHtml,
+    seiteHtml: seiteHtml, bindeSeite: bindeSeite, festlegen: festlegen
   };
 })(window);
