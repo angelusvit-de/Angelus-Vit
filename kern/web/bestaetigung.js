@@ -191,7 +191,7 @@
   function zeichnen() {
     var o = aktuell, e = el;
     var warn = o.rueckruf === 'warn' || o.rueckruf === true;
-    var ziel = o.ziel === 'kueche' ? 'In die Digi-Küche aufgenommen' : 'Zu deinen Produkten hinzugefügt';
+    var ziel = o.zielText || 'Aufgenommen';
     var html = '<div class="av-best-box">' +
       '<div class="av-best-icon">' + (warn ? ACHTUNG : HAKEN) + '</div>' +
       '<p class="av-best-titel">' + esc(o.uebersicht ? ziel : (warn ? 'Erfasst – mit Rückruf' : 'Erfasst')) + '</p>' +
@@ -225,7 +225,7 @@
     e.innerHTML = html + '</div>';
   }
 
-  /* opt: { name, zeile, ziel: 'kueche'|'privat', dauer,
+  /* opt: { name, zeile, zielText: Text der jeweiligen App, dauer,
    *        rueckruf: 'safe'|'warn'|'unklar'|'unbekannt' (oder true/false),
    *        uebersicht: true → mit Kurzübersicht, bleibt stehen,
    *        weiter: Funktion für "Nächstes Produkt scannen" } */

@@ -1,4 +1,5 @@
-/* Angelus Vit – Küchen-Modus für Gemeinschaftsverpflegung
+/* Angelus Vit Küche – Team, Aufgaben und Protokoll für die
+ * Gemeinschaftsverpflegung
  * (z. B. Küche eines Senioren- oder Pflegeheims)
  *
  * - Ersteinrichtung: Einrichtung, Schutzstufe, Küchenleitung, Team
@@ -18,7 +19,6 @@
 (function (global) {
   'use strict';
 
-  var K_MODUS = 'angelusvit.modus';                 // 'privat' | 'kueche'
   var K_DATEN = 'angelusvit.kueche';
   var K_PROT = 'angelusvit.kueche.protokoll';
   var K_SITZUNG = 'angelusvit.kueche.sitzung';      // sessionStorage
@@ -82,10 +82,6 @@
     return { id: uid(), name: name, rolle: rolle, salz: salz, pin: await pinHash(pin, salz) };
   }
 
-  function modus() { try { return localStorage.getItem(K_MODUS); } catch (e) { return null; } }
-  function setzeModus(m) { try { localStorage.setItem(K_MODUS, m); } catch (e) {} }
-  function aktiv() { return modus() === 'kueche' && !!daten; }
-
   // ------------------------------------------------------------ Sitzung
   function sitzung() {
     try { return JSON.parse(sessionStorage.getItem(K_SITZUNG)); } catch (e) { return null; }
@@ -110,7 +106,7 @@
     return Date.now() - (s.zuletzt || 0) > min * 60000;
   }
   function pruefeAbmeldung() {
-    if (aktiv() && sitzung() && abgelaufen()) abmelden('automatisch');
+    if (daten && sitzung() && abgelaufen()) abmelden('automatisch');
   }
 
   // ------------------------------------------------------------ Protokoll
@@ -303,10 +299,8 @@
       abmeldenNachMin: 10, eingerichtet: new Date().toISOString()
     };
     sichere(K_DATEN, daten);
-    setzeModus('kueche');
     // Schutzcheck: Senioren nur, wenn ausdrücklich niemand stark immungeschwächt ist
     sichere(K_KOHORTEN, e.art === 'altenheim' && e.immun === 'nein' ? ['elderly_frail'] : []);
-    try { localStorage.setItem('angelus-onboarding-fertig', '1'); } catch (err) {}
     e = null;
     protokoll('einstellung', 'Küche eingerichtet: ' + daten.name);
     oberflaeche();
@@ -415,14 +409,9 @@
 
   // ------------------------------------------------------------ Oberfläche
   function oberflaeche() {
-    var an = aktiv();
     var p = person();
-    var tab = $('tab-kueche'); if (tab) tab.hidden = !an;
-    var ratgeber = $('tab-guide'); if (ratgeber) ratgeber.hidden = an;
-    var we = $('wareneingang'); if (we) we.hidden = !an;
-    var nk = $('nutzung-karte'); if (nk) nk.hidden = an;
     var chip = $('kueche-person');
-    if (an && !chip) {
+    if (!chip) {
       chip = document.createElement('button');
       chip.id = 'kueche-person';
       chip.type = 'button';
@@ -431,14 +420,12 @@
       var bar = document.querySelector('.appbar');
       if (bar) bar.insertBefore(chip, $('tab-settings-mobil'));
     }
-    if (chip) {
-      chip.hidden = !an || !p;
-      if (p) {
-        chip.innerHTML = '<span class="kue-avatar klein" aria-hidden="true">' + esc(initialen(p.name)) + '</span><span>Wechseln</span>';
-        chip.setAttribute('aria-label', 'Angemeldet als ' + p.name + '. Tippen zum Abmelden oder Person wechseln.');
-      }
+    chip.hidden = !p;
+    if (p) {
+      chip.innerHTML = '<span class="kue-avatar klein" aria-hidden="true">' + esc(initialen(p.name)) + '</span><span>Wechseln</span>';
+      chip.setAttribute('aria-label', 'Angemeldet als ' + p.name + '. Tippen zum Abmelden oder Person wechseln.');
     }
-    if (an) renderAnsicht();
+    renderAnsicht();
   }
 
   // ------------------------------------------------------------ Küche-Ansicht
@@ -533,7 +520,7 @@
         [5, 10, 30, 60].map(function (m) { return '<option value="' + m + '"' + (daten.abmeldenNachMin === m ? ' selected' : '') + '>' + m + ' Minuten ohne Bedienung</option>'; }).join('') +
         '</select><p class="kue-leer">Schutzstufe: ' + esc(daten.art === 'altenheim' && daten.immun === 'nein' ? 'ältere, gebrechliche Menschen' : 'strengste Bewertung für alle Risikogruppen') +
         '. Ändern unter Einstellungen → Schutzcheck.</p>' +
-        '<button type="button" class="kue-text-btn kue-gefahr" id="kue-beenden">Küchen-Modus beenden und alle Küchendaten löschen</button></div>';
+        '<button type="button" class="kue-text-btn kue-gefahr" id="kue-zuruecksetzen">Küche zurücksetzen und alle Küchendaten löschen</button></div>';
     }
     ziel.innerHTML = html;
     bindeAnsicht(ziel);
@@ -610,11 +597,11 @@
       sichere(K_DATEN, daten);
       protokoll('einstellung', 'Automatische Abmeldung nach ' + ab.value + ' Minuten');
     };
-    var ende = $('kue-beenden');
+    var ende = $('kue-zuruecksetzen');
     if (ende) ende.onclick = function () {
-      if (!global.confirm('Küchen-Modus beenden? Team, PINs, das Küchenprotokoll und alle Lieferscheine werden auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Vorher das Protokoll als Tabelle speichern und Lieferscheine bei Bedarf teilen.')) return;
+      if (!global.confirm('Küche zurücksetzen? Team, PINs, das Küchenprotokoll und alle Lieferscheine werden auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Vorher das Protokoll als Tabelle speichern und Lieferscheine bei Bedarf teilen.')) return;
       var fertig = function () {
-        [K_DATEN, K_PROT, K_MODUS].forEach(function (k) { try { localStorage.removeItem(k); } catch (err) {} });
+        [K_DATEN, K_PROT].forEach(function (k) { try { localStorage.removeItem(k); } catch (err) {} });
         try { sessionStorage.removeItem(K_SITZUNG); } catch (err) {}
         location.reload();
       };
@@ -624,12 +611,10 @@
 
   // ------------------------------------------------------------ Wareneingang
   function warenart() {
-    if (!aktiv() || !$('wareneingang')) return null;
     return (document.querySelector('input[name="we-art"]:checked') || {}).value || 'kuehl';
   }
 
   function wareneingangLesen() {
-    if (!aktiv() || !$('wareneingang')) return null;
     var lieferant = $('we-lieferant').value.trim();
     var art = warenart();
     var verpackung = $('we-verpackung').checked;
@@ -638,13 +623,11 @@
   }
 
   function wareneingangLeeren() {
-    if (!$('wareneingang')) return;
     $('we-verpackung').checked = true;
   }
 
   /* Aus checkProduct: Eintrag um Person und Wareneingang ergänzen, protokollieren. */
   function nachPruefung(eintrag, status) {
-    if (!aktiv()) return;
     var p = person();
     if (p) eintrag.erfasstVon = p.name;
     // Art der Ware merken (auch ohne Lieferant): hilft bei der Haltbarkeit
@@ -677,16 +660,14 @@
   function start(verbindungen) {
     h = verbindungen || {};
     daten = lade(K_DATEN, null);
-    if (modus() === 'kueche' && !daten) setzeModus('privat');
-    if ($('wareneingang')) lieferantenListe();
+    lieferantenListe();
     oberflaeche();
-    if (aktiv()) {
-      if (!sitzung() || abgelaufen()) {
-        try { sessionStorage.removeItem(K_SITZUNG); } catch (err) {}
-        sperren();
-      }
-      ueberwachen();
+    if (!daten) return einrichten();
+    if (!sitzung() || abgelaufen()) {
+      try { sessionStorage.removeItem(K_SITZUNG); } catch (err) {}
+      sperren();
     }
+    ueberwachen();
   }
 
   // Bedienung mitzählen und nach Leerlauf abmelden (einmal einrichten)
@@ -699,15 +680,11 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) pruefeAbmeldung(); });
   }
 
-  // Sofort laden, damit die App schon beim ersten Zeichnen den Modus kennt
+  // Sofort laden, damit die App schon beim ersten Zeichnen die Küche kennt
   daten = lade(K_DATEN, null);
 
   global.Kueche = {
     start: start,
-    modus: modus,
-    setzeModus: setzeModus,
-    aktiv: aktiv,
-    einrichten: einrichten,
     person: person,
     istLeitung: istLeitung,
     abmelden: abmelden,

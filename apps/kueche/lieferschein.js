@@ -1,6 +1,6 @@
-/* Angelus Vit – Lieferscheine fotografieren und speichern (Küchen-Modus)
+/* Angelus Vit – Lieferscheine fotografieren und speichern
  *
- * Nur im Küchen-Modus und nur für angemeldete Personen. Fotos werden vor
+ * Nur in der Küchen-App und nur für angemeldete Personen. Fotos werden vor
  * dem Speichern verkleinert (lange Seite höchstens 2000 px, JPEG). Dabei
  * wird das Bild neu gezeichnet, so dass keine Standortdaten (EXIF) im Bild
  * bleiben. Gespeichert wird in IndexedDB dieses Geräts – kein Upload, keine

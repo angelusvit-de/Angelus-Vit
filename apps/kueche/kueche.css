@@ -1,0 +1,117 @@
+/* Angelus Vit Küche – Ergänzung zu stil.css (gemeinsames Designsystem) */
+/* ------------------------------------------------------ Küche */
+.kue-schritt { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.kue-fehler { margin: 0 0 12px; font-size: 15px; color: var(--ask-text); min-height: 0; }
+.kue-fehler:empty { display: none; }
+.kue-text-btn {
+  background: none; border: 0; color: var(--link); font: inherit; font-size: 15px; font-weight: 600;
+  min-height: 44px; padding: 8px 6px; cursor: pointer;
+}
+.onboarding-box > .kue-text-btn { display: block; margin: 8px auto 0; }
+.onboarding-box > .button-secondary { width: 100%; margin-bottom: 12px; }
+.kue-gefahr { color: var(--warn); padding-left: 0; text-align: left; }
+.kue-gruppe { border: 0; padding: 0; margin: 0 0 14px; }
+.kue-gruppe legend { font-size: 15px; font-weight: 600; margin-bottom: 8px; padding: 0; line-height: 1.4; }
+.kue-wahl { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; min-height: 44px; border-bottom: 1px solid var(--line); font-weight: 400; cursor: pointer; margin: 0; }
+.kue-wahl input { width: 22px; height: 22px; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--primary); }
+.kue-wahl strong { display: block; font-size: 16px; font-weight: 550; }
+.kue-wahl small { display: block; font-size: 14px; color: var(--muted); }
+.kue-hinweis { margin-top: 0 !important; }
+.kue-zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kue-liste { list-style: none; margin: 0 0 12px; padding: 0; }
+.kue-liste li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.kue-liste li:last-child { border-bottom: 0; }
+.kue-liste-text { flex: 1; min-width: 0; text-align: left; }
+.kue-liste-text strong { display: block; font-size: 16px; }
+.kue-liste-text small { display: block; font-size: 14px; color: var(--muted); }
+.kue-avatar {
+  width: 40px; height: 40px; border-radius: 50%; flex: 0 0 auto; display: grid; place-items: center;
+  background: var(--primary-soft); color: var(--link); font-weight: 700; font-size: 15px;
+}
+.kue-avatar.gross { width: 72px; height: 72px; font-size: 26px; margin: 12px auto 12px; }
+.kue-avatar.klein { width: 30px; height: 30px; font-size: 12px; }
+.kue-neu { margin-top: 4px !important; }
+.kue-neu > .button-secondary { width: 100%; }
+.kue-personen { display: grid; gap: 10px; margin: 8px 0 18px; }
+.kue-person {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px;
+  background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: var(--radius-l);
+  font: inherit; color: var(--text); cursor: pointer;
+}
+@media (hover: hover) { .kue-person:hover { border-color: var(--primary); } }
+.kue-pin-titel { text-align: center; }
+.kue-mitte { text-align: center; }
+.kue-punkte { display: flex; justify-content: center; gap: 16px; margin: 4px 0 18px; }
+.kue-punkte span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--text-2); }
+.kue-punkte span.voll { background: var(--text); border-color: var(--text); }
+.kue-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 300px; margin: 0 auto; }
+.kue-taste {
+  min-height: 64px; border-radius: var(--radius-l); border: 1.5px solid var(--line-strong); background: var(--surface);
+  color: var(--text); font: inherit; font-size: 26px; font-weight: 500; cursor: pointer;
+  display: grid; place-items: center;
+}
+.kue-taste svg { width: 28px; height: 28px; }
+.kue-taste:active { background: var(--surface-2); }
+.kue-mitte-btn { display: block; margin: 14px auto 0 !important; }
+.kueche-person {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 6px;
+  border-radius: 22px; border: 1.5px solid var(--line-strong); background: var(--surface);
+  color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.kueche-person[hidden] { display: none; }
+.kue-karte { display: flex; flex-direction: column; gap: 4px; }
+.kue-karte > label { margin-top: 4px; }
+.kue-karte > select, .kue-karte .kue-zwei input, .kue-karte .kue-zwei select { margin-bottom: 12px; }
+.kue-leer { margin: 0 0 8px; font-size: 15px; color: var(--muted); line-height: 1.45; }
+.kue-aufgabe { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 12px 12px; border-left: 3px solid var(--line-strong); margin-bottom: 8px; }
+.kue-aufgabe.rueckruf { border-left-color: var(--warn-border); }
+/* Lieferscheine */
+.ls-karte #ls-suche { margin: 12px 0 4px; }
+.ls-fenster input[type="date"] { font-family: inherit; }
+.ls-liste { display: flex; flex-direction: column; margin-top: 4px; }
+.ls-zeile {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 0;
+  border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; cursor: pointer; font: inherit;
+}
+.ls-pfeil { width: 8px; height: 8px; flex: 0 0 auto; margin-right: 6px; border-right: 2px solid var(--text-2); border-top: 2px solid var(--text-2); transform: rotate(45deg); }
+.ls-fenster textarea { width: 100%; font: inherit; }
+.ls-seiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.ls-seite { margin: 0; }
+.ls-seite img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface-2); }
+.ls-seite figcaption { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+.ls-seite-knoepfe { display: flex; flex-wrap: wrap; }
+.ls-seite-knoepfe .kue-text-btn { padding-left: 0; }
+.ls-gross { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.ls-aufnahme { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; }
+.ls-aufnahme .button-secondary { width: 100%; margin: 0; }
+.ls-arbeitet { min-height: 1.4em; font-size: 14px; color: var(--text-2); margin: 4px 0 8px; }
+.ls-notiz { margin: 0 0 16px; font-size: 16px; }
+.ls-fenster .onboarding-box > .button-secondary { width: 100%; }
+/* Große Ansicht mit eigenem Zoom (Seiten-Zoom ist in basis.js gesperrt) */
+.ls-betrachter { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; background: var(--scanner-bg); color: var(--on-primary); }
+.ls-b-leiste { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+.ls-b-leiste.unten { justify-content: center; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
+.ls-b-knopf { min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: var(--radius); border: 1.5px solid currentColor; background: transparent; color: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+.ls-b-flaeche { flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: none; }
+.ls-b-flaeche img { max-width: 100%; max-height: 100%; transform-origin: center center; user-select: none; -webkit-user-drag: none; }
+
+.kue-unter { margin: 14px 0 2px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
+.kue-aufgabe-text strong { display: block; font-size: 16px; }
+.kue-aufgabe-text small { display: block; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.kue-label { display: block; font-size: 13px; font-weight: 650; color: var(--ask-text); }
+.kue-label.warn { color: var(--warn); }
+.kue-prot { list-style: none; margin: 0 0 12px; padding: 0; font-size: 14px; }
+.kue-prot li { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); line-height: 1.4; }
+.kue-prot-zeit { color: var(--muted); font-variant-numeric: tabular-nums; }
+.kue-prot small { display: block; color: var(--muted); }
+.wareneingang { border: 0; margin: 0 0 18px; padding: 14px 0 0; border-top: 1px solid var(--line); }
+.wareneingang legend { font-weight: 600; padding: 0; margin-bottom: 10px; }
+.we-art { margin-bottom: 14px; }
+.we-art label { margin: 0; position: relative; display: flex; }
+.we-art input { position: absolute; opacity: 0; pointer-events: none; }
+.we-art span {
+  flex: 1; display: grid; place-items: center; min-height: 44px; border-radius: 10px;
+  font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer;
+}
+.we-art input:checked + span { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.we-art input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }

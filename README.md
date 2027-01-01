@@ -1,6 +1,17 @@
-# Angelus Vit – Backend-Prototyp
+# Angelus Vit – Patienten-App und Küchen-App
 
-Verbindet zwei echte, kostenlose Datenquellen:
+Zwei Apps, ein gemeinsamer Kern:
+
+| Ordner | Inhalt |
+|---|---|
+| `apps/patient/` | Oberfläche der Patienten-App |
+| `apps/kueche/` | Oberfläche der Küchen-App (Team mit PIN, Wareneingang, Lieferscheine, Protokoll) |
+| `kern/` | alles Gemeinsame: Rückruf-Abgleich, Schutzcheck, MHD-Regeln, Scanner, Texterkennung, Textgröße |
+| `server.js` | ein Server für beide; die Umgebungsvariable `APP` wählt die App |
+
+Gemeinsame Regeln und die Regeln je App stehen in `CLAUDE.md`. **Änderungen in `kern/` immer in beiden Apps prüfen.**
+
+Der Server verbindet zwei echte, kostenlose Datenquellen:
 
 - **Barcode → Produktname**: [Open Food Facts](https://world.openfoodfacts.org) (offizielle öffentliche API, kein Key nötig)
 - **Rückrufdaten**: die offiziellen RSS-Feeds von [lebensmittelwarnung.de](https://www.lebensmittelwarnung.de), geladen über das Community-Tool `@maschinenlesbar.org/lebensmittelwarnung-cli`
@@ -21,23 +32,45 @@ Dieser Prototyp dient ausschließlich dazu, die technische Machbarkeit zu testen
 
 ## Installation & Start
 
+Einmalig im Projektordner:
+
 ```bash
-cd angelus-vit-backend
 npm install
-npm start
 ```
 
-Der Server läuft danach unter `http://localhost:3001`. Beim Start lädt er einmalig die aktuellen Rückrufe und danach automatisch alle 20 Minuten neu.
+Danach, auch beide gleichzeitig in zwei Terminal-Fenstern:
+
+| Befehl | App | Adresse |
+|---|---|---|
+| `npm run patient` | Patienten-App | http://localhost:3001 |
+| `npm run kueche` | Küchen-App | http://localhost:3002 |
+| `npm start` | nach `APP`, ohne Angabe Patienten-App | Port aus `PORT`, sonst 3001 |
+
+`APP` darf `patient` oder `kueche` sein. Bei jedem anderen Wert startet der Server nicht und sagt das. Beim Start lädt er einmalig die aktuellen Rückrufe und danach automatisch alle 20 Minuten neu.
+
+Tests für beide Apps: `npm test`
+
+## Patienten-App
+
+Einkäufe scannen, mit amtlichen Rückrufen abgleichen, Schutzcheck (Ampel), „Bald verbrauchen“ und Ratgeber. Läuft auf Render mit `npm start` ohne weitere Einstellung.
+
+## Küchen-App
+
+Für Gemeinschaftsverpflegung. Startet mit der Einrichtung der Küche, danach mit der PIN-Anmeldung. Team, PINs, Protokoll und Lieferscheine bleiben nur auf dem Gerät.
+
+- Sie braucht im Internet einen eigenen Dienst: gleiches Repository, Start-Befehl `npm start`, Umgebungsvariable `APP=kueche`. Der bestehende Dienst bleibt unverändert.
+- Die PIN funktioniert nur über `https` oder auf dem Computer selbst (`localhost`), nicht über die WLAN-Adresse.
+- Küchendaten hängen an der Adresse der App. Daten aus dem früheren Küchen-Modus wandern nicht automatisch mit: dort vorher das Protokoll als Tabelle speichern und Lieferscheine teilen.
 
 ## Auf dem iPhone testen (im selben WLAN)
 
-Der Server liefert die App jetzt auch direkt selbst aus (Ordner `public/index.html`), damit du sie ohne Datei-Transfer aufs Handy bekommst.
+Der Server liefert die App jetzt auch direkt selbst aus (Ordner `apps/`), damit du sie ohne Datei-Transfer aufs Handy bekommst.
 
 1. **Computer und iPhone müssen im selben WLAN sein.**
 2. Lokale Netzwerk-Adresse deines Computers herausfinden:
    - **Mac:** Systemeinstellungen → WLAN → Details → dort steht die IP-Adresse (z. B. `192.168.1.42`)
    - **Windows:** Eingabeaufforderung öffnen, `ipconfig` eingeben, die Zeile „IPv4-Adresse“ unter deinem WLAN-Adapter ablesen
-3. Server wie gewohnt starten (`npm start`) – Terminal-Fenster offen lassen.
+3. Server wie gewohnt starten (`npm run patient`) – Terminal-Fenster offen lassen.
 4. Auf dem iPhone Safari öffnen und genau diese Adresse eintippen: `http://<deine-IP>:3001` (Beispiel: `http://192.168.1.42:3001`)
 5. Die App öffnet sich und verbindet sich automatisch mit dem richtigen Backend – die Adresse muss nicht manuell eingetragen werden.
 
@@ -105,7 +138,7 @@ Antwort z. B.:
 
 ## Bekannte Einschränkungen dieses Prototyps
 
-- **Matching-Genauigkeit ungetestet**: Der Ähnlichkeits-Schwellenwert (`SIMILARITY_THRESHOLD` in `server.js`) ist ein Startwert, kein validierter Wert. Vor echtem Einsatz mit historischen Rückrufdaten testen (wie viele echte Treffer werden erkannt, wie viele Fehlalarme entstehen).
+- **Matching-Genauigkeit ungetestet**: Der Ähnlichkeits-Schwellenwert (`SIMILARITY_THRESHOLD`) ist ein Startwert, kein validierter Wert. Vor echtem Einsatz mit historischen Rückrufdaten testen (wie viele echte Treffer werden erkannt, wie viele Fehlalarme entstehen).
 - **Nur Lebensmittel-Rückrufe** werden geladen (`--type lebensmittel`); Kosmetik/Bedarfsgegenstände sind in der CLI ebenfalls filterbar, falls relevant.
 - **Keine Persistenz**: Der Rückruf-Cache liegt nur im Arbeitsspeicher. Für die "nachträgliche Warnung" (gekaufte Produkte, die später zurückgerufen werden) braucht ihr zusätzlich eine Datenbank, die gescannte Produkte pro Nutzer:in speichert und bei jedem Refresh dagegen abgleicht.
 - **Kein Push**: Aktuell muss die App aktiv einen Endpunkt abfragen. Für echte proaktive Warnungen braucht es zusätzlich Push-Benachrichtigungen (z. B. Firebase Cloud Messaging).

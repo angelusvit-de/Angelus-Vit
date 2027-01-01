@@ -14,17 +14,29 @@ import { fileURLToPath } from 'node:url';
 import webpush from 'web-push';
 import {
   pruefe, bewerteTreffer, recallContainsCharge, recallGrenztEin, ersteZeile
-} from './abgleich.js';
+} from './kern/abgleich.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Welche App dieser Server ausliefert. Ohne Angabe die Patienten-App, damit
+// der bestehende Render-Dienst ohne Änderung weiterläuft.
+const APPS = ['patient', 'kueche'];
+const APP = process.env.APP || 'patient';
+if (!APPS.includes(APP)) {
+  console.error(`Abbruch: APP="${APP}" gibt es nicht. Erlaubt sind: ${APPS.join(' oder ')}.`);
+  process.exit(1);
+}
+
 const execFileAsync = promisify(execFile);
 const app = express();
 app.use(express.json());
 
-// Liefert die Frontend-Datei (public/index.html) direkt mit aus –
+// Liefert die Oberfläche der gewählten App (apps/…) und dazu die gemeinsamen
+// Dateien (kern/web) unter denselben Adressen wie früher direkt mit aus –
 // dadurch kann auch das iPhone im selben WLAN die App per Adresse öffnen,
 // ohne die HTML-Datei manuell übertragen zu müssen.
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'apps', APP)));
+app.use(express.static(path.join(__dirname, 'kern', 'web')));
 
 // CORS: für den Prototyp offen, damit die HTML-Datei (file:// oder anderer Origin)
 // die API ansprechen kann. Vor Produktivbetrieb auf die echte Frontend-Domain einschränken.
@@ -733,7 +745,7 @@ async function matchPurchasesAgainstRecalls(newRecalls, nur = purchases) {
 }
 
 app.listen(PORT, async () => {
-  console.log(`Angelus-Vit-Backend läuft auf http://localhost:${PORT}`);
+  console.log(`Angelus-Vit-Backend (App: ${APP}) läuft auf http://localhost:${PORT}`);
   await refreshRecalls();
   raeumeAlteEinkaeufe();
   setInterval(refreshRecalls, RECALL_REFRESH_MS);

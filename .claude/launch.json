@@ -2,10 +2,16 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "angelus-vit",
+      "name": "patient",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["start"],
+      "runtimeArgs": ["run", "patient"],
       "port": 3001
+    },
+    {
+      "name": "kueche",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "kueche"],
+      "port": 3002
     }
   ]
 }

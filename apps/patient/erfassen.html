@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<script src="basis.js"></script>
+<title>Einkauf erfassen – Angelus Vit</title>
+<meta name="theme-color" content="#F7F7F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121414" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="erfassung.css">
+</head>
+<body>
+
+<header>
+  <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</a>
+</header>
+
+<main>
+  <h1>Einkauf erfassen</h1>
+
+  <div class="karte" id="arbeit">
+    <p class="fortschritt" id="fortschritt"></p>
+    <div class="schritt">
+      <div class="schritt-nr" id="nr">1</div>
+      <div class="schritt-text" id="anweisung" aria-live="assertive">Bereit für deinen Einkauf</div>
+    </div>
+    <p class="schritt-hilfe" id="hilfe">
+      Nimm den Einkauf auf den Tisch. Du gehst Produkt für Produkt durch —
+      die App sagt dir jedes Mal, was als Nächstes dran ist.
+    </p>
+
+    <div id="buehne">
+      <div id="halter"></div>
+      <div id="rahmen"><span>Datum in den Rahmen halten</span></div>
+      <span id="scan-linie" aria-hidden="true"></span>
+      <button type="button" id="licht" hidden aria-pressed="false" aria-label="Licht einschalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8v4l-2 4v11a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6z"/><path d="M8 6h8M12 13v2"/></svg><span data-licht-text>Licht an</span></button>
+    </div>
+
+    <div id="pruefen" hidden>
+      <div class="herkunft" id="herkunft"></div>
+      <label for="feld-name">Produkt</label>
+      <input id="feld-name" placeholder="wird geladen …">
+      <label for="feld-mhd">Mindesthaltbarkeitsdatum</label>
+      <input id="feld-mhd" inputmode="numeric" placeholder="TT.MM.JJJJ">
+      <label for="feld-charge">Chargennummer, falls vorhanden</label>
+      <input id="feld-charge" placeholder="steht selten auf der Packung">
+      <div class="reihe">
+        <button class="haupt" id="btn-uebernehmen">Übernehmen</button>
+        <button id="btn-verwerfen">Verwerfen</button>
+      </div>
+    </div>
+
+    <div class="reihe" id="knoepfe">
+      <button class="haupt" id="btn-start">Kamera starten</button>
+      <button id="btn-ueberspringen" hidden>Datum eintippen</button>
+      <button id="btn-barcode-tippen" hidden>Barcode eintippen</button>
+    </div>
+    <!-- Ohne Kamera: Barcode von Hand, danach geht es normal weiter -->
+    <form id="manuell" hidden>
+      <label for="feld-barcode">Barcode von der Packung</label>
+      <input id="feld-barcode" inputmode="numeric" autocomplete="off" placeholder="z. B. 4311501867658">
+      <button type="submit">Weiter</button>
+    </form>
+    <!-- Immer erreichbar, sobald die Kamera läuft oder etwas erfasst ist:
+         beendet das Scannen und führt zu den Produkten. -->
+    <button id="btn-fertig" class="fertig" hidden>Einkauf vollständig gescannt</button>
+
+    <p class="status" id="status"></p>
+  </div>
+
+  <div class="karte">
+    <div class="zaehler">
+      <span class="zahl" id="anzahl">0</span>
+      <span class="zahl-label">Produkte erfasst</span>
+    </div>
+    <ul id="liste"></ul>
+  </div>
+
+  <!-- Zusammenfassung: erscheint, wenn der Einkauf vollständig gescannt ist -->
+  <div class="karte" id="zusammenfassung" hidden aria-live="polite">
+    <h2 class="zus-kopf" id="zus-kopf">Dein Einkauf ist erfasst</h2>
+    <p class="zus-text" id="zus-text"></p>
+    <div class="zus-zahlen" id="zus-zahlen"></div>
+    <ul id="zus-liste"></ul>
+    <p class="zus-fuss">Unterstützendes Sicherheitstool – ersetzt keine individuelle ärztliche, apothekerische oder ernährungstherapeutische Beratung. Bei Fragen sprich mit deinem Behandlungsteam.</p>
+    <div class="reihe">
+      <button class="haupt" id="btn-zu-produkten">Zu meinen Produkten</button>
+      <button id="btn-noch-einer">Weiteren Einkauf erfassen</button>
+    </div>
+  </div>
+
+</main>
+
+<script src="safety/safetyEngine.js"></script>
+<script src="safety/haltbarkeit.js"></script>
+<script src="gs1.js"></script>
+<script src="mhd-scan.js"></script>
+<script src="licht.js"></script>
+<script src="bestaetigung.js"></script>
+
+<!-- Code-Erkennung: dieselbe Engine wie in der App -->
+<script type="module">
+  import { BarcodeDetector } from "https://fastly.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.min.js";
+  window.__BarcodeDetector = BarcodeDetector;
+  window.dispatchEvent(new Event('barcode-bereit'));
+</script>
+
+<script src="patient-erfassen.js"></script>
+<script src="erfassung.js"></script>
+
+</body>
+</html>
