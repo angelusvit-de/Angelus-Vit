@@ -422,6 +422,23 @@ function loeschKnopfZuruecksetzen() {
   if (knopf) knopf.textContent = 'Alle meine Daten löschen';
 }
 
+// Der Server vergisst alles zu diesem Gerät, danach ist die Liste hier leer.
+// Wirft einen Fehler, wenn der Server es nicht bestätigt; dann bleibt alles.
+async function produkteVergessen() {
+  const res = await fetch(`${apiBase}/api/purchases/forget`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deviceId })
+  });
+  const data = await res.json();
+  if (!res.ok || !data.ok) throw new Error(data.error || 'Server lehnte ab');
+
+  products = [];
+  try { localStorage.removeItem('angelus-push-aktiv'); } catch (e) {}
+  renderProducts();
+  return data;
+}
+
 async function datenLoeschen() {
   const knopf  = document.getElementById('btn-daten-loeschen');
   const status = document.getElementById('loesch-status');
@@ -446,17 +463,7 @@ async function datenLoeschen() {
   status.textContent = 'Wird gelöscht …';
 
   try {
-    const res = await fetch(`${apiBase}/api/purchases/forget`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ deviceId })
-    });
-    const data = await res.json();
-    if (!res.ok || !data.ok) throw new Error(data.error || 'Server lehnte ab');
-
-    products = [];
-    try { localStorage.removeItem('angelus-push-aktiv'); } catch (e) {}
-    renderProducts();
+    const data = await produkteVergessen();
 
     status.className = 'backend-status ok';
     status.textContent = data.geloescht === 1

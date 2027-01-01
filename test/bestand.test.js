@@ -64,13 +64,24 @@ test('Rest angeben: 0 ergibt denselben Stand wie „Aufgebraucht“', () => {
 test('Rest wird nie negativ und nie umgerechnet', () => {
   const p = ware(2, 'karton');
   for (const w of [-1, NaN, '3']) assert.equal(L.restSetzen(p, w, 'karton', 'J', ZEIT), null);
-  assert.equal(L.restSetzen(p, 1, 'kg', 'J', ZEIT), null);
+  assert.equal(L.restSetzen(p, 1, 'palette', 'J', ZEIT), null);
   assert.ok(L.mengeLesen('-1', 'kg', true).fehler);
   gleich(L.mengeLesen('0', 'kg', true), { wert: 0 });
   assert.ok(L.mengeLesen('0', 'kg').fehler);
   assert.equal(L.schritt('1', 'karton', -1, true), 0);
   assert.equal(L.schritt('0', 'karton', -1, true), 0);
   assert.equal(L.schritt('0,5', 'kg', -1, true), 0);
+});
+
+test('In anderer Einheit gezählt: neue Zahl, die Annahme bleibt unverändert lesbar', () => {
+  const p = ware(2, 'karton'), r = L.restSetzen(p, 18, 'liter', 'J', ZEIT);
+  assert.equal(L.restText(r), '18 Liter');
+  assert.equal(L.angenommenText(r), '2 Kartons');
+  assert.equal(L.annahmeEinheit(r), 'karton');
+  assert.equal(L.restZuGross(r, 20), false);
+  assert.equal(L.angenommenText(L.verbrauchen(r, 'J', ZEIT)), '2 Kartons');
+  const z = L.restSetzen(L.restSetzen(r, 5, 'stueck', 'J', ZEIT), 1, 'karton', 'J', ZEIT);
+  gleich(z.menge, { geliefert: 2, angenommen: 2, rest: 1, einheit: 'karton', bestaetigt: { von: 'J', zeit: ZEIT } });
 });
 
 test('Rest größer als angenommen: nachfragen, nicht ablehnen', () => {

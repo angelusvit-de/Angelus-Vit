@@ -77,11 +77,13 @@
       return g.fehler ? null : { wert: g.wert, einheit: einheit() };
     }
     function setzen(wert) { feld.value = Lager.zahlText(wert); el('fehler').textContent = ''; geaendert(); }
+    function waehlen(id) { if (!o.einheit) { ziel.querySelector('input[value="' + id + '"]').checked = true; tastatur(); } }
+    function leeren() { feld.value = ''; el('fehler').textContent = ''; geaendert(); }
     function titel(text) { el('titel').textContent = text; }
 
     vorgeben('');
     return { vorgeben: vorgeben, einheitVorschlagen: einheitVorschlagen, tastatur: tastatur, einheit: einheit,
-             pruefen: pruefen, zumFeld: zumFeld, lesen: lesen, setzen: setzen, titel: titel };
+             pruefen: pruefen, zumFeld: zumFeld, lesen: lesen, setzen: setzen, waehlen: waehlen, leeren: leeren, titel: titel };
   }
 
   global.MengenFeld = { neu: neu };

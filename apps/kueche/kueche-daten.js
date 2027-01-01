@@ -15,6 +15,8 @@
     einheiten: 'angelusvit.kueche.einheiten',
     reklamationen: 'angelusvit.kueche.reklamationen',
     schritt: 'angelusvit.kueche.letzterschritt',
+    mindest: 'angelusvit.kueche.mindest',
+    zaehlung: 'angelusvit.kueche.zaehlung',
     kohorten: 'angelusvit.schutz.kohorten'      // gemeinsam mit schutzcheck.js
   };
   var SITZUNG = 'angelusvit.kueche.sitzung';    // sessionStorage
@@ -89,15 +91,29 @@
     return A.schreiben(K.einheiten, l.slice(0, EINHEITEN_MAX));
   }
 
+  // ------------------------------------------------------------ Mindestbestand
+  /* [{ schluessel (Lager.artikelSchluessel), name, menge, einheit }] */
+  function mindest() { return liste(K.mindest); }
+  // Wie bei Reklamationen: gilt nur zusammen mit dem Protokoll
+  function mindestSichern(neu, protokollEintrag) {
+    var vorher = mindest();
+    if (A.schreiben(K.mindest, neu) && protokollieren(protokollEintrag)) return true;
+    if (vorher.length) A.schreiben(K.mindest, vorher); else A.entfernen(K.mindest);
+    return false;
+  }
+  /* Angefangenes "Kurz zählen": { begonnen, fertig: [Kennung] } oder null */
+  function zaehlung() { var z = A.lesen(K.zaehlung, null); return z && Array.isArray(z.fertig) ? z : null; }
+  function zaehlungSichern(z) { if (z) return A.schreiben(K.zaehlung, z); A.entfernen(K.zaehlung); return true; }
+
   // ------------------------------------------------------------ Letzter Schritt im Bestand
   function letzterSchritt() { return A.lesen(K.schritt, null); }
   /* Ohne gespeicherten Schritt gibt es nur kein "Rückgängig"; der Bestand selbst
    * ist da schon gesichert. Ein älterer Schritt darf dann nicht stehen bleiben. */
   function schrittSichern(s) { if (!s || !A.schreiben(K.schritt, s)) A.entfernen(K.schritt); }
 
-  /* "Küche zurücksetzen" */
+  /* "Küche zurücksetzen". Die Produkte löscht vorher produkteVergessen(). */
   function zuruecksetzen() {
-    [K.kueche, K.protokoll, K.einheiten, K.reklamationen, K.schritt].forEach(A.entfernen);
+    [K.kueche, K.protokoll, K.einheiten, K.reklamationen, K.schritt, K.mindest, K.zaehlung, K.lieferanten].forEach(A.entfernen);
     sitzungBeenden();
   }
 
@@ -106,6 +122,7 @@
     sitzung: sitzung, sitzungSichern: sitzungSichern, sitzungBeenden: sitzungBeenden,
     aktivitaet: aktivitaet, sitzungAbgelaufen: sitzungAbgelaufen,
     reklamationen: reklamationen, reklamationenSichern: reklamationenSichern,
+    mindest: mindest, mindestSichern: mindestSichern, zaehlung: zaehlung, zaehlungSichern: zaehlungSichern,
     letzterSchritt: letzterSchritt, schrittSichern: schrittSichern,
     protokoll: protokoll, protokollieren: protokollieren,
     lieferanten: lieferanten, lieferantMerken: lieferantMerken,

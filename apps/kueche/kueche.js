@@ -424,6 +424,7 @@
     var hk = global.Haltbarkeit && Haltbarkeit.konfig();
     a.zuerst = hk ? Haltbarkeit.baldVerbrauchen(produkte, hk).filter(function (x) { return !schon[x.p.id]; }) : [];
     a.reklamationen = Lager.erinnern(D.reklamationen(), heuteIso(), erinnerungTage());
+    a.mindest = Mindest.auffaellig();
     return a;
   }
   // Nach so vielen Tagen an offene Reklamationen erinnern
@@ -444,7 +445,7 @@
     var p = person();
     var a = offeneAufgaben();
     $('heute-kueche').textContent = daten.name + (p ? ' · ' + ROLLEN[p.rolle] : '');
-    var anzahl = a.rueckrufe.length + a.datum.length + a.zuerst.length + a.reklamationen.length;
+    var anzahl = a.rueckrufe.length + a.datum.length + a.zuerst.length + a.reklamationen.length + a.mindest.length;
     var html = '<h2 class="group-title">Heute zu erledigen</h2><div class="card kue-karte">';
     if (!anzahl) {
       html += '<p class="kue-leer">Nichts offen. Rückrufe und Haltbarkeit sind erledigt.</p>';
@@ -481,7 +482,7 @@
           '<button type="button" class="button-secondary" data-reklamation="' + esc(x.id) + '">Ansehen</button></div>';
       });
     }
-    html += '</div>';
+    html += Mindest.heuteHtml(a.mindest) + '</div>';
     if (html === heuteHtml) return;
     heuteHtml = html;
     ziel.innerHTML = html;
@@ -543,6 +544,8 @@
         pinFelder('kue-p') + '<p class="kue-fehler" id="kue-team-fehler" role="alert"></p>' +
         '<button type="button" class="button-secondary" id="kue-p-dazu">Person hinzufügen</button></details></div>';
 
+      html += Mindest.mehrHtml();
+
       html += '<h2 class="group-title">Einstellungen der Küche</h2><div class="card kue-karte">' +
         '<label for="kue-abmelden">Automatisch abmelden nach</label><select id="kue-abmelden">' +
         [5, 10, 30, 60].map(function (m) { return '<option value="' + m + '"' + (daten.abmeldenNachMin === m ? ' selected' : '') + '>' + m + ' Minuten ohne Bedienung</option>'; }).join('') +
@@ -570,7 +573,7 @@
     if (!p || !wer || !h.speichern) return false;
     var vorher = kopieren(p);
     // Betroffene Menge: der Rest, bei schon verbrauchter Ware die angenommene
-    var menge = Lager.bekannt(p) ? { wert: Lager.istVerbraucht(p) ? p.menge.angenommen : p.menge.rest, einheit: p.menge.einheit } : null;
+    var menge = Lager.bekannt(p) ? Lager.istVerbraucht(p) ? Lager.angenommen(p) : { wert: p.menge.rest, einheit: p.menge.einheit } : null;
     var zeit = new Date().toISOString(), neu = aendern(p, wer.name, zeit);
     if (!neu) return false;
     // Zurücknehmen entfernt Angaben: dann gilt genau das neue Objekt
@@ -598,10 +601,12 @@
   /* "Aufgebraucht" im Bestand und "Verbraucht oder entsorgt" unter "Heute" sind
    * derselbe Schritt. */
   function aufgebraucht(id) { return bestaetigen(id, Lager.verbrauchen, 'erledigt', 'Verbraucht oder entsorgt', { schritt: 'Aufgebraucht' }); }
-  function restSetzen(id, wert, einheit) {
+  // gezaehlt: aus "Kurz zählen", so steht es dann im Protokoll
+  function restSetzen(id, wert, einheit, gezaehlt) {
     if (wert === 0) return aufgebraucht(id);
-    return bestaetigen(id, function (p, von, zeit) { return Lager.restSetzen(p, wert, einheit, von, zeit); }, 'bestand', 'Rest angegeben',
-      { schritt: 'Rest angegeben', neuerRest: true });
+    var text = gezaehlt ? 'Gezählt' : 'Rest angegeben';
+    return bestaetigen(id, function (p, von, zeit) { return Lager.restSetzen(p, wert, einheit, von, zeit); }, 'bestand', text,
+      { schritt: text, neuerRest: true });
   }
 
   function produkt(id) { return ((h.produkte && h.produkte()) || []).filter(function (x) { return String(x.id) === String(id); })[0]; }
@@ -649,10 +654,12 @@
     });
     je('reklamation', function (id) { Reklamation.ansehen(id); });
     je('erledigt', aufgebraucht);
+    Mindest.binden(ziel);
   }
 
   function bindeMehr(ziel) {
     var ex = $('kue-export'); if (ex) ex.onclick = csvExport;
+    Mindest.bindeMehr(ziel);
     ziel.querySelectorAll('[data-person-weg]').forEach(function (b) {
       b.onclick = function () {
         var t = daten.team.filter(function (x) { return x.id === b.dataset.personWeg; })[0];
@@ -712,12 +719,19 @@
     };
     var ende = $('kue-zuruecksetzen');
     if (ende) ende.onclick = function () {
-      if (!global.confirm('Küche zurücksetzen? Team, PINs, das Küchenprotokoll, alle Lieferscheine sowie alle Reklamationen mit Fotos werden auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Vorher das Protokoll als Tabelle speichern und Lieferscheine bei Bedarf teilen.')) return;
+      if (!global.confirm('Küche zurücksetzen? Gelöscht werden Team und PINs, das Küchenprotokoll, der ganze Bestand mit Mindestbeständen, alle Lieferscheine, alle Reklamationen mit Fotos und die Namen der Lieferanten. Zu den Artikeln warnt die App dann nicht mehr vor Rückrufen. Das lässt sich nicht rückgängig machen. Vorher das Protokoll als Tabelle speichern und Lieferscheine bei Bedarf teilen.')) return;
       var fertig = function () {
         D.zuruecksetzen();
         location.reload();
       };
-      Promise.all([Lieferschein.allesLoeschen(), Fotos.allesLoeschen()]).then(fertig);
+      // Erst der Server: sonst kämen die Artikel beim nächsten Abgleich zurück
+      ende.disabled = true;
+      produkteVergessen().then(function () {
+        return Promise.all([Lieferschein.allesLoeschen(), Fotos.allesLoeschen()]).then(fertig);
+      }, function () {
+        ende.disabled = false;
+        h.banner('Zurücksetzen hat nicht geklappt, der Server ist nicht erreichbar. Es wurde nichts gelöscht. Bitte mit Internetverbindung noch einmal versuchen.', true);
+      });
     };
   }
 
@@ -756,6 +770,8 @@
   function start(verbindungen) {
     h = verbindungen || {};
     daten = D.kueche();
+    Mindest.start({ produkte: h.produkte, person: person, rolle: function () { var p = person(); return p ? ROLLEN[p.rolle] : ''; },
+      istLeitung: istLeitung, kueche: function () { return daten.name; }, geaendert: function () { renderHeute(); renderMehr(); } });
     lieferantenListe();
     Annahme.aufbauen();
     Fotos.aufraeumen([].concat.apply([], D.reklamationen().map(function (r) { return r.fotos || []; })));

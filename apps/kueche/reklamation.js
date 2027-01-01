@@ -81,9 +81,7 @@
       '<p class="kue-fehler" id="rk-fehler" role="alert">' + esc(meldung || '') + '</p>' +
       '<h2 class="group-title">Text für den Lieferanten</h2><label class="sr-only" for="rk-text">Text für den Lieferanten</label>' +
       '<textarea id="rk-text" rows="13">' + esc(Lager.lieferantenText(r, h.kueche())) + '</textarea>' +
-      '<div class="ls-aufnahme">' + (navigator.share ? '<button type="button" class="button-secondary" id="rk-teilen">Text teilen</button>' : '') +
-      '<button type="button" class="button-secondary" id="rk-kopieren">Text kopieren</button>' +
-      (r.fotos.length ? '<button type="button" class="button-secondary" id="rk-fotos-teilen" disabled>Fotos teilen</button>' : '') + '</div>' +
+      Fenster.textKnoepfe(r.fotos.length ? '<button type="button" class="button-secondary" id="rk-fotos-teilen" disabled>Fotos teilen</button>' : '') +
       '<p class="kue-leer" id="rk-ok" role="status">Die App verschickt nichts selbst. Danach den Stand auf „Gemeldet“ setzen.</p>' +
       '<h2 class="group-title">Lieferschein</h2><div id="rk-ls"><p class="kue-leer">Wird geladen …</p></div>' +
       '<button type="button" class="kue-text-btn" id="rk-zu">Schließen</button>', 'rk-titel');
@@ -100,31 +98,13 @@
         geaendert();
       };
     });
-    if ($('rk-teilen')) $('rk-teilen').onclick = function () {
-      navigator.share({ text: $('rk-text').value }).catch(function (err) {
-        if (err && err.name !== 'AbortError') $('rk-ok').textContent = 'Teilen hat nicht geklappt. Bitte den Text kopieren.';
-      });
-    };
-    $('rk-kopieren').onclick = kopieren;
+    Fenster.textVerbinden('rk-text', 'rk-ok');
     fotosLaden(r);
     lieferscheinLaden(r);
   }
 
   function verlauf(r) {
     return (r.verlauf || []).slice(-4).map(function (v) { return Lager.stand(v.stand).label + ': ' + v.von + ', ' + zeitDe(v.zeit); }).join(' · ');
-  }
-
-  function kopieren() {
-    var feld = $('rk-text');
-    function fertig(ok) { if ($('rk-ok')) $('rk-ok').textContent = ok ? 'Text kopiert.' : 'Kopieren hat nicht geklappt. Bitte den Text markieren und von Hand kopieren.'; }
-    function alt() {
-      feld.focus(); feld.select();
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) {}
-      fertig(ok);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(feld.value).then(function () { fertig(true); }, alt);
-    else alt();
   }
 
   function fotosLaden(r) {

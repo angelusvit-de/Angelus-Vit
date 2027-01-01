@@ -65,7 +65,7 @@
     var label = warn ? '<span class="kue-label warn">Rückruf</span>' : alt ? '<span class="kue-label">Datum abgelaufen</span>' : '';
     var mehr = [wert(p.charge) ? 'Charge ' + p.charge : '', wert(p.barcode) ? 'Barcode ' + p.barcode : '', 'Erfasst am ' + p.date + (p.erfasstVon ? ' von ' + p.erfasstVon : ''),
       !warn && p.ampel === 'yellow' ? 'Schutzcheck: Gelb – bitte prüfen' : ''].filter(Boolean).join(' · ');
-    var maengel = (p.maengel || []).map(function (m) { return Lager.mangelText(m, p.menge && p.menge.einheit); }).join('; ');
+    var maengel = (p.maengel || []).map(function (m) { return Lager.mangelText(m, Lager.annahmeEinheit(p)); }).join('; ');
     var knoepfe = warn
       ? '<button type="button" class="button-secondary" data-heute>Zu „Heute“</button>' + (Lager.istVerbraucht(p) ? '' : '<button type="button" class="kue-text-btn" data-auf="' + p.id + '">War schon aufgebraucht</button>')
       : '<button type="button" class="button-secondary" data-auf="' + p.id + '">' + (alt ? 'Entsorgt' : 'Aufgebraucht') + '</button>' +
@@ -105,7 +105,7 @@
     box.innerHTML = (verborgen ? '<p class="posten-hinweis">' + (verborgen === 1 ? 'Ein Artikel mit Rückruf ist' : verborgen + ' Artikel mit Rückruf sind') + ' gerade ausgeblendet. Siehe „Heute“.</p>' : '') +
       (treffer.length ? treffer.map(function (a) {
         return '<section class="card artikel"><h2>' + esc(a.name) + '</h2><p class="artikel-summe">Verfügbar, geschätzt: <strong>' + esc(Lager.verfuegbarText(a.verfuegbar)) + '</strong></p>' +
-          a.posten.map(posten).join('') + '</section>';
+          Mindest.artikelHtml(a) + a.posten.map(posten).join('') + '</section>';
       }).join('') : '<div class="empty-state">' + (da.length ? 'Kein Artikel passt zu Suche und Filter.' : 'Noch keine Ware im Bestand. Sie erscheint hier, sobald sie unter „Annahme“ erfasst ist.') + '</div>') +
       erledigtHtml(alle);
     binden(box);
@@ -135,6 +135,7 @@
     je('auf', function (id) { Kueche.aufgebraucht(id); });
     je('rest', restFenster);
     je('weg', function (id) { Kueche.entfernen(id); });
+    je('mindest', function (k) { Mindest.festlegen(k); });
     je('heute', function () { switchTab('kueche'); });
     je('test', function (id) { simulateRecall(+id); });
     je('offen', function (id) { haltbarSetzen(+id, 'geoeffnet', true); });
@@ -143,6 +144,20 @@
   }
 
   // ------------------------------------------------------------ Rest angeben
+  /* Aus einem Mengenfeld speichern, auch für "Kurz zählen" (mindest.js). Fragt
+   * nach, wenn mehr da sein soll als angenommen. Gibt zurück, ob gespeichert. */
+  function restUebernehmen(p, feld, meldung, gezaehlt) {
+    meldung.textContent = '';
+    if (feld.pruefen()) { feld.zumFeld(); return false; }
+    var g = feld.lesen();
+    if (g.einheit === (p.menge || {}).einheit && Lager.restZuGross(p, g.wert) && g.wert !== p.menge.rest &&
+      !global.confirm('Angenommen wurden nur ' + Lager.angenommenText(p) + '. Trotzdem ' + Lager.mengeText(g.wert, g.einheit) + ' speichern?')) return false;
+    var war = Lager.bekannt(p);
+    if (!Kueche.restSetzen(p.id, g.wert, g.einheit, gezaehlt)) { meldung.textContent = Ablage.FEHLER; return false; }
+    if (!war) KuecheDaten.einheitMerken(p.barcode, g.einheit);
+    return true;
+  }
+
   function restFenster(id) {
     var p = produkte.filter(function (x) { return String(x.id) === String(id); })[0];
     if (!p) return;
@@ -157,18 +172,14 @@
     if (bekannt) feld.setzen(p.menge.rest); else feld.vorgeben(p.barcode);
     $('rest-zu').onclick = Fenster.schliessen;
     $('rest-ok').onclick = function () {
-      if (feld.pruefen()) { feld.zumFeld(); return; }
-      var g = feld.lesen();
-      if (Lager.restZuGross(p, g.wert) && !global.confirm('Angenommen wurden nur ' + Lager.angenommenText(p) + '. Trotzdem ' + Lager.mengeText(g.wert, g.einheit) + ' speichern?')) return;
-      if (!Kueche.restSetzen(p.id, g.wert, g.einheit)) { $('rest-meldung').textContent = Ablage.FEHLER; return; }
-      if (!bekannt) KuecheDaten.einheitMerken(p.barcode, g.einheit);
-      Fenster.schliessen();
+      if (restUebernehmen(p, feld, $('rest-meldung'))) Fenster.schliessen();
     };
   }
 
   // ------------------------------------------------------------ Ansicht
   // Beim Öffnen ohne Suche und Filter: ein Rückruf soll nie verborgen sein
   function oeffnen() {
+    Mindest.knoepfe();
     suche = ''; filter = 'alle';
     $('bestand-suche').value = '';
     document.querySelector('input[name="bestand-filter"][value="alle"]').checked = true;
@@ -182,5 +193,5 @@
     r.addEventListener('change', function () { filter = r.value; neu(); });
   });
 
-  global.Bestand = { zeichnen: zeichnen, oeffnen: oeffnen };
+  global.Bestand = { zeichnen: zeichnen, oeffnen: oeffnen, neu: neu, restUebernehmen: restUebernehmen };
 })(window);

@@ -8,7 +8,9 @@
  *   Mit Mängeln zusätzlich lautLieferschein. Beispiel: 12 laut Lieferschein,
  *   2 fehlen, 1 zurückgewiesen: geliefert 10, angenommen 9, rest 9.
  * Fehlt sie (ältere Einträge), ist die Menge UNBEKANNT, nicht 0.
- * Einheiten werden nie umgerechnet und nie zusammengezählt.
+ * Einheiten werden nie umgerechnet und nie zusammengezählt. Wird der Rest in
+ * einer anderen Einheit gezählt, steht die Annahme unverändert in
+ *   menge.annahme: { geliefert, angenommen, einheit }
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -74,9 +76,16 @@
   function restText(p) { return bekannt(p) ? mengeText(p.menge.rest, p.menge.einheit) : 'Menge unbekannt'; }
   // Was wirklich angenommen wurde (ohne Fehlendes und Zurückgewiesenes)
   function angenommenText(p) {
-    return p && p.menge && einheit(p.menge.einheit) && istZahl(p.menge.angenommen)
-      ? mengeText(p.menge.angenommen, p.menge.einheit) : 'Menge unbekannt';
+    var a = angenommen(p);
+    return a ? mengeText(a.wert, a.einheit) : 'Menge unbekannt';
   }
+  // { wert, einheit } oder null
+  function angenommen(p) {
+    var a = p && p.menge && (p.menge.annahme || p.menge);
+    return a && einheit(a.einheit) && istZahl(a.angenommen) ? { wert: a.angenommen, einheit: a.einheit } : null;
+  }
+  // Einheit der Lieferung: in ihr stehen auch die gemeldeten Mängel
+  function annahmeEinheit(p) { return p && p.menge ? (p.menge.annahme || p.menge).einheit : ''; }
   function lieferant(p) { return (p && p.wareneingang && p.wareneingang.lieferant) || ''; }
 
   /* Reste zusammenzählen: je Einheit getrennt, Unbekanntes extra gezählt. */
@@ -102,13 +111,21 @@
   }
   /* "Rest angeben". 0 ergibt genau denselben Stand wie "Aufgebraucht". War die
    * Menge unbekannt, bleibt unbekannt, wie viel angenommen wurde. Ungültige
-   * Werte (negativ, keine Zahl, unbekannte Einheit) ergeben null. */
+   * Werte (negativ, keine Zahl, unbekannte Einheit) ergeben null. Eine andere
+   * Einheit heißt neu gezählt, nicht umgerechnet. */
   function restSetzen(p, wert, einheitId, von, zeit) {
     if (!istZahl(wert) || !einheit(einheitId)) return null;
-    if (bekannt(p) && p.menge.einheit !== einheitId) return null;   // nie umrechnen
     if (wert === 0) return verbrauchen(p, von, zeit);
     var neu = Object.assign({}, p);
-    neu.menge = Object.assign({ geliefert: null, angenommen: null }, p.menge, { rest: rund(wert), einheit: einheitId, bestaetigt: { von: von, zeit: zeit } });
+    var m = Object.assign({ geliefert: null, angenommen: null }, p.menge);
+    if (m.einheit && m.einheit !== einheitId) {
+      var an = m.annahme || { geliefert: m.geliefert, angenommen: m.angenommen, einheit: m.einheit };
+      var zurueck = an.einheit === einheitId;
+      m.geliefert = zurueck ? an.geliefert : null;
+      m.angenommen = zurueck ? an.angenommen : null;
+      if (zurueck) delete m.annahme; else m.annahme = an;
+    }
+    neu.menge = Object.assign(m, { rest: rund(wert), einheit: einheitId, bestaetigt: { von: von, zeit: zeit } });
     return neu;
   }
   // Mehr Rest als angenommen: kann stimmen, aber bitte nachfragen
@@ -193,6 +210,51 @@
     var teile = s.je.map(function (x) { return mengeText(x.menge, x.einheit); });
     if (s.unbekannt) teile.push(s.je.length || s.unbekannt > 1 ? s.unbekannt + (s.unbekannt === 1 ? ' Lieferung' : ' Lieferungen') + ' mit unbekannter Menge' : 'Menge unbekannt');
     return teile.join(' und ') || 'nichts';
+  }
+
+  // ------------------------------------------------------------ Mindestbestand
+  /* m: { schluessel, name, menge, einheit }. Bleibt auch ohne Ware gespeichert.
+   * Ergebnis je Artikel: { m, stand, rest, fehlt }
+   *   'genug'   in der gewünschten Einheit ist genug da
+   *   'knapp'   rest und fehlt sind bekannt
+   *   'zaehlen' Menge unbekannt oder andere Einheit: keine Rechnung */
+  function mindestPruefen(mindest, produkte, heute) {
+    var je = {};
+    bestand(produkte, heute).forEach(function (a) { je[a.schluessel] = a; });
+    return (mindest || []).map(function (m) {
+      var v = je[m.schluessel] ? je[m.schluessel].verfuegbar : { je: [], unbekannt: 0 };
+      var rest = 0, andere = false;
+      v.je.forEach(function (x) { if (x.einheit === m.einheit) rest = x.menge; else if (x.menge > 0) andere = true; });
+      if (rest >= m.menge) return { m: m, stand: 'genug', rest: rest, fehlt: 0 };
+      if (v.unbekannt || andere) return { m: m, stand: 'zaehlen', rest: null, fehlt: null };
+      return { m: m, stand: 'knapp', rest: rest, fehlt: rund(m.menge - rest) };
+    });
+  }
+  function mindestText(x) {
+    if (x.stand === 'zaehlen') return x.m.name + ': Menge unklar, gewünscht ' + mengeText(x.m.menge, x.m.einheit) + '. Bitte nachzählen.';
+    return x.m.name + ' vermutlich knapp: ' + (x.rest > 0 ? 'noch etwa ' + mengeText(x.rest, x.m.einheit) + ', gewünscht ' + zahlText(x.m.menge)
+      : 'nichts mehr da, gewünscht ' + mengeText(x.m.menge, x.m.einheit)) + '. Bitte nachsehen.';
+  }
+
+  /* "Kurz zählen": ein Schritt je Lieferung, ohne Ware ein Schritt je Artikel.
+   * fertig: Kennungen schon erledigter Schritte. */
+  function zaehlSchritte(mindest, produkte, heute) {
+    var je = {}, l = [];
+    bestand(produkte, heute).forEach(function (a) { je[a.schluessel] = a; });
+    (mindest || []).forEach(function (m) {
+      var da = je[m.schluessel] ? je[m.schluessel].posten.filter(function (x) { return x.zustand === 'da'; }) : [];
+      da.forEach(function (x) { l.push({ id: 'p:' + x.p.id, m: m, p: x.p }); });
+      if (!da.length) l.push({ id: 'm:' + m.schluessel, m: m, p: null });
+    });
+    return l;
+  }
+
+  function einkaufsText(pruefung, kueche, datum) {
+    var knapp = pruefung.filter(function (x) { return x.stand === 'knapp'; }), unklar = pruefung.filter(function (x) { return x.stand === 'zaehlen'; });
+    return ['Einkaufsliste' + (kueche ? ' ' + kueche : '') + ', ' + datum, ''].concat(
+      knapp.map(function (x) { return '- ' + x.m.name + ': etwa ' + mengeText(x.fehlt, x.m.einheit); }),
+      unklar.length ? [].concat(knapp.length ? [''] : [], ['Menge unklar, bitte vorher nachzählen:'], unklar.map(function (x) { return '- ' + x.m.name + ' (gewünscht ' + mengeText(x.m.menge, x.m.einheit) + ')'; })) : []
+    ).join('\n');
   }
 
   // ------------------------------------------------------------ Aufgaben
@@ -299,6 +361,8 @@
     verbrauchen: verbrauchen, istVerbraucht: istVerbraucht, rueckrufOffen: rueckrufOffen,
     restSetzen: restSetzen, restZuGross: restZuGross, schrittMerken: schrittMerken, ruecknehmbar: ruecknehmbar, zuruecknehmen: zuruecknehmen,
     ablauf: ablauf, zustand: zustand, artikelSchluessel: artikelSchluessel, bestand: bestand, verfuegbarText: verfuegbarText,
+    angenommen: angenommen, annahmeEinheit: annahmeEinheit,
+    mindestPruefen: mindestPruefen, mindestText: mindestText, zaehlSchritte: zaehlSchritte, einkaufsText: einkaufsText,
     offeneAufgaben: offeneAufgaben, GRUENDE: GRUENDE, grundText: grundText, BEHANDLUNG: BEHANDLUNG,
     behandlungFuer: behandlungFuer, annahme: annahme, mangelText: mangelText, STAENDE: STAENDE, stand: stand,
     offeneTage: offeneTage, erinnern: erinnern, lieferantenText: lieferantenText, datumDe: datumDe, CSV_KOPF: CSV_KOPF, csvMenge: csvMenge

@@ -1,5 +1,6 @@
 /* Angelus Vit Küche – ein Fenster über der ganzen Ansicht (Lieferscheine,
- * Reklamationen). Es ist immer nur eines offen. */
+ * Reklamationen, Bestand). Es ist immer nur eines offen. Dazu Teilen und
+ * Kopieren eines Textes; verschickt wird nie etwas von selbst. */
 (function (global) {
   'use strict';
 
@@ -29,5 +30,32 @@
     if (fenster) { fenster.hidden = true; fenster.innerHTML = ''; }
   }
 
-  global.Fenster = { zeigen: zeigen, schliessen: schliessen };
+  /* Knöpfe für ein Textfeld: "Text teilen" nur, wo das Gerät es kann.
+   * weitere: zusätzliches HTML in derselben Reihe */
+  function textKnoepfe(weitere) {
+    return '<div class="ls-aufnahme">' + (navigator.share ? '<button type="button" class="button-secondary" data-text-teilen>Text teilen</button>' : '') +
+      '<button type="button" class="button-secondary" data-text-kopieren>Text kopieren</button>' + (weitere || '') + '</div>';
+  }
+  function textVerbinden(feldId, meldungId) {
+    var feld = document.getElementById(feldId), meldung = document.getElementById(meldungId);
+    var teilen = fenster.querySelector('[data-text-teilen]');
+    if (teilen) teilen.onclick = function () {
+      navigator.share({ text: feld.value }).catch(function (err) {
+        if (err && err.name !== 'AbortError') meldung.textContent = 'Teilen hat nicht geklappt. Bitte den Text kopieren.';
+      });
+    };
+    function fertig(ok) { meldung.textContent = ok ? 'Text kopiert.' : 'Kopieren hat nicht geklappt. Bitte den Text markieren und von Hand kopieren.'; }
+    function alt() {
+      feld.focus(); feld.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      fertig(ok);
+    }
+    fenster.querySelector('[data-text-kopieren]').onclick = function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(feld.value).then(function () { fertig(true); }, alt);
+      else alt();
+    };
+  }
+
+  global.Fenster = { zeigen: zeigen, schliessen: schliessen, textKnoepfe: textKnoepfe, textVerbinden: textVerbinden };
 })(window);

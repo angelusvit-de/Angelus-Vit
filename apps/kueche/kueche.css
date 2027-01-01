@@ -155,3 +155,10 @@
 }
 .letzter-schritt span { overflow-wrap: anywhere; }
 @media (min-width: 960px) { .letzter-schritt { bottom: 16px; } }
+/* Mindestbestand */
+.mindest-oben { margin: 0 0 16px; }
+.mindest-zeile { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.45; }
+.artikel-mindest { margin: 0; font-size: 15px; color: var(--text-2); }
+.mindest-knopf { padding-left: 0; }
+#einkauf-text { line-height: 1.5; margin-bottom: 12px; }
+#zaehl-spaeter { width: 100%; margin-top: 10px; }

@@ -15,7 +15,7 @@ Diese Richtlinie gilt für **jede** Änderung an der Oberfläche dieser Codebase
 | Ordner | Inhalt |
 |---|---|
 | `apps/patient/` | Oberfläche der Patienten-App (`patient.js`, `patient-erfassen.js`) |
-| `apps/kueche/` | Oberfläche der Küchen-App (`kueche.js`, `lieferschein.js`, `kueche-app.js`, `kueche-erfassen.js`, `lager.js`, `kueche-daten.js`, `menge.js`, `annahme.js`, `reklamation.js`, `fotos.js`, `bilder.js`, `fenster.js`, `bestand.js`, `kueche.css`, `menge.css`) |
+| `apps/kueche/` | Oberfläche der Küchen-App (`kueche.js`, `lieferschein.js`, `kueche-app.js`, `kueche-erfassen.js`, `lager.js`, `kueche-daten.js`, `menge.js`, `annahme.js`, `reklamation.js`, `fotos.js`, `bilder.js`, `fenster.js`, `bestand.js`, `mindest.js`, `kueche.css`, `menge.css`) |
 | `kern/abgleich.js` | Rückruf-Abgleich (läuft nur auf dem Server) |
 | `kern/web/` | alles Gemeinsame im Browser: Schutzcheck, MHD-Regeln, Scanner, Texterkennung, Textgröße, Ablauf (`app-kern.js`, `erfassung.js`), Designsystem (`stil.css`), Team-Werkzeuge |
 | `server.js` | ein Server für beide Apps; `APP=patient` (Standard) oder `APP=kueche` |
@@ -252,12 +252,13 @@ Für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas. Start mit
   keine private Einrichtung.
 - Vier Bereiche: „Heute“ (Start, alles Offene, Rückrufe zuerst), „Annahme“
   (Lieferung, einzelnes Produkt, Reklamationen, Lieferscheine), „Bestand“, „Mehr“ (amtliche
-  Rückrufe, Einstellungen, Protokoll, Team, Küche zurücksetzen).
+  Rückrufe, Einstellungen, Mindestbestand, Protokoll, Team, Küche zurücksetzen).
 - „Zuerst verbrauchen“ steht unter „Heute“. Erledigt wird dort mit Person und
   Uhrzeit.
 - „Küche zurücksetzen“ (nur Küchenleitung, mit Rückfrage) löscht Team, PINs,
-  Küchenprotokoll, alle Lieferscheine und alle Reklamationen mit Fotos auf dem
-  Gerät.
+  Küchenprotokoll, Bestand, Mindestbestände, alle Lieferscheine, alle
+  Reklamationen mit Fotos und die Lieferantennamen. Zuerst vergisst der Server
+  die Artikel (`produkteVergessen`); ist er nicht erreichbar, wird nichts gelöscht.
 
 - Namen des Teams, PINs, Wareneingang und Küchenprotokoll bleiben
   in `localStorage` des Geräts. An den Server gehen weiterhin nur Barcode,
@@ -278,7 +279,8 @@ Für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas. Start mit
 - Rechenlogik nur in `lager.js` (rein, mit Tests), gespeicherte Küchendaten nur
   über `kueche-daten.js`.
 - Am Produkt: `menge: { geliefert, angenommen, rest, einheit, bestaetigt }`.
-  Fehlt sie, ist die Menge unbekannt, nicht 0.
+  Fehlt sie, ist die Menge unbekannt, nicht 0. Wird der Rest in einer anderen
+  Einheit gezählt, bleibt die Annahme in `menge.annahme` stehen.
 - Einheiten: Stück, Packung, Karton, kg, Liter. Komma-Werte nur bei kg und
   Liter. Nie umrechnen, verschiedene Einheiten nie zusammenzählen.
 - Mengen und Lieferanten gehen nie an den Server.
@@ -300,6 +302,16 @@ Für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas. Start mit
 - Zurückgerufen, ausgesondert, abgelaufen: nicht verfügbar, aber sichtbar, bis es
   erledigt ist. Suche und Filter dürfen einen Rückruf nicht still verbergen.
 - Ganz entfernen nur bei falscher Erfassung, mit Rückfrage und Protokoll.
+
+## Mindestbestand (`mindest.js`, Rechnen in `lager.js`)
+
+- Nur die Küchenleitung legt ihn fest. Ohne Auswahl keine Warnung.
+- Er bleibt gespeichert, auch wenn nichts mehr da ist; genau dann warnt er.
+- Andere Einheit oder unbekannte Menge: „Bitte nachzählen“, keine Rechnung.
+- Anzeige unter „Heute“, ruhig, kein Rot, kein Ton, keine Mitteilung.
+- „Kurz zählen“ speichert jeden Schritt sofort und lässt sich 24 Stunden lang
+  fortsetzen. Eine unbekannte Menge wird nie vorbelegt.
+- Einkaufsliste nur zum Teilen oder Kopieren, keine Bestellung.
 
 ## Mängel und Reklamationen (`annahme.js`, `reklamation.js`, `fotos.js`)
 
