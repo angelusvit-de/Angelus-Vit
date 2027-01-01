@@ -5,7 +5,7 @@
  * - Ersteinrichtung: Einrichtung, Schutzstufe, Küchenleitung, Team
  * - Anmeldung: Person wählen, 4-stellige PIN; automatische Abmeldung
  * - Heute: offene Aufgaben (Rückrufe, Datum, Zuerst verbrauchen)
- * - Annahme: Wareneingang mit Menge, Lieferscheine
+ * - Annahme: Wareneingang mit Menge und Mängeln, Reklamationen, Lieferscheine
  * - Mehr: Protokoll mit Export, Team, Einstellungen der Küche
  * Rechnen: lager.js. Speichern: kueche-daten.js.
  *
@@ -101,7 +101,7 @@
     return meldeFehler(D.protokollieren(Object.assign({ person: p ? p.name : '–', rolle: p ? ROLLEN[p.rolle] : '', typ: typ, text: text }, extra)));
   }
   var TYPEN = { anmeldung: 'Anmeldung', abmeldung: 'Abmeldung', pruefung: 'Produkt geprüft', wareneingang: 'Wareneingang',
-                temperatur: 'Temperatur', lieferschein: 'Lieferschein', aussonderung: 'Ware ausgesondert', rueckruf: 'Rückruf geklärt', erledigt: 'Erledigt', team: 'Team', einstellung: 'Einstellung' };
+                temperatur: 'Temperatur', lieferschein: 'Lieferschein', reklamation: 'Reklamation', aussonderung: 'Ware ausgesondert', rueckruf: 'Rückruf geklärt', erledigt: 'Erledigt', team: 'Team', einstellung: 'Einstellung' };
 
   function csvExport() {
     var liste = D.protokoll();
@@ -423,13 +423,16 @@
     a.rueckrufe.concat(a.datum).forEach(function (x) { schon[x.p.id] = true; });
     var hk = global.Haltbarkeit && Haltbarkeit.konfig();
     a.zuerst = hk ? Haltbarkeit.baldVerbrauchen(produkte, hk).filter(function (x) { return !schon[x.p.id]; }) : [];
+    a.reklamationen = Lager.erinnern(D.reklamationen(), heuteIso(), erinnerungTage());
     return a;
   }
+  // Nach so vielen Tagen an offene Reklamationen erinnern
+  function erinnerungTage() { return daten.reklamationTage || 7; }
 
   // Betroffene Menge und Lieferant zu einem Rückruf
   function rueckrufMenge(p, verbraucht) {
     var menge = !Lager.bekannt(p) ? 'Menge unbekannt'
-      : verbraucht ? 'Geliefert: ' + Lager.geliefertText(p)
+      : verbraucht ? 'Angenommen: ' + Lager.angenommenText(p)
       : 'Betroffene Restmenge: bis zu ' + Lager.restText(p);
     return menge + ' · ' + (Lager.lieferant(p) ? 'Lieferant: ' + Lager.lieferant(p) : 'Lieferant nicht eingetragen');
   }
@@ -441,7 +444,7 @@
     var p = person();
     var a = offeneAufgaben();
     $('heute-kueche').textContent = daten.name + (p ? ' · ' + ROLLEN[p.rolle] : '');
-    var anzahl = a.rueckrufe.length + a.datum.length + a.zuerst.length;
+    var anzahl = a.rueckrufe.length + a.datum.length + a.zuerst.length + a.reklamationen.length;
     var html = '<h2 class="group-title">Heute zu erledigen</h2><div class="card kue-karte">';
     if (!anzahl) {
       html += '<p class="kue-leer">Nichts offen. Rückrufe und Haltbarkeit sind erledigt.</p>';
@@ -470,6 +473,14 @@
           '<button type="button" class="button-secondary" data-erledigt="' + x.p.id + '">Verbraucht oder entsorgt</button></div>';
       });
     }
+    if (a.reklamationen.length) {
+      html += '<p class="kue-unter">Reklamationen</p>';
+      a.reklamationen.forEach(function (x) {
+        html += '<div class="kue-aufgabe"><span class="kue-aufgabe-text"><strong>' + esc(x.name) + '</strong><small>' + esc(Lager.mangelText(x, x.einheit)) +
+          '</small><small>' + esc((x.lieferant ? x.lieferant + ' · ' : '') + 'seit ' + Lager.offeneTage(x, heuteIso()) + ' Tagen nicht abgeschlossen') + '</small></span>' +
+          '<button type="button" class="button-secondary" data-reklamation="' + esc(x.id) + '">Ansehen</button></div>';
+      });
+    }
     html += '</div>';
     if (html === heuteHtml) return;
     heuteHtml = html;
@@ -486,7 +497,11 @@
   function renderAnnahme() {
     var ziel = $('ls-bereich');
     if (!ziel) return;
-    if (!global.Lieferschein || !person()) { ziel.innerHTML = ''; return; }
+    if (!person()) { ziel.innerHTML = $('rk-bereich').innerHTML = ''; return; }
+    Reklamation.render($('rk-bereich'), {
+      person: person, rolle: function () { var p = person(); return p ? ROLLEN[p.rolle] : ''; },
+      kueche: function () { return daten.name; }, geaendert: function () { renderHeute(); renderMehr(); }
+    });
     Lieferschein.render(ziel, {
       person: person, istLeitung: istLeitung, protokoll: protokoll,
       banner: h.banner, nachAenderung: renderAnnahme
@@ -531,6 +546,8 @@
       html += '<h2 class="group-title">Einstellungen der Küche</h2><div class="card kue-karte">' +
         '<label for="kue-abmelden">Automatisch abmelden nach</label><select id="kue-abmelden">' +
         [5, 10, 30, 60].map(function (m) { return '<option value="' + m + '"' + (daten.abmeldenNachMin === m ? ' selected' : '') + '>' + m + ' Minuten ohne Bedienung</option>'; }).join('') +
+        '</select><label for="kue-erinnern">An offene Reklamationen erinnern nach</label><select id="kue-erinnern">' +
+        [3, 5, 7, 10, 14, 21, 30].map(function (t) { return '<option value="' + t + '"' + (erinnerungTage() === t ? ' selected' : '') + '>' + t + ' Tagen</option>'; }).join('') +
         '</select><p class="kue-leer">Schutzstufe: ' + esc(daten.art === 'altenheim' && daten.immun === 'nein' ? 'ältere, gebrechliche Menschen' : 'strengste Bewertung für alle Risikogruppen') +
         '. Ändern unter Einstellungen → Schutzcheck.</p>' +
         '<button type="button" class="kue-text-btn kue-gefahr" id="kue-zuruecksetzen">Küche zurücksetzen und alle Küchendaten löschen</button></div>';
@@ -549,8 +566,8 @@
     var wer = person();
     if (!p || !wer || !h.speichern) return;
     var vorher = kopieren(p);
-    // Betroffene Menge: der Rest, bei schon verbrauchter Ware die gelieferte
-    var menge = Lager.bekannt(p) ? { wert: Lager.istVerbraucht(p) ? p.menge.geliefert : p.menge.rest, einheit: p.menge.einheit } : null;
+    // Betroffene Menge: der Rest, bei schon verbrauchter Ware die angenommene
+    var menge = Lager.bekannt(p) ? { wert: Lager.istVerbraucht(p) ? p.menge.angenommen : p.menge.rest, einheit: p.menge.einheit } : null;
     Object.assign(p, aendern(p, wer.name, new Date().toISOString()));
     var ok = h.speichern() && protokoll(typ, text + ': ' + p.name + (p.mhd && p.mhd !== '–' ? ' (MHD ' + p.mhd + ')' : '') +
       ', ' + (menge ? Lager.mengeText(menge.wert, menge.einheit) : 'Menge unbekannt'), { menge: menge, lieferant: Lager.lieferant(p) });
@@ -574,6 +591,7 @@
       bestaetigen(id, function (p, von, zeit) { return { rueckrufGeklaert: { von: von, zeit: zeit } }; }, 'rueckruf',
         'Rückruf nach Verbrauch: Küchenleitung informiert und Ausgabe geklärt');
     });
+    je('reklamation', function (id) { Reklamation.ansehen(id); });
     je('erledigt', function (id) { bestaetigen(id, Lager.verbrauchen, 'erledigt', 'Verbraucht oder entsorgt'); });
   }
 
@@ -629,14 +647,21 @@
       if (!sichereKueche()) { daten.abmeldenNachMin = vorher; renderMehr(); return; }
       protokoll('einstellung', 'Automatische Abmeldung nach ' + ab.value + ' Minuten');
     };
+    var er = $('kue-erinnern');
+    if (er) er.onchange = function () {
+      var vorher = daten.reklamationTage;
+      daten.reklamationTage = +er.value;
+      if (!sichereKueche()) { daten.reklamationTage = vorher; renderMehr(); return; }
+      protokoll('einstellung', 'Erinnerung an offene Reklamationen nach ' + er.value + ' Tagen');
+    };
     var ende = $('kue-zuruecksetzen');
     if (ende) ende.onclick = function () {
-      if (!global.confirm('Küche zurücksetzen? Team, PINs, das Küchenprotokoll und alle Lieferscheine werden auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Vorher das Protokoll als Tabelle speichern und Lieferscheine bei Bedarf teilen.')) return;
+      if (!global.confirm('Küche zurücksetzen? Team, PINs, das Küchenprotokoll, alle Lieferscheine sowie alle Reklamationen mit Fotos werden auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Vorher das Protokoll als Tabelle speichern und Lieferscheine bei Bedarf teilen.')) return;
       var fertig = function () {
         D.zuruecksetzen();
         location.reload();
       };
-      if (global.Lieferschein) Lieferschein.allesLoeschen().then(fertig); else fertig();
+      Promise.all([Lieferschein.allesLoeschen(), Fotos.allesLoeschen()]).then(fertig);
     };
   }
 
@@ -645,44 +670,24 @@
     return (document.querySelector('input[name="we-art"]:checked') || {}).value || 'kuehl';
   }
 
-  function wareneingangLesen() {
-    var lieferant = $('we-lieferant').value.trim();
-    var art = warenart();
-    var verpackung = $('we-verpackung').checked;
-    if (!lieferant && verpackung) return null;
-    return { lieferant: lieferant, art: art, verpackungOk: verpackung };
-  }
-
-  function wareneingangLeeren() {
-    $('we-verpackung').checked = true;
-  }
-
-  /* Aus checkProduct, vor dem Speichern: Person, Menge, Wareneingang. */
+  /* Aus checkProduct, vor dem Speichern: Person, Menge, Mängel, Wareneingang.
+   * false: nichts angenommen, kommt nicht in den Bestand. */
   function nachPruefung(eintrag) {
-    var p = person();
-    if (p) eintrag.erfasstVon = p.name;
+    var p = person(), lieferant = $('we-lieferant').value.trim();
     // Art der Ware merken (auch ohne Lieferant): hilft bei der Haltbarkeit
     eintrag.warenart = warenart();
-    var m = MengenFeld.lesen();
-    if (m) eintrag.menge = Lager.neueMenge(m.wert, m.einheit, p ? p.name : '', new Date().toISOString());
-    var we = wareneingangLesen();
-    if (we) eintrag.wareneingang = we;
+    if (lieferant) eintrag.wareneingang = { lieferant: lieferant, art: warenart() };
+    return Annahme.ergaenzen(eintrag, p ? p.name : '', lieferant);
   }
 
-  /* Der Eintrag ist gespeichert: jetzt ins Protokoll. */
+  /* Protokoll und Reklamationen. Gibt '' zurück oder eine Meldung. */
   function gespeichert(eintrag, status) {
-    var we = eintrag.wareneingang;
+    var p = person(), we = eintrag.wareneingang;
     var ergebnis = { warn: 'Rückruf', unklar: 'unklar', unbekannt: 'unbekannt', safe: 'kein Rückruf' }[status] || status;
-    protokoll(we ? 'wareneingang' : 'pruefung', [eintrag.name + (eintrag.mhd && eintrag.mhd !== '–' ? ', MHD ' + eintrag.mhd : ''),
-      Lager.geliefertText(eintrag), ergebnis].join(' – ') + (we ? ' · ' + [we.lieferant ? 'Lieferant ' + we.lieferant : '', WARENARTEN[we.art].label,
-      we.verpackungOk ? '' : 'Verpackung beschädigt'].filter(Boolean).join(', ') : ''),
-      { menge: eintrag.menge ? { wert: eintrag.menge.geliefert, einheit: eintrag.menge.einheit } : null, lieferant: Lager.lieferant(eintrag) });
-    if (eintrag.menge) D.einheitMerken(eintrag.barcode, eintrag.menge.einheit);
-    if (we) {
-      D.lieferantMerken(we.lieferant);
-      lieferantenListe();
-      wareneingangLeeren();
-    }
+    var meldung = Annahme.speichern(eintrag, { person: p ? p.name : '', rolle: p ? ROLLEN[p.rolle] : '',
+      zusatz: [ergebnis, we ? WARENARTEN[we.art].label : ''].filter(Boolean).join(' · ') });
+    if (!meldung) { lieferantenListe(); renderAnnahme(); }
+    return meldung;
   }
 
   function lieferantenListe() {
@@ -696,8 +701,9 @@
     h = verbindungen || {};
     daten = D.kueche();
     lieferantenListe();
-    MengenFeld.aufbauen($('menge-feld'));
-    $('input-barcode').addEventListener('change', function () { MengenFeld.einheitVorschlagen($('input-barcode').value.trim()); });
+    Annahme.aufbauen();
+    Fotos.aufraeumen([].concat.apply([], D.reklamationen().map(function (r) { return r.fotos || []; })));
+    $('input-barcode').addEventListener('change', function () { Annahme.einheitVorschlagen($('input-barcode').value.trim()); });
     oberflaeche();
     if (!daten) return einrichten();
     if (!sitzung() || abgelaufen()) {

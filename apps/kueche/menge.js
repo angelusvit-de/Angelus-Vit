@@ -1,72 +1,86 @@
-/* Angelus Vit Küche – Eingabefeld für die Menge: große Tasten für minus und
- * plus, direkte Eingabe, Einheit. Genutzt von der einzelnen Prüfung und der
- * geführten Erfassung. Rechnen und Prüfen: lager.js. */
+/* Angelus Vit Küche – Eingabefeld für eine Menge: große Tasten für minus und
+ * plus, direkte Eingabe, Einheit. Rechnen und Prüfen: lager.js.
+ *
+ * MengenFeld.neu(behaelter, {
+ *   praefix    Kennung der Felder, z. B. 'menge'
+ *   titel      Beschriftung
+ *   einheit    Funktion: feste Einheit von woanders (dann keine Auswahl)
+ *   geaendert  Funktion nach jeder Änderung
+ * })
+ */
 (function (global) {
   'use strict';
 
-  var ziel = null;
+  function neu(ziel, o) {
+    var p = o.praefix;
+    function el(teil) { return document.getElementById(p + '-' + teil); }
+    function einheit() {
+      if (o.einheit) return o.einheit();
+      return (ziel.querySelector('input[name="' + p + '-einheit"]:checked') || {}).value || 'stueck';
+    }
+    function geaendert() { if (o.geaendert) o.geaendert(); }
 
-  function el(id) { return document.getElementById(id); }
-  function einheit() { return (ziel.querySelector('input[name="menge-einheit"]:checked') || {}).value || 'stueck'; }
-
-  function aufbauen(behaelter) {
-    ziel = behaelter;
-    ziel.innerHTML = '<fieldset class="menge"><legend>Menge</legend>' +
+    ziel.innerHTML = '<fieldset class="menge"><legend id="' + p + '-titel">' + o.titel + '</legend>' +
       '<div class="menge-zeile">' +
-      '<button type="button" class="menge-taste" id="menge-minus" aria-label="Eins weniger">−</button>' +
-      '<input type="text" id="menge-wert" autocomplete="off" aria-label="Menge" aria-describedby="menge-fehler">' +
-      '<button type="button" class="menge-taste" id="menge-plus" aria-label="Eins mehr">+</button></div>' +
-      '<div class="menge-einheiten" role="radiogroup" aria-label="Einheit">' + Lager.EINHEITEN.map(function (e) {
-        return '<label><input type="radio" name="menge-einheit" value="' + e.id + '"><span>' + e.label + '</span></label>';
-      }).join('') + '</div><p class="menge-fehler" id="menge-fehler" role="alert"></p></fieldset>';
-    var feld = el('menge-wert');
-    el('menge-minus').onclick = function () { schritt(-1); };
-    el('menge-plus').onclick = function () { schritt(1); };
+      '<button type="button" class="menge-taste" id="' + p + '-minus" aria-label="Eins weniger">−</button>' +
+      '<input type="text" class="menge-wert" id="' + p + '-wert" autocomplete="off" aria-labelledby="' + p + '-titel" aria-describedby="' + p + '-fehler">' +
+      '<button type="button" class="menge-taste" id="' + p + '-plus" aria-label="Eins mehr">+</button></div>' +
+      (o.einheit ? '' : '<div class="menge-einheiten" role="radiogroup" aria-label="Einheit">' + Lager.EINHEITEN.map(function (e) {
+        return '<label><input type="radio" name="' + p + '-einheit" value="' + e.id + '"><span>' + e.label + '</span></label>';
+      }).join('') + '</div>') + '<p class="menge-fehler" id="' + p + '-fehler" role="alert"></p></fieldset>';
+
+    var feld = el('wert');
+    el('minus').onclick = function () { schritt(-1); };
+    el('plus').onclick = function () { schritt(1); };
     // Beim Antippen alles markieren: die 1 muss nicht erst gelöscht werden
     feld.addEventListener('focus', function () { setTimeout(function () { feld.select(); }, 0); });
-    feld.addEventListener('input', function () { el('menge-fehler').textContent = ''; });
-    ziel.querySelectorAll('input[name="menge-einheit"]').forEach(function (r) {
-      r.onchange = function () { tastatur(); pruefen(); };
+    feld.addEventListener('input', function () { el('fehler').textContent = ''; geaendert(); });
+    ziel.querySelectorAll('input[type="radio"]').forEach(function (r) {
+      r.onchange = function () { tastatur(); pruefen(); geaendert(); };
     });
+
+    function schritt(richtung) {
+      feld.value = Lager.zahlText(Lager.schritt(feld.value, einheit(), richtung));
+      el('fehler').textContent = '';
+      geaendert();
+    }
+    function tastatur() {
+      feld.setAttribute('inputmode', Lager.einheit(einheit()).komma ? 'decimal' : 'numeric');
+    }
+    function einheitVorschlagen(barcode) {
+      if (o.einheit) return tastatur();
+      var id = KuecheDaten.einheitFuer(barcode) || 'stueck';
+      ziel.querySelector('input[value="' + id + '"]').checked = true;
+      tastatur();
+      geaendert();
+    }
+    /* Neues Produkt: Menge 1 und die zuletzt benutzte Einheit dieses Barcodes */
+    function vorgeben(barcode) {
+      feld.value = '1';
+      el('fehler').textContent = '';
+      einheitVorschlagen(barcode);
+    }
+    /* Fehlertext oder ''. Ein Fehler wird auch am Feld gezeigt. */
+    function pruefen() {
+      var f = Lager.mengeLesen(feld.value, einheit()).fehler || '';
+      el('fehler').textContent = f;
+      return f;
+    }
+    function zumFeld() {
+      feld.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      try { feld.focus({ preventScroll: true }); } catch (e) {}
+    }
+    /* { wert, einheit } oder null */
+    function lesen() {
+      var g = Lager.mengeLesen(feld.value, einheit());
+      return g.fehler ? null : { wert: g.wert, einheit: einheit() };
+    }
+    function titel(text) { el('titel').textContent = text; }
+
     vorgeben('');
+    return { vorgeben: vorgeben, einheitVorschlagen: einheitVorschlagen, tastatur: tastatur, einheit: einheit,
+             pruefen: pruefen, zumFeld: zumFeld, lesen: lesen, titel: titel };
   }
 
-  function schritt(richtung) {
-    el('menge-wert').value = Lager.zahlText(Lager.schritt(el('menge-wert').value, einheit(), richtung));
-    el('menge-fehler').textContent = '';
-  }
-  function tastatur() {
-    el('menge-wert').setAttribute('inputmode', Lager.einheit(einheit()).komma ? 'decimal' : 'numeric');
-  }
-
-  function einheitVorschlagen(barcode) {
-    var id = KuecheDaten.einheitFuer(barcode) || 'stueck';
-    ziel.querySelector('input[value="' + id + '"]').checked = true;
-    tastatur();
-  }
-  /* Neues Produkt: Menge 1 und die zuletzt benutzte Einheit dieses Barcodes */
-  function vorgeben(barcode) {
-    el('menge-wert').value = '1';
-    el('menge-fehler').textContent = '';
-    einheitVorschlagen(barcode);
-  }
-
-  /* Fehlertext oder ''. Ein Fehler wird auch am Feld gezeigt. */
-  function pruefen() {
-    var f = Lager.mengeLesen(el('menge-wert').value, einheit()).fehler || '';
-    el('menge-fehler').textContent = f;
-    return f;
-  }
-  function zumFeld() {
-    el('menge-wert').scrollIntoView({ block: 'center', behavior: 'smooth' });
-    try { el('menge-wert').focus({ preventScroll: true }); } catch (e) {}
-  }
-  /* { wert, einheit } oder null */
-  function lesen() {
-    var g = Lager.mengeLesen(el('menge-wert').value, einheit());
-    return g.fehler ? null : { wert: g.wert, einheit: einheit() };
-  }
-
-  global.MengenFeld = { aufbauen: aufbauen, vorgeben: vorgeben, einheitVorschlagen: einheitVorschlagen,
-                        pruefen: pruefen, zumFeld: zumFeld, lesen: lesen };
+  global.MengenFeld = { neu: neu };
 })(window);

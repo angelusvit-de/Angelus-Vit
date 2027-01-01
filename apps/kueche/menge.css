@@ -1,4 +1,4 @@
-/* Angelus Vit Küche – Mengenfeld und Lieferant. Gilt auf der Startseite und in
+/* Angelus Vit Küche – Mengenfeld, Mängel und Lieferant. Gilt auf der Startseite und in
    der geführten Erfassung, deshalb die Farbnamen beider Stildateien. */
 .menge { border: 0; margin: 0 0 18px; padding: 0; min-width: 0; }
 .menge legend { font-size: 15px; font-weight: 600; padding: 0; margin: 0 0 8px 2px; }
@@ -8,12 +8,12 @@
   border: 1.5px solid var(--line-strong, var(--linie-stark)); background: var(--surface, var(--karte));
   color: var(--link); font-size: 30px; font-weight: 600; line-height: 1;
 }
-.menge #menge-wert { min-height: 60px; margin: 0; text-align: center; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.menge .menge-wert { min-height: 60px; margin: 0; text-align: center; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .menge-einheiten { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .menge-einheiten label { position: relative; flex: 1 1 88px; margin: 0; display: flex; }
 .menge-einheiten input { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; min-height: 0; margin: 0; }
 .menge-einheiten span {
-  flex: 1; display: grid; place-items: center; min-height: 48px; padding: 0 8px; border-radius: 12px; cursor: pointer;
+  flex: 1; display: grid; place-items: center; text-align: center; line-height: 1.25; min-height: 48px; padding: 4px 8px; border-radius: 12px; cursor: pointer;
   border: 1.5px solid var(--line-strong, var(--linie-stark)); font-size: 16px; font-weight: 600; color: var(--text-2, var(--leise));
 }
 .menge-einheiten input:checked + span {
@@ -26,3 +26,26 @@
 .lieferung #feld-lieferant { margin-bottom: 6px; }
 .lieferung-hilfe { margin: 0 2px; font-size: 14px; color: var(--leise); }
 button.weiterer { margin-top: 12px; }
+
+/* "Stimmt nicht": fehlende oder beschädigte Ware */
+#mangel-feld { margin: -6px 0 18px; }
+.mangel-knopf, .mangel-weg, .foto-knoepfe button, .foto-liste button {
+  width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 14px; cursor: pointer;
+  border: 1.5px solid var(--line-strong, var(--linie-stark)); background: transparent;
+  color: var(--link); font: inherit; font-size: 16px; font-weight: 600;
+}
+.mangel-weg, .foto-liste button { border-color: transparent; min-height: 44px; }
+.mangel { border-left: 3px solid var(--line-strong, var(--linie-stark)); padding-left: 14px; margin: 14px 0; }
+.mangel input[type="text"]:not(.menge-wert), .fehlt input[type="text"]:not(.menge-wert) { margin-bottom: 14px; }
+.mangel-hinweis { margin: 8px 2px 0; font-size: 15px; line-height: 1.45; color: var(--ask-text, var(--gelb)); }
+.mangel-bilanz { margin: 0 2px 10px; font-size: 16px; font-weight: 600; }
+.mangel-bilanz:empty, .fehlt-ok:empty { display: none; }
+#mangel-fehler { margin: 0 2px 10px; }
+.foto-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.foto-knoepfe[hidden], .mangel-behandlung[hidden], .mangel-hinweis[hidden] { display: none; }
+.foto-liste { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.foto-liste:empty { display: none; }
+.foto-liste figure { margin: 0 0 8px; }
+.foto-liste img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
+.fehlt summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; color: var(--link); font-size: 17px; font-weight: 600; }
+.fehlt-ok { margin: 8px 2px 0; font-size: 15px; }

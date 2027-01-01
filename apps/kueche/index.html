@@ -168,6 +168,8 @@
 
       <!-- Menge: auf derselben Ansicht wie Name und MHD (menge.js) -->
       <div id="menge-feld"></div>
+      <!-- "Stimmt nicht": fehlende oder beschädigte Ware (annahme.js) -->
+      <div id="mangel-feld"></div>
 
       <!-- Produktname: kommt normalerweise aus dem Barcode. Das Feld erscheint
            nur, wenn der Barcode keinen Namen liefert oder er zu korrigieren ist. -->
@@ -195,7 +197,6 @@
           <label><input type="radio" name="we-art" value="tk"><span>Tiefkühl</span></label>
           <label><input type="radio" name="we-art" value="trocken"><span>Ungekühlt</span></label>
         </div>
-        <label class="sc-check"><input type="checkbox" id="we-verpackung" checked> Verpackung unbeschädigt</label>
       </fieldset>
 
       <button class="button-secondary" id="btn-jetzt-pruefen" onclick="checkProduct()">Jetzt prüfen</button>
@@ -203,6 +204,9 @@
 
     <div id="result-slot" aria-live="polite"></div>
     </div>
+
+    <!-- Reklamationen (reklamation.js, nur angemeldet) -->
+    <div id="rk-bereich"></div>
 
     <!-- Lieferscheine (lieferschein.js, nur angemeldet) -->
     <div id="ls-bereich"></div>
@@ -371,7 +375,12 @@
 <script src="lager.js"></script>
 <script src="kueche-daten.js"></script>
 <script src="menge.js"></script>
+<script src="bilder.js"></script>
+<script src="fenster.js"></script>
+<script src="fotos.js"></script>
+<script src="annahme.js"></script>
 <script src="lieferschein.js"></script>
+<script src="reklamation.js"></script>
 <script src="kueche.js"></script>
 <script src="kueche-app.js"></script>
 

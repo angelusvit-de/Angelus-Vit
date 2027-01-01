@@ -18,7 +18,7 @@
   // Bedienung hier zählt als Aktivität, damit die Anmeldung nicht abläuft
   document.addEventListener('pointerdown', KuecheDaten.aktivitaet, { passive: true });
 
-  MengenFeld.aufbauen($('menge-feld'));
+  Annahme.aufbauen();
 
   // Lieferant: einmal wählen, gilt für die ganze Lieferung
   KuecheDaten.lieferanten().forEach(function (l) {
@@ -28,11 +28,13 @@
   });
   function lieferant() { return $('feld-lieferant').value.trim(); }
 
+  Annahme.fehltFeld($('fehlt-feld'), { person: function () { return kuechenPerson() || ''; }, rolle: function () { return ''; }, lieferant: lieferant });
+
   var weiterer = null;
   $('btn-weiterer').addEventListener('click', function () { if (weiterer) weiterer(); });
 
   window.ErfassungApp = {
-    aufgenommenText: 'In die Digi-Küche aufgenommen',
+    get aufgenommenText() { return Annahme.aufgenommenText(); },
     fertigText: 'Lieferung erfasst',
     texte: {
       bereit: 'Bereit für die Lieferung',
@@ -44,31 +46,13 @@
     // Gleicher Artikel mit anderem Datum: nur auf ausdrücklichen Tipp, sonst
     // würde die Kamera dieselbe Packung sofort noch einmal aufnehmen
     schonErfasst: function (weiter) { weiterer = weiter; $('btn-weiterer').hidden = false; },
-    felderZeigen: function (barcode) { MengenFeld.vorgeben(barcode); },
-    eingabenPruefen: function () {
-      if (!MengenFeld.pruefen()) return true;
-      MengenFeld.zumFeld();
-      return false;
-    },
-    ergaenzen: function (eintrag) {
-      var wer = kuechenPerson() || '';
-      var m = MengenFeld.lesen();
-      if (wer) eintrag.erfasstVon = wer;
-      if (m) eintrag.menge = Lager.neueMenge(m.wert, m.einheit, wer, new Date().toISOString());
-      if (lieferant()) eintrag.wareneingang = { lieferant: lieferant() };
-    },
-    // Ins Küchenprotokoll (bleibt auf dem Gerät)
+    felderZeigen: function (barcode) { Annahme.neu(barcode); },
+    eingabenPruefen: Annahme.pruefen,
+    ergaenzen: function (eintrag) { return Annahme.ergaenzen(eintrag, kuechenPerson() || '', lieferant()); },
+    // Küchenprotokoll und Reklamationen (bleiben auf dem Gerät)
     gespeichert: function (eintrag) {
-      if (eintrag.menge) KuecheDaten.einheitMerken(eintrag.barcode, eintrag.menge.einheit);
-      KuecheDaten.lieferantMerken(lieferant());
-      var ok = KuecheDaten.protokollieren({
-        person: eintrag.erfasstVon || '–', rolle: '', typ: 'wareneingang',
-        text: eintrag.name + (eintrag.mhd && eintrag.mhd !== '–' ? ', MHD ' + eintrag.mhd : '') + ' – ' + Lager.geliefertText(eintrag) +
-          (lieferant() ? ' · Lieferant ' + lieferant() : '') + ' · bei „Lieferung erfassen“ aufgenommen',
-        menge: eintrag.menge ? { wert: eintrag.menge.geliefert, einheit: eintrag.menge.einheit } : null, lieferant: lieferant()
-      });
-      return ok ? '' : 'Der Artikel ist gespeichert, aber der Eintrag im Protokoll nicht. Der Speicher auf diesem Gerät ist vermutlich voll.';
+      return Annahme.speichern(eintrag, { person: eintrag.erfasstVon || '', zusatz: 'bei „Lieferung erfassen“ aufgenommen', lieferung: true });
     },
-    zusatz: function (eintrag) { return Lager.geliefertText(eintrag); }
+    zusatz: Annahme.kurz
   };
 })();

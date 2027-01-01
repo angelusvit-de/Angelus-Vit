@@ -119,3 +119,17 @@
 .kue-zurueck { padding-left: 0; }
 .row-text > span:empty { display: none; }
 #view-mehr .large-title { margin-bottom: 16px; }
+/* Die Anmeldung liegt immer über offenen Fenstern */
+.kueche-overlay { z-index: 130; }
+/* Reklamationen */
+.rk-angaben { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0 0 16px; font-size: 16px; }
+.rk-angaben dt { color: var(--muted); }
+.rk-angaben dd { margin: 0; overflow-wrap: anywhere; }
+.rk-staende { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.rk-staende button {
+  min-height: 52px; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: transparent;
+  color: var(--text-2); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+}
+.rk-staende button[aria-pressed="true"] { border-color: var(--link); background: var(--primary-soft); color: var(--link); }
+#rk-text { line-height: 1.45; margin-bottom: 12px; }
+#rk-ls .button-secondary { width: 100%; }

@@ -9,8 +9,11 @@
  *                            weiter() nimmt ihn als eigenen Posten auf
  *   felderZeigen(barcode)    die Angaben werden zur Bestätigung gezeigt
  *   eingabenPruefen()        eigene Felder gültig? false hält "Übernehmen" an
- *   ergaenzen(eintrag, mhd)  Eintrag ergänzen, bevor er gespeichert wird
- *   gespeichert(eintrag)     wirklich gespeichert; gibt '' oder eine Meldung zurück
+ *   ergaenzen(eintrag, mhd)  Eintrag ergänzen, bevor er gespeichert wird; false
+ *                            nimmt ihn nicht in die Produktliste auf.
+ *                            eintrag.verpackungBeschaedigt geht in den Schutzcheck
+ *   gespeichert(eintrag)     gespeichert; gibt '' zurück oder eine Meldung, dann
+ *                            wird der Eintrag wieder herausgenommen
  *   zusatz(eintrag)          weitere Angabe für die Listen oder ''
  */
 (function(){
@@ -388,6 +391,7 @@
     var eintrag = lokalAnlegen(aktuell.barcode, name, mhd, charge);
     if (!eintrag) { setStatus(Ablage.FEHLER, 'fehler'); return; }
     var hinweis = ErfassungApp.gespeichert(eintrag);
+    if (hinweis) { lokalEntfernen(eintrag.id); setStatus(hinweis, 'fehler'); return; }
 
     // Zählwerk: woher kam das Datum, und musste der Mensch nachbessern?
     messung.gesamt++;
@@ -407,14 +411,13 @@
     // Rückruf und Schutzcheck laufen im Hintergrund, während schon das
     // nächste Produkt gescannt wird. Die Zusammenfassung wartet darauf.
     var posten = erfasst[0];
-    posten.pruefung = anServer(eintrag, aktuell.barcode, name, mhd, charge)
+    posten.pruefung = (eintrag.id ? anServer(eintrag, aktuell.barcode, name, mhd, charge) : Promise.resolve())
       .then(function(){ return pruefen(posten, eintrag); });
     if (window.Bestaetigung) {
       Bestaetigung.zeigen({ name: name || 'Unbekanntes Produkt', zeile: [mhd ? 'MHD ' + mhd : '', posten.zusatz].filter(Boolean).join(' · '),
                             zielText: ErfassungApp.aufgenommenText, dauer: 2500 });
     }
     neuesProdukt();
-    if (hinweis) setStatus(hinweis, 'fehler');
     // Zurück zur ersten Ansicht: Schritt 1, Kamerabild, "Barcode eintippen"
     zurArbeit();
   });
@@ -427,7 +430,12 @@
     return Ablage.produkteSichern(liste);
   }
 
-  // Gibt den gespeicherten Eintrag zurück oder null
+  function lokalEntfernen(id){
+    if (id) Ablage.produkteSichern(Ablage.produkte().filter(function(p){ return p.id !== id; }));
+  }
+
+  // Gibt den gespeicherten Eintrag zurück oder null. Nicht aufgenommene
+  // Einträge (ergaenzen gibt false zurück) haben keine id.
   function lokalAnlegen(barcode, name, mhd, charge){
     var eintrag = {
       barcode: barcode || '–', name: name || 'Unbekanntes Produkt',
@@ -437,7 +445,7 @@
     };
     // Haltbarkeit: zunächst nach dem Namen, nach der Prüfung mit Kategorien
     if (window.Haltbarkeit) eintrag.gruppe = Haltbarkeit.ermitteln({ name: name }, Haltbarkeit.konfig());
-    ErfassungApp.ergaenzen(eintrag, mhd);
+    if (ErfassungApp.ergaenzen(eintrag, mhd) === false) return eintrag;
     return lokalMerken(eintrag) ? eintrag : null;
   }
 
@@ -518,7 +526,8 @@
             : posten.status === 'unklar' ? 'unclear' : posten.status === 'unbekannt' ? 'unknown' : 'clear',
           recallCurrent: true,
           cohorts: kohorten(),
-          expiryText: posten.mhd || ''
+          expiryText: posten.mhd || '',
+          packagingDamage: !!(eintrag && eintrag.verpackungBeschaedigt)
         }, k);
         felder.ampel = posten.bericht.ampel;
       }

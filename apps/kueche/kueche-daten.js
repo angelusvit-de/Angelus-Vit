@@ -2,7 +2,7 @@
  *
  * Nur hier stehen die Speichernamen der Küche. Alles bleibt auf dem Gerät.
  * Jedes Speichern gibt zurück, ob es geklappt hat (siehe ablage.js).
- * Die Bilder der Lieferscheine verwaltet lieferschein.js (IndexedDB).
+ * Bilder liegen in IndexedDB (lieferschein.js, fotos.js).
  */
 (function (root) {
   'use strict';
@@ -13,6 +13,7 @@
     protokoll: 'angelusvit.kueche.protokoll',
     lieferanten: 'angelusvit.kueche.lieferanten',
     einheiten: 'angelusvit.kueche.einheiten',
+    reklamationen: 'angelusvit.kueche.reklamationen',
     kohorten: 'angelusvit.schutz.kohorten'      // gemeinsam mit schutzcheck.js
   };
   var SITZUNG = 'angelusvit.kueche.sitzung';    // sessionStorage
@@ -42,12 +43,29 @@
 
   // ------------------------------------------------------------ Protokoll
   function protokoll() { return liste(K.protokoll); }
-  /* e: { person, rolle, typ, text, menge?: { wert, einheit }, lieferant? } */
+  /* e: { person, rolle, typ, text, menge?: { wert, einheit }, lieferant? }
+   * oder eine Liste davon (älteste zuerst) */
   function protokollieren(e) {
     var l = protokoll();
-    l.unshift(Object.assign({ zeit: new Date().toISOString() }, e));
+    [].concat(e).forEach(function (x) { l.unshift(Object.assign({ zeit: new Date().toISOString() }, x)); });
     if (l.length > PROT_MAX) l.length = PROT_MAX;
     return A.schreiben(K.protokoll, l);
+  }
+
+  // ------------------------------------------------------------ Reklamationen
+  /* { id, version: 1, zeit, tag (lokal JJJJ-MM-TT), person, name, barcode, mhd,
+   *   charge, lieferant, lieferdatum, grund, menge, einheit, behandlung, notiz,
+   *   fotos: [id], lieferscheinId, stand, verlauf: [{ stand, von, zeit }] }
+   * Die Fotos liegen in IndexedDB (fotos.js). */
+  function reklamationen() { return liste(K.reklamationen); }
+
+  /* Reklamationen und Protokoll gehören zusammen: klappt eines nicht, gilt
+   * nichts davon. Gibt zurück, ob beides gespeichert ist. */
+  function reklamationenSichern(neu, protokollEintraege) {
+    var vorher = reklamationen();
+    if (A.schreiben(K.reklamationen, neu) && protokollieren(protokollEintraege)) return true;
+    if (vorher.length) A.schreiben(K.reklamationen, vorher); else A.entfernen(K.reklamationen);
+    return false;
   }
 
   // ------------------------------------------------------------ Lieferanten, Einheiten
@@ -72,7 +90,7 @@
 
   /* "Küche zurücksetzen" */
   function zuruecksetzen() {
-    [K.kueche, K.protokoll, K.einheiten].forEach(A.entfernen);
+    [K.kueche, K.protokoll, K.einheiten, K.reklamationen].forEach(A.entfernen);
     sitzungBeenden();
   }
 
@@ -80,6 +98,7 @@
     kueche: kueche, kuecheSichern: kuecheSichern, kohortenSichern: kohortenSichern,
     sitzung: sitzung, sitzungSichern: sitzungSichern, sitzungBeenden: sitzungBeenden,
     aktivitaet: aktivitaet, sitzungAbgelaufen: sitzungAbgelaufen,
+    reklamationen: reklamationen, reklamationenSichern: reklamationenSichern,
     protokoll: protokoll, protokollieren: protokollieren,
     lieferanten: lieferanten, lieferantMerken: lieferantMerken,
     einheitFuer: einheitFuer, einheitMerken: einheitMerken, zuruecksetzen: zuruecksetzen

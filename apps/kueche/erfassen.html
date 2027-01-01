@@ -51,6 +51,7 @@
       <label for="feld-mhd">Mindesthaltbarkeitsdatum</label>
       <input id="feld-mhd" inputmode="numeric" placeholder="TT.MM.JJJJ">
       <div id="menge-feld"></div>
+      <div id="mangel-feld"></div>
       <label for="feld-charge">Chargennummer, falls vorhanden</label>
       <input id="feld-charge" placeholder="steht selten auf der Packung">
       <div class="reihe">
@@ -87,6 +88,9 @@
     <ul id="liste"></ul>
   </div>
 
+  <!-- Artikel, die gar nicht mitgekommen sind (annahme.js) -->
+  <div class="karte" id="fehlt-feld"></div>
+
   <!-- Zusammenfassung: erscheint, wenn die Lieferung vollständig erfasst ist -->
   <div class="karte" id="zusammenfassung" hidden aria-live="polite">
     <h2 class="zus-kopf" id="zus-kopf">Lieferung erfasst</h2>
@@ -119,6 +123,9 @@
 <script src="lager.js"></script>
 <script src="kueche-daten.js"></script>
 <script src="menge.js"></script>
+<script src="bilder.js"></script>
+<script src="fotos.js"></script>
+<script src="annahme.js"></script>
 <script src="kueche-erfassen.js"></script>
 <script src="erfassung.js"></script>
 

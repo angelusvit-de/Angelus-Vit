@@ -1,9 +1,12 @@
 /* Angelus Vit Küche – Rechenlogik für Mengen und offene Aufgaben.
  *
- * Reine Logik: keine Oberfläche, kein Speicher, kein Netz.
+ * Reine Logik: keine Oberfläche, kein Speicher, kein Netz. Auch Mängel bei der
+ * Annahme und Reklamationen werden hier berechnet.
  *
  * Datenform am Produkt:
  *   menge: { geliefert, angenommen, rest, einheit, bestaetigt: { von, zeit } }
+ *   Mit Mängeln zusätzlich lautLieferschein. Beispiel: 12 laut Lieferschein,
+ *   2 fehlen, 1 zurückgewiesen: geliefert 10, angenommen 9, rest 9.
  * Fehlt sie (ältere Einträge), ist die Menge UNBEKANNT, nicht 0.
  * Einheiten werden nie umgerechnet und nie zusammengezählt.
  */
@@ -66,9 +69,10 @@
     return !!(p && p.menge && einheit(p.menge.einheit) && istZahl(p.menge.rest));
   }
   function restText(p) { return bekannt(p) ? mengeText(p.menge.rest, p.menge.einheit) : 'Menge unbekannt'; }
-  function geliefertText(p) {
-    return p && p.menge && einheit(p.menge.einheit) && istZahl(p.menge.geliefert)
-      ? mengeText(p.menge.geliefert, p.menge.einheit) : 'Menge unbekannt';
+  // Was wirklich angenommen wurde (ohne Fehlendes und Zurückgewiesenes)
+  function angenommenText(p) {
+    return p && p.menge && einheit(p.menge.einheit) && istZahl(p.menge.angenommen)
+      ? mengeText(p.menge.angenommen, p.menge.einheit) : 'Menge unbekannt';
   }
   function lieferant(p) { return (p && p.wareneingang && p.wareneingang.lieferant) || ''; }
 
@@ -117,6 +121,74 @@
     return { rueckrufe: rueckrufe, datum: datum };
   }
 
+  // ------------------------------------------------------------ Mängel
+  var GRUENDE = [
+    { id: 'zu_wenig', label: 'Zu wenig geliefert' },
+    { id: 'beschaedigt', label: 'Beschädigt' },
+    { id: 'falsch', label: 'Falscher Artikel' },
+    { id: 'mhd_kurz', label: 'MHD zu kurz' },
+    { id: 'sonstiges', label: 'Sonstiges' }
+  ];
+  var BEHANDLUNG = { fehlt: 'nicht geliefert', zurueckgewiesen: 'zurückgewiesen', angenommen: 'trotzdem angenommen' };
+  function grundText(id) { return (GRUENDE.filter(function (g) { return g.id === id; })[0] || { label: 'Sonstiges' }).label; }
+
+  /* Ein Mangel: { grund, menge, behandlung }. Was fehlt, kann weder angenommen
+   * noch zurückgewiesen werden. */
+  function behandlungFuer(grund, gewaehlt) {
+    return grund === 'zu_wenig' ? 'fehlt' : gewaehlt === 'angenommen' ? 'angenommen' : 'zurueckgewiesen';
+  }
+
+  /* Menge laut Lieferschein und Mängel: { geliefert, angenommen } oder { fehler }.
+   * Nur wirklich angenommene Ware kommt in den Bestand. */
+  function annahme(lautLieferschein, maengel) {
+    var fehlt = 0, zurueck = 0, alles = 0;
+    (maengel || []).forEach(function (m) {
+      alles = rund(alles + m.menge);
+      if (m.behandlung === 'fehlt') fehlt = rund(fehlt + m.menge);
+      else if (m.behandlung === 'zurueckgewiesen') zurueck = rund(zurueck + m.menge);
+    });
+    if (alles > lautLieferschein) return { fehler: 'Die gemeldeten Mengen sind zusammen größer als die Menge laut Lieferschein.' };
+    return { geliefert: rund(lautLieferschein - fehlt), angenommen: rund(lautLieferschein - fehlt - zurueck) };
+  }
+  function mangelText(m, einheitId) {
+    return grundText(m.grund) + ': ' + mengeText(m.menge, einheitId) + (m.behandlung === 'fehlt' ? '' : ', ' + BEHANDLUNG[m.behandlung]);
+  }
+
+  // ------------------------------------------------------------ Reklamationen
+  var STAENDE = [
+    { id: 'offen', label: 'Offen', fertig: false },
+    { id: 'gemeldet', label: 'Gemeldet', fertig: false },
+    { id: 'erhalten', label: 'Gutschrift oder Ersatz erhalten', fertig: true },
+    { id: 'abgelehnt', label: 'Abgelehnt', fertig: true }
+  ];
+  function stand(id) { return STAENDE.filter(function (s) { return s.id === id; })[0] || STAENDE[0]; }
+
+  function tagNummer(iso) { var t = String(iso).slice(0, 10).split('-'); return Date.UTC(+t[0], t[1] - 1, +t[2]) / 86400000; }
+  /* Offene Tage seit der Meldung; heute und r.tag sind lokale Tage JJJJ-MM-TT */
+  function offeneTage(r, heute) { return tagNummer(heute) - tagNummer(r.tag); }
+  /* Erinnern, wenn nach so vielen Tagen noch nichts abgeschlossen ist */
+  function erinnern(reklamationen, heute, tage) {
+    return (reklamationen || []).filter(function (r) { return !stand(r.stand).fertig && offeneTage(r, heute) >= tage; });
+  }
+
+  function datumDe(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+    return m ? m[3] + '.' + m[2] + '.' + m[1] : '';
+  }
+  function angabe(t) { return t && t !== '–' ? t : ''; }
+
+  /* Höflicher Text an den Lieferanten. Ohne Namen aus dem Team. */
+  function lieferantenText(r, kueche) {
+    var satz = { fehlt: 'Die Ware hat in der Lieferung gefehlt.', zurueckgewiesen: 'Wir haben die Ware nicht angenommen.',
+                 angenommen: 'Wir haben die Ware trotz des Mangels angenommen.' }[r.behandlung];
+    return ['Guten Tag,', '', 'bei Ihrer Lieferung vom ' + datumDe(r.lieferdatum) + ' ist uns Folgendes aufgefallen:', '',
+      'Artikel: ' + r.name, 'Menge: ' + mengeText(r.menge, r.einheit), 'Grund: ' + grundText(r.grund)]
+      .concat(r.grund === 'mhd_kurz' && angabe(r.mhd) ? ['Mindesthaltbarkeitsdatum: ' + r.mhd] : [],
+        angabe(r.charge) ? ['Charge: ' + r.charge] : [],
+        ['', satz, 'Bitte teilen Sie uns mit, ob wir eine Gutschrift oder Ersatz erhalten.', '', 'Vielen Dank und freundliche Grüße', kueche || ''])
+      .join('\n').trim();
+  }
+
   // ------------------------------------------------------------ CSV
   var CSV_KOPF = ['Datum', 'Uhrzeit', 'Person', 'Rolle', 'Art', 'Eintrag', 'Menge', 'Einheit', 'Lieferant'];
   /* eintrag.menge: { wert, einheit }; ältere Einträge haben keine */
@@ -128,8 +200,10 @@
   return {
     EINHEITEN: EINHEITEN, einheit: einheit, mengeLesen: mengeLesen, schritt: schritt,
     zahlText: zahlText, mengeText: mengeText, neueMenge: neueMenge, bekannt: bekannt,
-    restText: restText, geliefertText: geliefertText, lieferant: lieferant, summen: summen,
+    restText: restText, angenommenText: angenommenText, lieferant: lieferant, summen: summen,
     verbrauchen: verbrauchen, istVerbraucht: istVerbraucht, rueckrufOffen: rueckrufOffen,
-    offeneAufgaben: offeneAufgaben, CSV_KOPF: CSV_KOPF, csvMenge: csvMenge
+    offeneAufgaben: offeneAufgaben, GRUENDE: GRUENDE, grundText: grundText, BEHANDLUNG: BEHANDLUNG,
+    behandlungFuer: behandlungFuer, annahme: annahme, mangelText: mangelText, STAENDE: STAENDE, stand: stand,
+    offeneTage: offeneTage, erinnern: erinnern, lieferantenText: lieferantenText, datumDe: datumDe, CSV_KOPF: CSV_KOPF, csvMenge: csvMenge
   };
 });

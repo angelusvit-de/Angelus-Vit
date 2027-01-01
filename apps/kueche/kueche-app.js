@@ -2,7 +2,7 @@
  * mit Team, Aufgaben und Protokoll der Küche (kueche.js). */
 const App = {
   ansichten: ['kueche', 'scan', 'products', 'mehr', 'recalls', 'settings'],
-  aufgenommenText: 'In die Digi-Küche aufgenommen',
+  get aufgenommenText() { return Annahme.aufgenommenText(); },
 
   // Einrichtung oder Anmeldung vor allem anderen
   start() {
@@ -28,13 +28,10 @@ const App = {
     Kueche.renderHeute();
   },
   nachAbgleich() {},
-  neuesProdukt: barcode => MengenFeld.vorgeben(barcode),
-  eingabenPruefen() {
-    if (!MengenFeld.pruefen()) return true;
-    MengenFeld.zumFeld();
-    return false;
-  },
-  // Wer hat geprüft, Menge, Wareneingang, Protokoll (bleibt lokal)
+  neuesProdukt: barcode => Annahme.neu(barcode),
+  eingabenPruefen: () => Annahme.pruefen(),
+  verpackungBeschaedigt: () => Annahme.verpackungBeschaedigt(),
+  // Wer hat geprüft, Menge, Mängel, Wareneingang, Protokoll (bleibt lokal)
   nachPruefung: eintrag => Kueche.nachPruefung(eintrag),
   gespeichert: (eintrag, status) => Kueche.gespeichert(eintrag, status),
   rueckrufOffen: p => Lager.rueckrufOffen(p),
@@ -50,7 +47,8 @@ const App = {
   // Verbraucht oder entsorgt wird unter "Heute" bestätigt, mit Person und Zeit
   verbrauchtKnopf: () => '',
   karteHerkunft: p => `<p class="karten-info">${esc([Lager.istVerbraucht(p) ? 'Verbraucht oder entsorgt' : '',
-    Lager.bekannt(p) ? 'Rest: ' + Lager.restText(p) + ' von ' + Lager.geliefertText(p) : 'Menge unbekannt',
+    Lager.bekannt(p) ? 'Rest: ' + Lager.restText(p) + ' von ' + Lager.angenommenText(p) : 'Menge unbekannt',
+    (p.maengel || []).length ? 'Gemeldet: ' + p.maengel.map(m => Lager.mangelText(m, p.menge.einheit)).join('; ') : '',
     Lager.lieferant(p) ? 'Lieferant ' + Lager.lieferant(p) : '', p.erfasstVon ? 'Geprüft von ' + p.erfasstVon : ''].filter(Boolean).join(' · '))}</p>`,
   rueckrufKarte: p => {
     const wann = b => esc(b.von) + ' am ' + esc(new Date(b.zeit).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }));

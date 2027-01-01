@@ -13,8 +13,11 @@
  *   nachAbgleich()       nach jedem Abgleich mit dem Server
  *   neuesProdukt(code)   ein neues Produkt beginnt (Barcode oder '')
  *   eingabenPruefen()    eigene Felder der App gültig? false hält das Prüfen an
- *   nachPruefung(e, s)   Eintrag ergänzen, bevor er gespeichert wird
- *   gespeichert(e, s)    der Eintrag ist wirklich gespeichert
+ *   verpackungBeschaedigt()  true: geht als Angabe in den Schutzcheck ein
+ *   nachPruefung(e, s)   Eintrag ergänzen, bevor er gespeichert wird; false
+ *                        nimmt ihn nicht in die Produktliste auf
+ *   gespeichert(e, s)    der Eintrag ist gespeichert; gibt '' zurück oder eine
+ *                        Meldung, dann wird er wieder herausgenommen
  *   rueckrufOffen(p)     ist der Rückruf zu diesem Produkt noch offen?
  *   produkteGeaendert()  Haltbarkeits-Angaben haben sich geändert
  *   ansichtGewechselt(n) eine Ansicht wurde geöffnet
@@ -787,6 +790,7 @@ async function checkProduct() {
       : (data.name ? { name: data.name } : null);
     Schutzcheck.anzeigen(fuerSchutzcheck, slot, apiBase, {
       recallStatus: rueckruf, expiryText: mhd,
+      packagingDamage: App.verpackungBeschaedigt(),
       // Ampel am gespeicherten Produkt merken (für "Produkte mit Risiko")
       beiErgebnis: bericht => {
         ampelZiel.ampel = bericht.ampel;
@@ -819,7 +823,7 @@ async function checkProduct() {
     eintrag.grund = data.treffer.reason || '';
   }
   // Ergänzungen der jeweiligen App (bleiben lokal)
-  App.nachPruefung(eintrag, listenStatus);
+  const aufnehmen = App.nachPruefung(eintrag, listenStatus) !== false;
   // Haltbarkeit: kühl, haltbar oder unklar (dann wird am Produkt gefragt)
   if (window.Haltbarkeit) {
     eintrag.gruppe = Haltbarkeit.ermitteln({
@@ -829,20 +833,20 @@ async function checkProduct() {
     }, Haltbarkeit.konfig());
   }
   if (ampelZiel.ampel) eintrag.ampel = ampelZiel.ampel;
-  products.unshift(eintrag);
-  if (!renderProducts()) {
+  if (aufnehmen) products.unshift(eintrag);
+  const fehlt = aufnehmen && !renderProducts() ? Ablage.FEHLER : App.gespeichert(eintrag, listenStatus);
+  if (fehlt) {
     // Nicht gespeichert: wieder herausnehmen, die Angaben bleiben stehen
     products = products.filter(x => x !== eintrag);
     renderProducts();
     const meldung = document.createElement('div');
     meldung.className = 'result ask';
-    meldung.innerHTML = `<div class="result-head ask-head">Produkt nicht gespeichert</div><p>${esc(Ablage.FEHLER)}</p>`;
+    meldung.innerHTML = `<div class="result-head ask-head">Produkt nicht gespeichert</div><p>${esc(fehlt)}</p>`;
     slot.prepend(meldung);
     meldung.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
   ampelZiel.eintrag = eintrag;
-  App.gespeichert(eintrag, listenStatus);
   // Das Produkt steht jetzt unter "Produkte" – nicht mehr in den Angaben
   angabenNachHinzufuegen();
   if (window.Bestaetigung) {
@@ -862,6 +866,7 @@ async function checkProduct() {
     });
   }
 
+  if (!aufnehmen) return;
   // Serverseitig sichern (für Push-Abgleich im Hintergrund)
   savePurchaseToServer({
     barcode,
