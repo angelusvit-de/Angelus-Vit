@@ -10,6 +10,35 @@ html[data-textgroesse="sehr-gross"] { --zoom: 1.25; }
 .chip-btn, .kueche-person, .we-art span, .karte-mehr summary, details.more summary { min-height: 48px; }
 main { padding-bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); }
 nav.tabbar button { font-size: 13px; }
+
+/* Wo bin ich? Der aktive Punkt ist grün hinterlegt und schwillt beim Wechsel
+   genau einmal an, ohne nachzufedern. */
+:root { --reiter: #D3E5E2; --reiter-puls: #AED0CB; }
+nav.tabbar button { isolation: isolate; }
+nav.tabbar button.active, nav.tabbar button.active:hover { background: none; }
+nav.tabbar button.active::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--reiter); animation: reiter-puls .7s ease-in-out; }
+@keyframes reiter-puls {
+  from { background: var(--surface); transform: scale(.8); }
+  45% { background: var(--reiter-puls); transform: none; }
+  to { background: var(--reiter); transform: none; }
+}
+
+/* Unterseiten von "Mehr": von rechts herein, nach rechts hinaus (Ablauf und
+   Dauer: Seitenwechsel in kueche-app.js). Beide Seiten liegen dabei in
+   derselben Zelle übereinander. */
+main.wechsel { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+main.wechsel > .view { grid-area: 1 / 1; min-width: 0; position: relative; }
+main.wechsel > .weicht, main.wechsel > .geht { display: block; }
+main.wechsel > .kommt, main.wechsel > .geht { z-index: 1; background: var(--bg); outline: 41px solid var(--bg); outline-offset: -1px; }
+.view.kommt { animation: von-rechts .3s cubic-bezier(.2, .7, .2, 1); }
+.view.bleibt { animation: none; }
+.view.weicht { animation: weicht .3s cubic-bezier(.2, .7, .2, 1) forwards; }
+.view.geht { animation: nach-rechts .3s cubic-bezier(.4, 0, .6, 1) forwards; }
+@keyframes weicht { to { transform: translateX(-20%); } }
+@keyframes nach-rechts { to { transform: translateX(calc(100% + 60px)); } }
+/* Fenster über der ganzen Ansicht (fenster.js) */
+.ls-fenster.herein { animation: von-rechts .3s cubic-bezier(.2, .7, .2, 1); }
+.ls-fenster > .onboarding-box { animation: none; }
 /* Ruhige Zahl an "Mehr": wartet, ist aber kein Rückruf */
 .nav-badge.ruhig { background: var(--text); }
 .row-link { min-height: 60px; padding: 10px 16px; margin-bottom: 10px; border: 1px solid var(--line); box-shadow: none; border-radius: var(--radius); }

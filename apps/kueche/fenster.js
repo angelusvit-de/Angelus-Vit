@@ -15,6 +15,12 @@
       fenster.setAttribute('aria-modal', 'true');
       document.body.appendChild(fenster);
     }
+    // Von rechts herein nur beim Öffnen, nicht bei jedem neuen Inhalt
+    if (fenster.hidden || !fenster.innerHTML) {
+      fenster.classList.remove('herein');
+      void fenster.offsetWidth;
+      fenster.classList.add('herein');
+    }
     fenster.setAttribute('aria-labelledby', titelId);
     fenster.innerHTML = '<div class="onboarding-box">' + html + '</div>';
     fenster.hidden = false;

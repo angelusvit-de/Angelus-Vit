@@ -1,5 +1,10 @@
 /* Angelus Vit Küche – Mengenfeld, Mängel und Lieferant. Gilt auf der Startseite und in
    der geführten Erfassung, deshalb die Farbnamen beider Stildateien. */
+/* Neue Seite von rechts: Unterseiten, Fenster und "Lieferung erfassen" */
+@keyframes von-rechts { from { transform: translateX(calc(100% + 60px)); } to { transform: none; } }
+body.herein { overflow-x: clip; }
+body.herein > main { animation: von-rechts .3s cubic-bezier(.2, .7, .2, 1); }
+@media (prefers-reduced-motion: reduce) { body.herein > main { animation: none; } }
 .menge { border: 0; margin: 0 0 18px; padding: 0; min-width: 0; }
 .menge legend { font-size: 15px; font-weight: 600; padding: 0; margin: 0 0 8px 2px; }
 .menge-zeile { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; gap: 10px; }

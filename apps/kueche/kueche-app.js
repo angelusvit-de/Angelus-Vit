@@ -1,5 +1,44 @@
 /* Angelus Vit Küche – verbindet den gemeinsamen Ablauf (kern/web/app-kern.js)
  * mit Team, Aufgaben und Protokoll der Küche (kueche.js). */
+
+/* Unterseiten von "Mehr" schieben sich von rechts über die Liste und beim
+ * Zurückgehen wieder hinaus. Nur die Darstellung: gewechselt ist sofort. */
+const Seitenwechsel = {
+  DAUER: 300,          // wie in kueche.css
+  vorher: 'kueche',
+  raeumen: null,
+  unterseite: name => !document.getElementById('tab-' + name),
+  zeigen(name) {
+    const von = this.vorher;
+    this.vorher = name;
+    if (this.raeumen) this.raeumen();
+    const hinein = von === 'mehr' && this.unterseite(name), zurueck = name === 'mehr' && this.unterseite(von);
+    if ((!hinein && !zurueck) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const main = document.querySelector('main'), alt = document.getElementById('view-' + von), neu = document.getElementById('view-' + name);
+    main.classList.add('wechsel');
+    alt.classList.add(hinein ? 'weicht' : 'geht');
+    neu.classList.add(hinein ? 'kommt' : 'bleibt');
+    alt.inert = true;
+    // Die neue Seite beginnt oben; die alte bleibt dabei stehen, wo sie war
+    const zoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1;
+    alt.style.top = -window.scrollY / zoom + 'px';
+    const uhr = setTimeout(() => this.ende(main, alt), this.DAUER);
+    this.raeumen = () => {
+      clearTimeout(uhr);
+      this.ende(main, alt);
+      neu.classList.remove('kommt', 'bleibt');
+      this.raeumen = null;
+    };
+  },
+  // "kommt" und "bleibt" bleiben bis zum nächsten Wechsel: sonst würde die Seite noch einmal eingeblendet
+  ende(main, alt) {
+    main.classList.remove('wechsel');
+    alt.classList.remove('weicht', 'geht');
+    alt.style.top = '';
+    alt.inert = false;
+  }
+};
+
 const App = {
   ansichten: ['kueche', 'scan', 'products', 'mehr', 'nachbestellen', 'reklamationen', 'lieferscheine', 'recalls', 'protokoll', 'team', 'settings'],
   get aufgenommenText() { return Annahme.aufgenommenText(); },
@@ -28,12 +67,14 @@ const App = {
   rueckrufOffen: p => Lager.rueckrufOffen(p),
   produkteGeaendert: () => Kueche.renderHeute(),
   ansichtGewechselt(name) {
+    // Alles ohne eigenen Punkt in der Leiste liegt unter "Mehr". Zuerst, damit
+    // der Punkt beim Öffnen einer Unterseite nicht noch einmal pulsiert
+    if (Seitenwechsel.unterseite(name)) document.getElementById('tab-mehr').classList.add('active');
+    Seitenwechsel.zeigen(name);
     if (name === 'kueche') Kueche.renderHeute();
     if (name === 'reklamationen' || name === 'lieferscheine') Kueche.renderAnnahme();
     if (name === 'products') Bestand.oeffnen();
     if (['mehr', 'nachbestellen', 'protokoll', 'team', 'settings'].includes(name)) Kueche.renderMehr();
-    // Alles ohne eigenen Punkt in der Leiste liegt unter "Mehr"
-    if (!document.getElementById('tab-' + name)) document.getElementById('tab-mehr').classList.add('active');
   },
 
   // Der Bestand zeichnet seine Liste selbst (bestand.js)

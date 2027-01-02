@@ -24,6 +24,11 @@ Rückrufdaten“ und die Invarianten des Schutzchecks.
 
 - Immer hell. Name und Menge groß, keine Erklärsätze auf den vier Bildschirmen.
 - Jedes Symbol hat ein Wort dazu.
+- Der aktive Punkt in der Leiste ist grün hinterlegt und pulsiert beim Wechsel
+  genau einmal, ohne nachzufedern.
+- Unterseiten von „Mehr“, Fenster und „Lieferung erfassen“ kommen in 0,3 Sekunden
+  von rechts. Zurück zu „Mehr“ schiebt die Seite nach rechts hinaus.
+- Wer am Gerät Bewegungen reduziert hat, sieht beides ohne Bewegung.
 - Rückrufe sind das Auffälligste auf dem Bildschirm. Gibt es mehrere, trägt
   jeder nur den roten Streifen und die rote Überschrift, keine Fläche.
 
