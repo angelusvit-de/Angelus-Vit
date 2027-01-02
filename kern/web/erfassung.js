@@ -555,7 +555,7 @@
     el('zus-text').textContent = '';
     el('zus-zahlen').innerHTML = '';
     el('zus-liste').innerHTML = '';
-    window.scrollTo({ top:0 });
+    (document.querySelector('main.rollt') || window).scrollTo({ top:0 });   // .rollt: eigener Scrollbereich
 
     await Promise.all(erfasst.map(function(p){ return p.pruefung || null; }));
 

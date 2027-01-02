@@ -29,7 +29,7 @@
       var offen = !p.classList.contains('nur-ergebnis') && (d.getElementById('input-barcode').value || d.getElementById('input-name').value);
       return { flaeche: p, knopf: p.querySelector('.kue-zurueck'), frage: offen ? 'Das Produkt ist noch nicht gespeichert. Trotzdem zurück?' : '' };
     }
-    var seite = d.querySelector('.view.active'), zurueck = seite && seite.querySelector(':scope > .kue-zurueck');
+    var seite = d.querySelector('.view.active'), zurueck = seite && seite.querySelector(':scope > .fest > .kue-zurueck');
     if (zurueck) return { flaeche: seite, knopf: zurueck, unten: d.getElementById('view-mehr') };
     var link = d.querySelector('body.herein > header a');
     return link && { flaeche: d.querySelector('main'), knopf: link,
@@ -58,20 +58,15 @@
     if (zug.z.unten && Seitenwechsel.raeumen) Seitenwechsel.raeumen();
     zug.z.flaeche.style.animation = 'none';
     zug.z.flaeche.classList.add('gezogen');
-    if (zug.z.unten) {
-      d.querySelector('main').classList.add('wechsel');
-      zug.z.unten.classList.add('darunter');
-      zug.z.unten.style.top = global.scrollY / zug.zoom + 'px';
-    }
+    if (zug.z.unten) zug.z.unten.classList.add('darunter');
   }
   function loslassen() {
     var z = zug.z;
     [z.flaeche, z.unten].forEach(function (el) {
       if (!el) return;
       el.classList.remove('gezogen', 'darunter', 'gleitet');
-      el.style.transform = el.style.top = '';
+      el.style.transform = '';
     });
-    if (z.unten) d.querySelector('main').classList.remove('wechsel');
     zug = null;
   }
   function beenden(weiter) {
@@ -113,8 +108,8 @@
       zug.spur = zug.spur.filter(function (s) { return ev.timeStamp - s.t < 100; }).concat({ t: ev.timeStamp, x: dx });
     } else {
       // Senkrecht am Rand: normal scrollen
-      var f = zug.z.flaeche, roller = getComputedStyle(f).position === 'fixed' ? f : global;
-      roller.scrollBy(0, zug.y - t.clientY);
+      var roller = zug.tipp.closest('.rollt, .ls-fenster');
+      if (roller) roller.scrollBy(0, (zug.y - t.clientY) / zug.zoom);
       zug.y = t.clientY;
     }
   }, { passive: false });

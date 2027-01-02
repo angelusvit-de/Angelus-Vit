@@ -67,7 +67,9 @@ test('Küche: jedes Fenster und jede Unterseite lässt sich zurückwischen', () 
   }
   const html = lies('index.html');
   const unterseiten = lies('kueche-app.js').match(/ansichten: \[([^\]]+)\]/)[1].match(/\w+/g).filter(a => !html.includes(`id="tab-${a}"`));
-  for (const a of unterseiten) assert.match(html, new RegExp(`id="view-${a}"[^>]*>\\s*<button[^>]*kue-zurueck`), a);
+  for (const a of unterseiten) assert.match(html, new RegExp(`id="view-${a}"[^>]*>\\s*<div class="fest">\\s*<button[^>]*kue-zurueck`), a);
   assert.match(lies('erfassen.html'), /<body class="herein">/);
+  // Jede Ansicht: Kopf fest, Inhalt mit eigenem Scrollbereich
+  for (const v of html.split('<section ').slice(1)) assert.match(v, /class="(annahme-start )?rollt"/, v.slice(0, 60));
   assert.match(lies('erfassen.html'), /src="zurueck\.js"/);
 });

@@ -22,30 +22,29 @@ const Seitenwechsel = {
       this.raeumen = () => { da.classList.remove('bleibt'); this.raeumen = null; };
       return;
     }
-    const main = document.querySelector('main'), alt = document.getElementById('view-' + von), neu = document.getElementById('view-' + name);
-    main.classList.add('wechsel');
+    const alt = document.getElementById('view-' + von), neu = document.getElementById('view-' + name);
     alt.classList.add(hinein ? 'weicht' : 'geht');
     neu.classList.add(hinein ? 'kommt' : 'bleibt');
     alt.inert = true;
-    // Die neue Seite beginnt oben; die alte bleibt dabei stehen, wo sie war
-    const zoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1;
-    alt.style.top = -window.scrollY / zoom + 'px';
-    const uhr = setTimeout(() => this.ende(main, alt), this.DAUER);
+    const uhr = setTimeout(() => this.ende(alt), this.DAUER);
     this.raeumen = () => {
       clearTimeout(uhr);
-      this.ende(main, alt);
+      this.ende(alt);
       neu.classList.remove('kommt', 'bleibt');
       this.raeumen = null;
     };
   },
   // "kommt" und "bleibt" bleiben bis zum nächsten Wechsel: sonst würde die Seite noch einmal eingeblendet
-  ende(main, alt) {
-    main.classList.remove('wechsel');
+  ende(alt) {
     alt.classList.remove('weicht', 'geht');
-    alt.style.top = '';
     alt.inert = false;
   }
 };
+
+function nachOben(bereich) {
+  bereich.scrollTop = 0;
+  bereich.querySelectorAll('.rollt').forEach(r => { r.scrollTop = 0; });
+}
 
 const App = {
   ansichten: ['kueche', 'scan', 'products', 'mehr', 'nachbestellen', 'reklamationen', 'lieferscheine', 'recalls', 'protokoll', 'team', 'settings'],
@@ -66,7 +65,7 @@ const App = {
   startZeichnen() { Kueche.renderHeute(); return true; },
   statusErgaenzen() {},
   nachAbgleich() {},
-  neuesProdukt: barcode => Annahme.neu(barcode),
+  neuesProdukt(barcode) { Annahme.neu(barcode); nachOben(document.getElementById('pruef-bereich')); },
   eingabenPruefen: () => Annahme.pruefen(),
   verpackungBeschaedigt: () => Annahme.verpackungBeschaedigt(),
   // Wer hat geprüft, Menge, Mängel, Wareneingang, Protokoll (bleibt lokal)
@@ -78,6 +77,9 @@ const App = {
     // Alles ohne eigenen Punkt in der Leiste liegt unter "Mehr". Zuerst, damit
     // der Punkt beim Öffnen einer Unterseite nicht noch einmal pulsiert
     if (Seitenwechsel.unterseite(name)) document.getElementById('tab-mehr').classList.add('active');
+    // Jede Seite scrollt für sich und beginnt oben; nur "Mehr" bleibt beim
+    // Zurückgehen, wo es war. Den offenen Punkt noch einmal tippen: nach oben
+    if (name !== 'mehr' || !Seitenwechsel.unterseite(Seitenwechsel.vorher)) nachOben(document.getElementById('view-' + name));
     Seitenwechsel.zeigen(name);
     if (name === 'kueche') Kueche.renderHeute();
     if (name === 'reklamationen' || name === 'lieferscheine') Kueche.renderAnnahme();

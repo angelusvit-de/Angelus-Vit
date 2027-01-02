@@ -1,8 +1,15 @@
 /* Angelus Vit Küche – Mengenfeld, Mängel und Lieferant. Gilt auf der Startseite und in
    der geführten Erfassung, deshalb die Farbnamen beider Stildateien. */
+/* Fester Rahmen: Der Bildschirm selbst scrollt nie. Kopf, Überschrift, Suche und
+   Hauptknopf (.fest, .kue-unten) stehen still, nur .rollt bewegt sich. */
+html { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.rollt { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+body.herein > header { flex: 0 0 auto; }
+body.herein > main { width: 100%; max-width: none; margin: 0; padding-top: 8px; padding-left: max(20px, env(safe-area-inset-left), calc((100% - 600px) / 2)); padding-right: max(20px, env(safe-area-inset-right), calc((100% - 600px) / 2)); }
+body.herein #arbeit { scroll-margin-top: 12px; }
 /* Neue Seite von rechts: Unterseiten, Fenster und "Lieferung erfassen" */
 @keyframes von-rechts { from { transform: translateX(calc(100% + 60px)); } to { transform: none; } }
-body.herein { overflow-x: clip; }
 body.herein > main { animation: von-rechts .3s cubic-bezier(.2, .7, .2, 1); }
 @media (prefers-reduced-motion: reduce) { body.herein > main { animation: none; } }
 /* Zurückwischen (zurueck.js): folgt dem Finger, gleitet nach dem Loslassen zu Ende */

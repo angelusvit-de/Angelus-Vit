@@ -59,8 +59,8 @@
 <main>
   <!-- HEUTE: Was muss ich jetzt tun? Aufgaben baut kueche.js -->
   <section class="view active kue-seite" id="view-kueche" aria-labelledby="heute-titel">
-    <h1 class="large-title" id="heute-titel" aria-live="polite">Heute</h1>
-    <div id="kueche-inhalt"></div>
+    <div class="fest"><h1 class="large-title" id="heute-titel" aria-live="polite">Heute</h1></div>
+    <div class="rollt" id="kueche-inhalt"></div>
     <div class="kue-unten">
       <div class="letzter-schritt" role="status" hidden></div>
       <a class="btn btn-primary" href="erfassen.html">Ware annehmen</a>
@@ -69,7 +69,7 @@
 
   <!-- ANNAHME: Was kommt rein? -->
   <section class="view kue-seite" id="view-scan" aria-labelledby="annahme-titel">
-    <div class="annahme-start">
+    <div class="annahme-start rollt">
       <h1 class="large-title" id="annahme-titel">Was kommt rein?</h1>
       <div class="annahme-knoepfe">
         <a class="annahme-haupt" href="erfassen.html?von=annahme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/></svg>Lieferung erfassen</a>
@@ -81,8 +81,11 @@
     <!-- Angaben zum Produkt: erscheint erst nach dem Scannen oder wenn im
          Scanner "selbst eintippen" gewählt wurde. -->
     <div id="pruef-bereich" hidden>
-    <button type="button" class="kue-text-btn kue-zurueck" onclick="neuesProduktVorbereiten()">‹ Annahme</button>
-    <h1 class="large-title" id="angaben">Ein Produkt prüfen</h1>
+    <div class="fest">
+      <button type="button" class="kue-text-btn kue-zurueck" onclick="neuesProduktVorbereiten()">‹ Annahme</button>
+      <h1 class="large-title" id="angaben">Ein Produkt prüfen</h1>
+    </div>
+    <div class="rollt">
     <div class="card">
       <div hidden>
         <label for="input-backend">Backend-Adresse</label>
@@ -166,12 +169,13 @@
 
     <div id="result-slot" aria-live="polite"></div>
     </div>
+    </div>
   </section>
 
   <!-- BESTAND: Was haben wir da? Liste baut bestand.js -->
   <section class="view" id="view-products">
+    <div class="fest">
     <h1 class="large-title">Bestand</h1>
-    <p class="lead">Mengen sind geschätzt</p>
     <div class="bestand-suche">
       <div class="suche">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -185,13 +189,18 @@
       <label><input type="radio" name="bestand-filter" value="unbekannt"><span>Menge unbekannt</span></label>
       <label><input type="radio" name="bestand-filter" value="unklar"><span>Rückruf möglich</span></label>
     </div>
-    <div id="products-list"></div>
-    <div class="letzter-schritt" role="status" hidden></div>
+    </div>
+    <div class="rollt">
+      <p class="lead">Mengen sind geschätzt</p>
+      <div id="products-list"></div>
+    </div>
+    <div class="kue-unten"><div class="letzter-schritt" role="status" hidden></div></div>
   </section>
 
   <!-- MEHR: Seltenes, jeweils als eigene Seite (Inhalte: kueche.js) -->
   <section class="view" id="view-mehr">
-    <h1 class="large-title">Mehr</h1>
+    <div class="fest"><h1 class="large-title">Mehr</h1></div>
+    <div class="rollt">
     <button type="button" class="row-link" id="zu-nachbestellen" onclick="switchTab('nachbestellen')"><span class="row-text"><strong>Nachbestellen</strong></span><span class="kue-zahl" id="zahl-nachbestellen" hidden></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <button type="button" class="row-link" id="zu-reklamationen" onclick="switchTab('reklamationen')"><span class="row-text"><strong>Reklamationen</strong></span><span class="kue-zahl" id="zahl-reklamationen" hidden></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <button type="button" class="row-link" id="zu-lieferscheine" onclick="switchTab('lieferscheine')"><span class="row-text"><strong>Lieferscheine</strong></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -202,47 +211,65 @@
     <!-- Auf breiten Bildschirmen fehlt die Kopfzeile mit „Wechseln“ -->
     <button type="button" class="row-link nur-breit" onclick="Kueche.abmelden()"><span class="row-text"><strong>Person wechseln</strong></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <p class="impressum" id="mehr-person"></p>
+    </div>
   </section>
 
   <section class="view" id="view-nachbestellen">
-    <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
-    <h1 class="large-title">Nachbestellen</h1>
-    <div id="nachbestellen-inhalt"></div>
+    <div class="fest">
+      <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
+      <h1 class="large-title">Nachbestellen</h1>
+    </div>
+    <div class="rollt" id="nachbestellen-inhalt"></div>
   </section>
 
   <section class="view" id="view-reklamationen">
-    <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
-    <h1 class="large-title">Reklamationen</h1>
-    <div id="rk-bereich"></div>
+    <div class="fest">
+      <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
+      <h1 class="large-title">Reklamationen</h1>
+    </div>
+    <div class="rollt" id="rk-bereich"></div>
   </section>
 
   <section class="view" id="view-lieferscheine">
-    <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
-    <h1 class="large-title">Lieferscheine</h1>
-    <div id="ls-bereich"></div>
+    <div class="fest">
+      <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
+      <h1 class="large-title">Lieferscheine</h1>
+      <div class="suche">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" id="ls-suche" placeholder="Lieferant oder Datum suchen" autocomplete="off" aria-label="Lieferscheine durchsuchen">
+      </div>
+    </div>
+    <div class="rollt" id="ls-bereich"></div>
   </section>
 
   <section class="view" id="view-protokoll">
-    <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
-    <h1 class="large-title">Protokoll</h1>
-    <div id="protokoll-inhalt"></div>
+    <div class="fest">
+      <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
+      <h1 class="large-title">Protokoll</h1>
+    </div>
+    <div class="rollt" id="protokoll-inhalt"></div>
   </section>
 
   <section class="view" id="view-team">
-    <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
-    <h1 class="large-title">Team</h1>
-    <div id="team-inhalt"></div>
+    <div class="fest">
+      <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
+      <h1 class="large-title">Team</h1>
+    </div>
+    <div class="rollt" id="team-inhalt"></div>
   </section>
 
   <!-- RÜCKRUFE -->
   <section class="view" id="view-recalls">
-    <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
-    <h1 class="large-title">Rückrufliste</h1>
-    <p class="lead">Amtliche Meldungen von lebensmittelwarnung.de</p>
-    <div class="suche">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input type="search" id="recalls-suche" placeholder="Produkt oder Hersteller suchen" autocomplete="off" oninput="renderRecallsPage(1)" aria-label="Rückrufe durchsuchen">
+    <div class="fest">
+      <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
+      <h1 class="large-title">Rückrufliste</h1>
+      <div class="suche">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" id="recalls-suche" placeholder="Produkt oder Hersteller suchen" autocomplete="off" oninput="renderRecallsPage(1)" aria-label="Rückrufe durchsuchen">
+      </div>
     </div>
+    <div class="rollt">
+    <p class="lead">Amtliche Meldungen von lebensmittelwarnung.de</p>
     <button type="button" class="button-secondary recalls-pruefen" onclick="recheckAllProducts()">Bestand auf Rückrufe prüfen</button>
     <div id="recalls-updated" class="backend-status"></div>
     <div id="recalls-list"></div>
@@ -251,12 +278,16 @@
       <span class="page-indicator" id="recalls-page-indicator">Seite 1 von 1</span>
       <button class="page-btn" id="recalls-next" onclick="goToRecallsPage(currentRecallsPage + 1)">Weiter ›</button>
     </div>
+    </div>
   </section>
 
   <!-- EINSTELLUNGEN -->
   <section class="view" id="view-settings">
-    <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
-    <h1 class="large-title">Einstellungen</h1>
+    <div class="fest">
+      <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
+      <h1 class="large-title">Einstellungen</h1>
+    </div>
+    <div class="rollt">
 
     <h2 class="group-title">Warnungen</h2>
     <div class="card setting-card">
@@ -310,6 +341,7 @@
     <div id="kue-einstellungen"></div>
 
     <p class="impressum">Angelus Vit ersetzt keine ärztliche Beratung. Rückrufdaten: lebensmittelwarnung.de (Bund und Länder). Produktdaten: Open Food Facts.</p>
+    </div>
   </section>
 </main>
 

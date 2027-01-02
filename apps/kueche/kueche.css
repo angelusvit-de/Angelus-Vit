@@ -8,7 +8,24 @@ html[data-textgroesse="sehr-gross"] { --zoom: 1.25; }
 :where(button, select, textarea, summary, .btn, .page-btn,
        input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"])) { min-height: 48px; }
 .chip-btn, .kueche-person, .we-art span, .karte-mehr summary, details.more summary { min-height: 48px; }
-main { padding-bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); }
+
+/* Jede Seite: fester Kopf (.fest), scrollender Inhalt (.rollt, menge.css), fester
+   Knopf (.kue-unten). Alle Seiten liegen in derselben Zelle übereinander. */
+:root { --seitenrand: max(20px, env(safe-area-inset-left), env(safe-area-inset-right), calc((100% - 640px) / 2)); }
+.appbar, nav.tabbar { flex: 0 0 auto; touch-action: none; }
+main { flex: 1 1 auto; min-height: 0; max-width: none; margin: 0; padding: 0 0 calc(var(--tabbar-h) + 1px + env(safe-area-inset-bottom)); display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
+.view { grid-area: 1 / 1; position: relative; min-width: 0; max-width: none; background: var(--bg); }
+.view.active, #pruef-bereich { display: flex; flex-direction: column; min-height: 0; }
+#pruef-bereich { flex: 1 1 auto; }
+.fest { flex: 0 0 auto; padding: 0 var(--seitenrand) 2px; }
+.fest .large-title { margin: 4px 0 10px; font-size: 30px; }
+.fest .suche { margin: 0 0 12px; }
+.view .rollt { padding: 2px var(--seitenrand) 16px; }
+/* Handy quer: zu niedrig für feste Bereiche, dann scrollt die ganze Seite */
+@media (orientation: landscape) and (max-height: 520px) {
+  .view.active { display: block; overflow: hidden auto; overscroll-behavior: contain; }
+  .view .rollt { overflow: visible; }
+}
 nav.tabbar button { font-size: 13px; }
 
 /* Wo bin ich? Der aktive Punkt ist grün hinterlegt und schwillt beim Wechsel
@@ -24,12 +41,9 @@ nav.tabbar button.active::before { content: ""; position: absolute; inset: 0; z-
 }
 
 /* Unterseiten von "Mehr": von rechts herein, nach rechts hinaus (Ablauf und
-   Dauer: Seitenwechsel in kueche-app.js). Beide Seiten liegen dabei in
-   derselben Zelle übereinander. */
-main.wechsel { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
-main.wechsel > .view { grid-area: 1 / 1; min-width: 0; position: relative; }
-main.wechsel > .weicht, main.wechsel > .geht { display: block; }
-main.wechsel > .kommt, main.wechsel > .geht { z-index: 1; background: var(--bg); outline: 41px solid var(--bg); outline-offset: -1px; }
+   Dauer: Seitenwechsel in kueche-app.js) */
+.view.weicht, .view.geht, .view.darunter { display: flex; flex-direction: column; min-height: 0; }
+.view.kommt, .view.geht, .view.gezogen { z-index: 1; }
 .view.kommt { animation: von-rechts .3s cubic-bezier(.2, .7, .2, 1); }
 .view.bleibt { animation: none; }
 .view.weicht { animation: weicht .3s cubic-bezier(.2, .7, .2, 1) forwards; }
@@ -37,8 +51,7 @@ main.wechsel > .kommt, main.wechsel > .geht { z-index: 1; background: var(--bg);
 @keyframes weicht { to { transform: translateX(-20%); } }
 @keyframes nach-rechts { to { transform: translateX(calc(100% + 60px)); } }
 /* Zurückwischen (zurueck.js): "Mehr" liegt schon unter der gezogenen Seite */
-main.wechsel > .view.darunter { display: block; animation: none; }
-main.wechsel > .view.gezogen { z-index: 1; background: var(--bg); outline: 41px solid var(--bg); outline-offset: -1px; }
+.view.darunter { animation: none; }
 /* Fenster über der ganzen Ansicht (fenster.js) */
 .ls-fenster.herein { animation: von-rechts .3s cubic-bezier(.2, .7, .2, 1); }
 .ls-fenster > .onboarding-box { animation: none; }
@@ -48,13 +61,12 @@ main.wechsel > .view.gezogen { z-index: 1; background: var(--bg); outline: 41px 
 .kue-zahl { min-width: 32px; padding: 2px 10px; border-radius: 16px; background: var(--text); color: var(--surface); font-size: 16px; font-weight: 700; text-align: center; }
 .nur-breit { display: none; }
 
-/* Seiten mit Knöpfen im unteren Bereich: füllen den Bildschirm */
-.kue-seite.active { display: flex; flex-direction: column; min-height: calc(100dvh / var(--zoom) - var(--tabbar-h) - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-.kue-unten { position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); z-index: 15; margin-top: auto; padding: 10px 0; background: var(--bg); }
+/* Hauptknopf und Rückmeldung: fest über der Leiste */
+.kue-unten { flex: 0 0 auto; padding: 10px var(--seitenrand); background: var(--bg); }
+.kue-unten:not(:has(> :not([hidden]))) { display: none; }
 .kue-unten .btn { min-height: 60px; font-size: 20px; }
 
 /* Heute */
-#heute-titel { margin-bottom: 14px; }
 .rueckruf-karte { margin-bottom: 14px; padding: 14px; background: var(--surface); border-left: 8px solid var(--warn-border); }
 .rueckruf-karte.einzeln { background: var(--warn-bg-subtle); }
 .rueckruf-karte h2 { margin: 0 0 4px; font-size: 21px; line-height: 1.25; color: var(--warn); }
@@ -80,13 +92,15 @@ main.wechsel > .view.gezogen { z-index: 1; background: var(--bg); outline: 41px 
 .alle-zeigen { width: 100%; font-size: 17px; }
 
 /* Annahme */
-.annahme-start { flex: 1; display: flex; flex-direction: column; }
+.annahme-start { display: flex; flex-direction: column; }
 .annahme-knoepfe { margin-top: auto; display: grid; gap: 12px; padding: 24px 0 12px; }
 .annahme-knoepfe .button-secondary { min-height: 64px; font-size: 18px; background: var(--surface); border-color: var(--link); }
 .annahme-haupt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 148px; padding: 16px; border-radius: var(--radius-l); background: var(--primary); color: var(--on-primary); font-size: 24px; font-weight: 650; text-align: center; text-decoration: none; }
 .annahme-haupt svg { width: 44px; height: 44px; }
 /* Läuft eine Prüfung, gehört der Bildschirm ihr allein */
 #view-scan:has(#pruef-bereich:not([hidden])) .annahme-start { display: none; }
+/* Nach dem Hinzufügen bleibt nur das Ergebnis (wie in stil.css) */
+#pruef-bereich.nur-ergebnis #angaben, #pruef-bereich.nur-ergebnis > .rollt > .card:not(#result-slot) { display: none; }
 
 /* Bestand */
 #view-products .lead { margin-bottom: 12px; }
@@ -172,7 +186,6 @@ main.wechsel > .view.gezogen { z-index: 1; background: var(--bg); outline: 41px 
 .kue-karte > select, .kue-karte .kue-zwei input, .kue-karte .kue-zwei select { margin-bottom: 12px; }
 .kue-leer { margin: 0 0 8px; font-size: 15px; color: var(--muted); line-height: 1.45; }
 /* Lieferscheine */
-.ls-karte #ls-suche { margin: 12px 0 4px; }
 .ls-fenster input[type="date"] { font-family: inherit; }
 .ls-liste { display: flex; flex-direction: column; margin-top: 4px; }
 .ls-zeile {
@@ -220,7 +233,6 @@ main.wechsel > .view.gezogen { z-index: 1; background: var(--bg); outline: 41px 
 .we-art input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
 .kue-zurueck { padding-left: 0; }
 .row-text > span:empty { display: none; }
-#view-mehr .large-title { margin-bottom: 16px; }
 /* Die Anmeldung liegt immer über offenen Fenstern */
 .kueche-overlay { z-index: 130; }
 /* Reklamationen */
@@ -248,12 +260,9 @@ main.wechsel > .view.gezogen { z-index: 1; background: var(--bg); outline: 41px 
 .letzter-schritt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 8px 2px 14px; border-radius: var(--radius); background: var(--text); color: var(--surface); font-size: 16px; }
 .letzter-schritt span { overflow-wrap: anywhere; }
 .letzter-schritt .kue-text-btn { color: inherit; text-decoration: underline; font-size: 16px; }
-.kue-unten .letzter-schritt { margin-bottom: 10px; }
-#view-products > .letzter-schritt { position: sticky; bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom)); z-index: 15; margin-top: 12px; }
+.kue-unten .letzter-schritt:not(:last-child) { margin-bottom: 10px; }
 @media (min-width: 960px) {
-  #view-products > .letzter-schritt { bottom: 16px; }
-  .kue-unten { bottom: 0; }
-  .kue-seite.active { min-height: calc(100dvh / var(--zoom) - 100px); }
+  main { padding: 28px 0 0 var(--sidebar-w); }
   .nur-breit { display: flex; }
 }
 /* Mindestbestand */

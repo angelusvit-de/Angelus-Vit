@@ -36,6 +36,16 @@ Rückrufdaten“ und die Invarianten des Schutzchecks.
 - Rückrufe sind das Auffälligste auf dem Bildschirm. Gibt es mehrere, trägt
   jeder nur den roten Streifen und die rote Überschrift, keine Fläche.
 
+## Was feststeht, was scrollt
+
+- Der Bildschirm selbst scrollt nie. Fest stehen Kopfzeile, Überschrift,
+  „‹ Mehr“, Suche und Filter (`.fest`), der Hauptknopf und „Rückgängig“
+  (`.kue-unten`) und die Leiste unten. Nur der Inhalt dazwischen (`.rollt`)
+  bewegt sich, auch beim Ziehen über den Anfang hinaus.
+- Eine neue Seite beginnt oben. Zurück auf „Mehr“ bleibt die Liste, wo sie war.
+  Den offenen Punkt in der Leiste noch einmal tippen führt nach oben.
+- Handy quer: zu niedrig dafür, dort scrollt die ganze Seite unter der Kopfzeile.
+
 ## Die vier Bildschirme
 
 | Punkt | Frage |
