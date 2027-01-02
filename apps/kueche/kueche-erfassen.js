@@ -18,6 +18,9 @@
   // Bedienung hier zählt als Aktivität, damit die Anmeldung nicht abläuft
   document.addEventListener('pointerdown', KuecheDaten.aktivitaet, { passive: true });
 
+  // Zurück führt dorthin, wo "Lieferung erfassen" geöffnet wurde
+  if (location.search === '?von=annahme') document.querySelector('header a').href = 'index.html#annahme';
+
   Annahme.aufbauen();
 
   // Lieferant: einmal wählen, gilt für die ganze Lieferung

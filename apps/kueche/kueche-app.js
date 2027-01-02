@@ -12,8 +12,16 @@ const Seitenwechsel = {
     const von = this.vorher;
     this.vorher = name;
     if (this.raeumen) this.raeumen();
+    document.getElementById('view-' + name).style.animation = '';   // von zurueck.js angehalten
     const hinein = von === 'mehr' && this.unterseite(name), zurueck = name === 'mehr' && this.unterseite(von);
     if ((!hinein && !zurueck) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Mit dem Finger zurückgeschoben (zurueck.js): "Mehr" liegt schon da
+    if (Zurueck.gewischt) {
+      const da = document.getElementById('view-' + name);
+      da.classList.add('bleibt');
+      this.raeumen = () => { da.classList.remove('bleibt'); this.raeumen = null; };
+      return;
+    }
     const main = document.querySelector('main'), alt = document.getElementById('view-' + von), neu = document.getElementById('view-' + name);
     main.classList.add('wechsel');
     alt.classList.add(hinein ? 'weicht' : 'geht');
@@ -83,3 +91,8 @@ const App = {
 };
 
 appStarten();
+// Zurück aus "Lieferung erfassen", wenn es unter "Annahme" geöffnet wurde
+if (location.hash === '#annahme') {
+  history.replaceState(null, '', location.pathname + location.search);
+  switchTab('scan');
+}

@@ -15,7 +15,7 @@ Diese Richtlinie gilt für **jede** Änderung an der Oberfläche dieser Codebase
 | Ordner | Inhalt |
 |---|---|
 | `apps/patient/` | Oberfläche der Patienten-App (`patient.js`, `patient-erfassen.js`) |
-| `apps/kueche/` | Oberfläche der Küchen-App (`kueche.js`, `lieferschein.js`, `kueche-app.js`, `kueche-erfassen.js`, `lager.js`, `kueche-daten.js`, `menge.js`, `annahme.js`, `reklamation.js`, `fotos.js`, `bilder.js`, `fenster.js`, `bestand.js`, `mindest.js`, `kueche.css`, `menge.css`) |
+| `apps/kueche/` | Oberfläche der Küchen-App (`kueche.js`, `lieferschein.js`, `kueche-app.js`, `kueche-erfassen.js`, `lager.js`, `kueche-daten.js`, `menge.js`, `annahme.js`, `reklamation.js`, `fotos.js`, `bilder.js`, `fenster.js`, `zurueck.js`, `bestand.js`, `mindest.js`, `kueche.css`, `menge.css`) |
 | `kern/abgleich.js` | Rückruf-Abgleich (läuft nur auf dem Server) |
 | `kern/web/` | alles Gemeinsame im Browser: Schutzcheck, MHD-Regeln, Scanner, Texterkennung, Textgröße, Ablauf (`app-kern.js`, `erfassung.js`), Designsystem (`stil.css`), Team-Werkzeuge |
 | `server.js` | ein Server für beide Apps; `APP=patient` (Standard) oder `APP=kueche` |

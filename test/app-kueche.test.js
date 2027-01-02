@@ -16,7 +16,7 @@ test('Küchen-App lädt vollständig', async () => {
   try {
     const dateien = await allesLaden(s.basis);
     for (const p of [...GEMEINSAM, '/kueche.js', '/lieferschein.js', '/kueche.css', '/kueche-app.js', '/kueche-erfassen.js',
-      '/lager.js', '/kueche-daten.js', '/menge.js', '/menge.css', '/bilder.js', '/fenster.js', '/fotos.js', '/annahme.js', '/reklamation.js', '/bestand.js', '/mindest.js']) {
+      '/lager.js', '/kueche-daten.js', '/menge.js', '/menge.css', '/bilder.js', '/fenster.js', '/fotos.js', '/annahme.js', '/reklamation.js', '/bestand.js', '/mindest.js', '/zurueck.js']) {
       assert.ok(dateien.has(p), `${p} ist nicht eingebunden`);
     }
     assert.equal(JSON.parse(dateien.get('/manifest.json')).name, 'Angelus Vit Küche');
@@ -57,4 +57,17 @@ test('Küche: immer hell, jede Ansicht vorhanden, „Alles erledigt“ nur mit a
   const ansichten = lies('kueche-app.js').match(/ansichten: \[([^\]]+)\]/)[1].match(/\w+/g);
   for (const a of ansichten) assert.ok(lies('index.html').includes(`id="view-${a}"`), a);
   assert.match(lies('kueche.js'), /var fertig = .*!a\.unklar\.length && rueckrufeGeprueft\(\) && !datenFehler;/);
+});
+
+test('Küche: jedes Fenster und jede Unterseite lässt sich zurückwischen', () => {
+  const lies = d => readFileSync(wurzel + 'apps/kueche/' + d, 'utf8');
+  for (const d of ['bestand.js', 'lieferschein.js', 'mindest.js', 'reklamation.js']) {
+    const js = lies(d), fenster = js.match(/Fenster\.zeigen\(/g).length;
+    assert.equal(js.match(/data-zurueck/g).length, fenster, d);
+  }
+  const html = lies('index.html');
+  const unterseiten = lies('kueche-app.js').match(/ansichten: \[([^\]]+)\]/)[1].match(/\w+/g).filter(a => !html.includes(`id="tab-${a}"`));
+  for (const a of unterseiten) assert.match(html, new RegExp(`id="view-${a}"[^>]*>\\s*<button[^>]*kue-zurueck`), a);
+  assert.match(lies('erfassen.html'), /<body class="herein">/);
+  assert.match(lies('erfassen.html'), /src="zurueck\.js"/);
 });

@@ -86,7 +86,7 @@
       (a ? ' Verfügbar, geschätzt: ' + esc(Lager.verfuegbarText(a.verfuegbar)) + '.' : '') + '</p><div id="mindest-menge"></div>' +
       '<p class="kue-leer">Bitte die Einheit nehmen, in der auch gezählt wird. Umgerechnet wird nicht.</p><p class="kue-fehler" id="mindest-meldung" role="alert"></p>' +
       '<button class="primary" id="mindest-ok">Speichern</button>' + (m ? '<button type="button" class="kue-text-btn" id="mindest-weg">Mindestbestand entfernen</button>' : '') +
-      '<button type="button" class="kue-text-btn" id="mindest-zu">Abbrechen</button>', 'mindest-titel');
+      '<button type="button" class="kue-text-btn" id="mindest-zu" data-zurueck>Abbrechen</button>', 'mindest-titel');
     var feld = MengenFeld.neu($('mindest-menge'), { praefix: 'mindestmenge', titel: 'Mindestbestand' });
     feld.vorgeben(schluessel.slice(0, 2) === 'b:' ? schluessel.slice(2) : '');
     if (m) { feld.waehlen(m.einheit); feld.setzen(m.menge); } else if (a && a.verfuegbar.je[0]) feld.waehlen(a.verfuegbar.je[0].einheit);
@@ -133,7 +133,7 @@
       (p ? '<div id="zaehl-menge"></div><p class="kue-leer">0 heißt: ist weg.</p>' : '') + '<p class="kue-fehler" id="zaehl-meldung" role="alert"></p>' +
       '<button class="primary" id="zaehl-ok">' + (p ? 'Speichern und weiter' : 'Stimmt, nichts da') + '</button>' +
       '<button type="button" class="button-secondary" id="zaehl-spaeter">Überspringen</button>' +
-      '<button type="button" class="kue-text-btn" id="zaehl-zu">Später weiterzählen</button>', 'zaehl-titel');
+      '<button type="button" class="kue-text-btn" id="zaehl-zu" data-zurueck>Später weiterzählen</button>', 'zaehl-titel');
     var feld = null, knopf = $('zaehl-ok');
     if (p) {
       feld = MengenFeld.neu($('zaehl-menge'), { praefix: 'zaehl', mitNull: true, titel: 'Wie viel steht im Regal?', geaendert: beschriften });
@@ -167,7 +167,7 @@
       (uebersprungen ? (uebersprungen === 1 ? 'Ein Schritt wurde' : uebersprungen + ' Schritte wurden') + ' übersprungen.' : l.length ? 'Diese Artikel sind vermutlich knapp oder unklar:' : 'Von allen wichtigen Artikeln ist genug da.') + '</p>' +
       (uebersprungen ? '' : l.map(function (x) { return '<p class="mindest-zeile">' + esc(Lager.mindestText(x)) + '</p>'; }).join('')) +
       (uebersprungen ? '<button class="primary" id="zaehl-rest">Übersprungene zählen</button>' : l.length ? '<button class="primary" id="zaehl-einkauf">Einkaufsliste</button>' : '') +
-      '<button type="button" class="kue-text-btn" id="zaehl-zu">Schließen</button>', 'zaehl-titel');
+      '<button type="button" class="kue-text-btn" id="zaehl-zu" data-zurueck>Schließen</button>', 'zaehl-titel');
     if ($('zaehl-einkauf')) $('zaehl-einkauf').onclick = einkaufsliste;
     if ($('zaehl-rest')) $('zaehl-rest').onclick = function () { wartend = []; zeige(KuecheDaten.zaehlung() || { begonnen: new Date().toISOString(), fertig: [] }); };
     $('zaehl-zu').onclick = beenden;
@@ -182,7 +182,7 @@
       (l.length ? '<label class="sr-only" for="einkauf-text">Einkaufsliste</label><textarea id="einkauf-text" rows="' + Math.min(18, l.length + 5) + '">' +
         esc(Lager.einkaufsText(l, h.kueche(), Lager.datumDe(heute()))) + '</textarea>' + Fenster.textKnoepfe() +
         '<p class="kue-leer" id="einkauf-ok" role="status">Die App bestellt nichts.</p>' : '') +
-      '<button type="button" class="kue-text-btn" id="einkauf-zu">Schließen</button>', 'einkauf-titel');
+      '<button type="button" class="kue-text-btn" id="einkauf-zu" data-zurueck>Schließen</button>', 'einkauf-titel');
     if (l.length) Fenster.textVerbinden('einkauf-text', 'einkauf-ok');
     $('einkauf-zu').onclick = beenden;
   }

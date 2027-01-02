@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
 
-  var fenster = null;
+  var fenster = null, geradeZu = false;
   // titelId: Kennung der Überschrift im Inhalt
   function zeigen(html, titelId) {
     aufraeumen();
@@ -16,10 +16,12 @@
       document.body.appendChild(fenster);
     }
     // Von rechts herein nur beim Öffnen, nicht bei jedem neuen Inhalt
+    // und nicht, wenn darunter das vorige Fenster wieder erscheint
     if (fenster.hidden || !fenster.innerHTML) {
       fenster.classList.remove('herein');
+      fenster.style.animation = '';   // von zurueck.js angehalten
       void fenster.offsetWidth;
-      fenster.classList.add('herein');
+      if (!geradeZu) fenster.classList.add('herein');
     }
     fenster.setAttribute('aria-labelledby', titelId);
     fenster.innerHTML = '<div class="onboarding-box">' + html + '</div>';
@@ -33,6 +35,8 @@
   }
   function schliessen() {
     aufraeumen();
+    geradeZu = true;
+    setTimeout(function () { geradeZu = false; }, 0);
     if (fenster) { fenster.hidden = true; fenster.innerHTML = ''; }
   }
 

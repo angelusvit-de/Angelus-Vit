@@ -5,6 +5,8 @@
 body.herein { overflow-x: clip; }
 body.herein > main { animation: von-rechts .3s cubic-bezier(.2, .7, .2, 1); }
 @media (prefers-reduced-motion: reduce) { body.herein > main { animation: none; } }
+/* Zurückwischen (zurueck.js): folgt dem Finger, gleitet nach dem Loslassen zu Ende */
+.gleitet { transition: transform .2s ease-out; }
 .menge { border: 0; margin: 0 0 18px; padding: 0; min-width: 0; }
 .menge legend { font-size: 15px; font-weight: 600; padding: 0; margin: 0 0 8px 2px; }
 .menge-zeile { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; gap: 10px; }

@@ -144,7 +144,7 @@
       '<textarea id="ls-notiz" rows="2" placeholder="z. B. Kiste Joghurt fehlt">' + esc(e.notiz) + '</textarea>' +
       '<p class="kue-fehler" id="ls-fehler" role="alert">' + esc(meldung || '') + '</p>' +
       '<button class="primary" id="ls-speichern">Speichern</button>' +
-      '<button type="button" class="kue-text-btn" id="ls-abbrechen">Abbrechen</button>';
+      '<button type="button" class="kue-text-btn" id="ls-abbrechen" data-zurueck>Abbrechen</button>';
     var f = Fenster.zeigen(html, 'ls-titel');
     var ersetzen = null;   // Index der Seite, die neu aufgenommen wird
 
@@ -242,7 +242,7 @@
         '<button type="button" class="button-secondary" id="ls-teilen">Teilen oder herunterladen</button>' +
         '<p class="kue-fehler" id="ls-fehler" role="alert"></p>' +
         (leitung ? '<button type="button" class="kue-text-btn kue-gefahr" id="ls-loeschen">Lieferschein löschen</button>' : '') +
-        '<button type="button" class="kue-text-btn" id="ls-zu">Schließen</button>';
+        '<button type="button" class="kue-text-btn" id="ls-zu" data-zurueck>Schließen</button>';
       var f = Fenster.zeigen(html, 'ls-titel');
       f.querySelectorAll('[data-gross]').forEach(function (b) {
         b.onclick = function () { Bilder.betrachter(urls, +b.dataset.gross, 'Lieferschein groß'); };

@@ -36,6 +36,9 @@ main.wechsel > .kommt, main.wechsel > .geht { z-index: 1; background: var(--bg);
 .view.geht { animation: nach-rechts .3s cubic-bezier(.4, 0, .6, 1) forwards; }
 @keyframes weicht { to { transform: translateX(-20%); } }
 @keyframes nach-rechts { to { transform: translateX(calc(100% + 60px)); } }
+/* Zurückwischen (zurueck.js): "Mehr" liegt schon unter der gezogenen Seite */
+main.wechsel > .view.darunter { display: block; animation: none; }
+main.wechsel > .view.gezogen { z-index: 1; background: var(--bg); outline: 41px solid var(--bg); outline-offset: -1px; }
 /* Fenster über der ganzen Ansicht (fenster.js) */
 .ls-fenster.herein { animation: von-rechts .3s cubic-bezier(.2, .7, .2, 1); }
 .ls-fenster > .onboarding-box { animation: none; }

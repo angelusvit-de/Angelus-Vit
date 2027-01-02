@@ -89,7 +89,7 @@
       Fenster.textKnoepfe(r.fotos.length ? '<button type="button" class="button-secondary" id="rk-fotos-teilen" disabled>Fotos teilen</button>' : '') +
       '<p class="kue-leer" id="rk-ok" role="status">Die App verschickt nichts selbst. Danach den Stand auf „Gemeldet“ setzen.</p>' +
       '<h2 class="group-title">Lieferschein</h2><div id="rk-ls"><p class="kue-leer">Wird geladen …</p></div>' +
-      '<button type="button" class="kue-text-btn" id="rk-zu">Schließen</button>', 'rk-titel');
+      '<button type="button" class="kue-text-btn" id="rk-zu" data-zurueck>Schließen</button>', 'rk-titel');
 
     $('rk-zu').onclick = zu;
     f.querySelectorAll('[data-stand]').forEach(function (b) {

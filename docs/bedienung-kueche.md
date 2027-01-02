@@ -28,6 +28,10 @@ Rückrufdaten“ und die Invarianten des Schutzchecks.
   genau einmal, ohne nachzufedern.
 - Unterseiten von „Mehr“, Fenster und „Lieferung erfassen“ kommen in 0,3 Sekunden
   von rechts. Zurück zu „Mehr“ schiebt die Seite nach rechts hinaus.
+- Überall, wo ein Zurück-Knopf zu sehen ist, geht dasselbe mit einem Wisch vom
+  linken Rand nach rechts (`zurueck.js`). Neue Fenster markieren ihren Knopf
+  dafür mit `data-zurueck`. Nicht Gespeichertes geht nur nach Rückfrage
+  verloren. Die Anmeldung lässt sich nicht wegwischen.
 - Wer am Gerät Bewegungen reduziert hat, sieht beides ohne Bewegung.
 - Rückrufe sind das Auffälligste auf dem Bildschirm. Gibt es mehrere, trägt
   jeder nur den roten Streifen und die rote Überschrift, keine Fläche.

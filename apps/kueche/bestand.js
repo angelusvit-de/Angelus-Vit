@@ -202,7 +202,7 @@
     Fenster.zeigen('<h1 id="rest-titel">' + esc(p.name) + '</h1><p class="onb-lead">' +
       esc([wert(p.mhd) ? 'MHD ' + p.mhd : 'Ohne MHD', Lager.lieferant(p), bekannt ? 'bisher etwa ' + Lager.restText(p) : 'Menge bisher unbekannt'].filter(Boolean).join(' · ')) + '</p>' +
       '<div id="rest-menge"></div><p class="kue-leer">0 heißt: ist weg.</p><p class="kue-fehler" id="rest-meldung" role="alert"></p>' +
-      '<button class="primary" id="rest-ok">Speichern</button><button type="button" class="kue-text-btn" id="rest-zu">Abbrechen</button>', 'rest-titel');
+      '<button class="primary" id="rest-ok">Speichern</button><button type="button" class="kue-text-btn" id="rest-zu" data-zurueck>Abbrechen</button>', 'rest-titel');
     var feld = MengenFeld.neu($('rest-menge'), { praefix: 'rest', mitNull: true,
       titel: 'Wie viel ist noch da?' + (bekannt ? ' (' + Lager.einheit(p.menge.einheit).label + ')' : ''),
       einheit: bekannt ? function () { return p.menge.einheit; } : null });
