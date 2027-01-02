@@ -6,6 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "patient": "APP=patient PORT=3001 node server.js",
+    "kueche": "APP=kueche PORT=3002 node server.js",
     "test": "node --test test/"
   },
   "engines": {

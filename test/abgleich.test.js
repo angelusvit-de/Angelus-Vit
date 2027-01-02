@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   pruefe, bewerteTreffer, recallContainsCharge, recallContainsMhd, nameScore, datenAus, recallGrenztEin
-} from '../abgleich.js';
+} from '../kern/abgleich.js';
 
 const hier = path.dirname(fileURLToPath(import.meta.url));
 const R = JSON.parse(fs.readFileSync(path.join(hier, 'fixtures/rueckrufe-2026-12.json'), 'utf8'));

@@ -157,7 +157,7 @@
     return html + '</section>';
   }
 
-  /* Bewertet und hängt die Ampel an. kontext: { recallStatus, recallCurrent, expiryText }
+  /* Bewertet und hängt die Ampel an. kontext: { recallStatus, recallCurrent, expiryText, packagingDamage }
    * Fehler werden geschluckt: Die Rückrufprüfung bleibt sichtbar, auch wenn
    * der Schutzcheck nicht lädt. */
   async function anzeigen(produktRoh, zielElement, basis, kontext) {
@@ -167,13 +167,13 @@
       var katalog = await ladeKatalog(basis);
       var box = global.document.createElement('div');
       zielElement.appendChild(box);
-      var zustand = { preparation: 'unknown', packagingDamage: false, labelText: '', ocrConfidence: null };
+      var zustand = { preparation: 'unknown', packagingDamage: kontext.packagingDamage === true, labelText: '', ocrConfidence: null };
 
       function bewerten() {
         var bericht = global.SafetyEngine.evaluate({
           product: ausAntwort(produktRoh),
           recallStatus: kontext.recallStatus || 'unknown',
-          recallCurrent: kontext.recallCurrent !== false,
+          recallCurrent: kontext.recallCurrent === true,
           expiryText: kontext.expiryText || '',
           cohorts: getKohorten(),
           preparation: zustand.preparation,

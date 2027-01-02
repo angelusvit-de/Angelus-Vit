@@ -1,0 +1,232 @@
+/* Angelus Vit Küche – Ergänzung zu stil.css (gemeinsames Designsystem) */
+/* Immer hell (data-theme="light" am html-Element), große Schrift, wenig Text.
+   Regeln: docs/bedienung-kueche.md */
+:root { --zoom: 1; }
+html[data-textgroesse="gross"] { --zoom: 1.12; }
+html[data-textgroesse="sehr-gross"] { --zoom: 1.25; }
+/* Tippflächen: in der Küche mindestens 48 px */
+:where(button, select, textarea, summary, .btn, .page-btn,
+       input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"])) { min-height: 48px; }
+.chip-btn, .kueche-person, .we-art span, .karte-mehr summary, details.more summary { min-height: 48px; }
+main { padding-bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); }
+nav.tabbar button { font-size: 13px; }
+/* Ruhige Zahl an "Mehr": wartet, ist aber kein Rückruf */
+.nav-badge.ruhig { background: var(--text); }
+.row-link { min-height: 60px; padding: 10px 16px; margin-bottom: 10px; border: 1px solid var(--line); box-shadow: none; border-radius: var(--radius); }
+.kue-zahl { min-width: 32px; padding: 2px 10px; border-radius: 16px; background: var(--text); color: var(--surface); font-size: 16px; font-weight: 700; text-align: center; }
+.nur-breit { display: none; }
+
+/* Seiten mit Knöpfen im unteren Bereich: füllen den Bildschirm */
+.kue-seite.active { display: flex; flex-direction: column; min-height: calc(100dvh / var(--zoom) - var(--tabbar-h) - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+.kue-unten { position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); z-index: 15; margin-top: auto; padding: 10px 0; background: var(--bg); }
+.kue-unten .btn { min-height: 60px; font-size: 20px; }
+
+/* Heute */
+#heute-titel { margin-bottom: 14px; }
+.rueckruf-karte { margin-bottom: 14px; padding: 14px; background: var(--surface); border-left: 8px solid var(--warn-border); }
+.rueckruf-karte.einzeln { background: var(--warn-bg-subtle); }
+.rueckruf-karte h2 { margin: 0 0 4px; font-size: 21px; line-height: 1.25; color: var(--warn); }
+.rueckruf-karte strong { display: block; font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
+.rueckruf-karte p { margin: 2px 0 0; font-size: 16px; line-height: 1.4; }
+.rueckruf-karte .button-secondary { margin-top: 12px; background: var(--surface); border-color: var(--link); }
+.kue-hinweiskarte { margin: 0 0 14px; padding: 12px 14px; border-left: 8px solid var(--ask-border); background: var(--surface); font-size: 17px; line-height: 1.4; }
+.kue-hinweiskarte p { margin: 0; }
+.kue-hinweiskarte .button-secondary { margin-top: 10px; }
+#kueche-inhalt > .kue-leer { font-size: 18px; }
+.heute-gruppe { margin: 4px 0 8px; font-size: 19px; }
+.aufgaben { list-style: none; margin: 0; padding: 0; }
+.aufgabe { margin-bottom: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.aufgabe-zeile { display: flex; align-items: center; gap: 8px; padding: 8px; }
+.tag { flex: 0 0 68px; display: grid; place-items: center; min-height: 52px; padding: 4px; border-radius: var(--radius-s); background: var(--surface-2); font-size: 15px; font-weight: 700; line-height: 1.15; text-align: center; }
+.tag.jetzt { background: var(--text); color: var(--surface); }
+.aufgabe-text { flex: 1; min-width: 0; min-height: 52px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.aufgabe-text strong, .artikel-name strong { display: block; font-size: 18px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+.aufgabe-text small, .artikel-name small { display: block; font-size: 16px; color: var(--text-2); }
+.aufgabe-knopf { flex: 0 0 auto; min-height: 52px; padding: 8px 10px; border: 1.5px solid var(--link); border-radius: var(--radius-s); background: var(--surface); color: var(--link); font-size: 16px; font-weight: 650; cursor: pointer; }
+.aufgabe-mehr { padding: 2px 12px 12px; font-size: 16px; }
+.aufgabe-mehr p { margin: 0 0 8px; }
+.alle-zeigen { width: 100%; font-size: 17px; }
+
+/* Annahme */
+.annahme-start { flex: 1; display: flex; flex-direction: column; }
+.annahme-knoepfe { margin-top: auto; display: grid; gap: 12px; padding: 24px 0 12px; }
+.annahme-knoepfe .button-secondary { min-height: 64px; font-size: 18px; background: var(--surface); border-color: var(--link); }
+.annahme-haupt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 148px; padding: 16px; border-radius: var(--radius-l); background: var(--primary); color: var(--on-primary); font-size: 24px; font-weight: 650; text-align: center; text-decoration: none; }
+.annahme-haupt svg { width: 44px; height: 44px; }
+/* Läuft eine Prüfung, gehört der Bildschirm ihr allein */
+#view-scan:has(#pruef-bereich:not([hidden])) .annahme-start { display: none; }
+
+/* Bestand */
+#view-products .lead { margin-bottom: 12px; }
+.bestand-suche { display: flex; gap: 10px; margin-bottom: 12px; }
+.bestand-suche .suche { flex: 1; min-width: 0; margin: 0; }
+.bestand-suche .suche input { min-height: 52px; border: 1.5px solid var(--line-strong); box-shadow: none; }
+.bestand-suche .button-secondary { width: auto; padding: 10px 14px; }
+.bestand-filter { margin: 0 0 14px; }
+.bestand-filter label { flex-basis: 140px; }
+.artikel { margin-bottom: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.artikel.rueckruf { border-left: 8px solid var(--warn-border); border-radius: 0; }
+.artikel-zeile { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; border: 0; background: none; text-align: left; cursor: pointer; }
+.artikel-name { flex: 1; min-width: 0; }
+.artikel-name small.warn { color: var(--warn); font-weight: 650; }
+.artikel-menge { max-width: 42%; font-size: 17px; text-align: right; }
+.artikel-mehr { padding: 0 14px 12px; }
+.artikel-summe { margin: 0 0 8px; font-size: 16px; }
+.recalls-pruefen { margin-bottom: 14px; }
+.kue-prot-karte { margin-top: 14px; }
+
+/* ------------------------------------------------------ Team, Anmeldung, Karten */
+.kue-schritt { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.kue-fehler { margin: 0 0 12px; font-size: 15px; color: var(--ask-text); min-height: 0; }
+.kue-fehler:empty { display: none; }
+.kue-text-btn {
+  background: none; border: 0; color: var(--link); font: inherit; font-size: 15px; font-weight: 600;
+  min-height: 48px; padding: 8px 6px; cursor: pointer;
+}
+.onboarding-box > .kue-text-btn { display: block; margin: 8px auto 0; }
+.onboarding-box > .button-secondary { width: 100%; margin-bottom: 12px; }
+.kue-gefahr { color: var(--warn); padding-left: 0; text-align: left; }
+.kue-gruppe { border: 0; padding: 0; margin: 0 0 14px; }
+.kue-gruppe legend { font-size: 15px; font-weight: 600; margin-bottom: 8px; padding: 0; line-height: 1.4; }
+.kue-wahl { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; min-height: 44px; border-bottom: 1px solid var(--line); font-weight: 400; cursor: pointer; margin: 0; }
+.kue-wahl input { width: 22px; height: 22px; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--primary); }
+.kue-wahl strong { display: block; font-size: 16px; font-weight: 550; }
+.kue-wahl small { display: block; font-size: 14px; color: var(--muted); }
+.kue-hinweis { margin-top: 0 !important; }
+.kue-zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kue-liste { list-style: none; margin: 0 0 12px; padding: 0; }
+.kue-liste li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.kue-liste li:last-child { border-bottom: 0; }
+.kue-liste-text { flex: 1; min-width: 0; text-align: left; }
+.kue-liste-text strong { display: block; font-size: 16px; }
+.kue-liste-text small { display: block; font-size: 14px; color: var(--muted); }
+.kue-avatar {
+  width: 40px; height: 40px; border-radius: 50%; flex: 0 0 auto; display: grid; place-items: center;
+  background: var(--primary-soft); color: var(--link); font-weight: 700; font-size: 15px;
+}
+.kue-avatar.gross { width: 72px; height: 72px; font-size: 26px; margin: 12px auto 12px; }
+.kue-avatar.klein { width: 30px; height: 30px; font-size: 12px; }
+.kue-neu { margin-top: 4px !important; }
+.kue-neu > .button-secondary { width: 100%; }
+.kue-personen { display: grid; gap: 10px; margin: 8px 0 18px; }
+.kue-person {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px;
+  background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: var(--radius-l);
+  font: inherit; color: var(--text); cursor: pointer;
+}
+@media (hover: hover) { .kue-person:hover { border-color: var(--primary); } }
+.kue-pin-titel { text-align: center; }
+.kue-mitte { text-align: center; }
+.kue-punkte { display: flex; justify-content: center; gap: 16px; margin: 4px 0 18px; }
+.kue-punkte span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--text-2); }
+.kue-punkte span.voll { background: var(--text); border-color: var(--text); }
+.kue-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 300px; margin: 0 auto; }
+.kue-taste {
+  min-height: 64px; border-radius: var(--radius-l); border: 1.5px solid var(--line-strong); background: var(--surface);
+  color: var(--text); font: inherit; font-size: 26px; font-weight: 500; cursor: pointer;
+  display: grid; place-items: center;
+}
+.kue-taste svg { width: 28px; height: 28px; }
+.kue-taste:active { background: var(--surface-2); }
+.kue-mitte-btn { display: block; margin: 14px auto 0 !important; }
+.kueche-person {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 6px;
+  border-radius: 22px; border: 1.5px solid var(--line-strong); background: var(--surface);
+  color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.kueche-person[hidden] { display: none; }
+.kue-karte { display: flex; flex-direction: column; gap: 4px; }
+.kue-karte > label { margin-top: 4px; }
+.kue-karte > select, .kue-karte .kue-zwei input, .kue-karte .kue-zwei select { margin-bottom: 12px; }
+.kue-leer { margin: 0 0 8px; font-size: 15px; color: var(--muted); line-height: 1.45; }
+/* Lieferscheine */
+.ls-karte #ls-suche { margin: 12px 0 4px; }
+.ls-fenster input[type="date"] { font-family: inherit; }
+.ls-liste { display: flex; flex-direction: column; margin-top: 4px; }
+.ls-zeile {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 0;
+  border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; cursor: pointer; font: inherit;
+}
+.ls-pfeil { width: 8px; height: 8px; flex: 0 0 auto; margin-right: 6px; border-right: 2px solid var(--text-2); border-top: 2px solid var(--text-2); transform: rotate(45deg); }
+.ls-fenster textarea { width: 100%; font: inherit; }
+.ls-seiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.ls-seite { margin: 0; }
+.ls-seite img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface-2); }
+.ls-seite figcaption { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+.ls-seite-knoepfe { display: flex; flex-wrap: wrap; }
+.ls-seite-knoepfe .kue-text-btn { padding-left: 0; }
+.ls-gross { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.ls-aufnahme { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; }
+.ls-aufnahme .button-secondary { width: 100%; margin: 0; }
+.ls-arbeitet { min-height: 1.4em; font-size: 14px; color: var(--text-2); margin: 4px 0 8px; }
+.ls-notiz { margin: 0 0 16px; font-size: 16px; }
+.ls-fenster .onboarding-box > .button-secondary { width: 100%; }
+/* Große Ansicht mit eigenem Zoom (Seiten-Zoom ist in basis.js gesperrt) */
+.ls-betrachter { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; background: var(--scanner-bg); color: var(--on-primary); }
+.ls-b-leiste { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+.ls-b-leiste.unten { justify-content: center; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
+.ls-b-knopf { min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: var(--radius); border: 1.5px solid currentColor; background: transparent; color: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+.ls-b-flaeche { flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: none; }
+.ls-b-flaeche img { max-width: 100%; max-height: 100%; transform-origin: center center; user-select: none; -webkit-user-drag: none; }
+
+.kue-label { display: block; font-size: 13px; font-weight: 650; color: var(--ask-text); }
+.kue-label.warn { color: var(--warn); }
+.kue-prot { list-style: none; margin: 0 0 12px; padding: 0; font-size: 14px; }
+.kue-prot li { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); line-height: 1.4; }
+.kue-prot-zeit { color: var(--muted); font-variant-numeric: tabular-nums; }
+.kue-prot small { display: block; color: var(--muted); }
+.wareneingang { border: 0; margin: 0 0 18px; padding: 14px 0 0; border-top: 1px solid var(--line); }
+.wareneingang legend { font-weight: 600; padding: 0; margin-bottom: 10px; }
+.we-art { margin-bottom: 14px; }
+.we-art label { margin: 0; position: relative; display: flex; }
+.we-art input { position: absolute; opacity: 0; pointer-events: none; }
+.we-art span {
+  flex: 1; display: grid; place-items: center; min-height: 44px; border-radius: 10px;
+  font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer;
+}
+.we-art input:checked + span { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.we-art input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
+.kue-zurueck { padding-left: 0; }
+.row-text > span:empty { display: none; }
+#view-mehr .large-title { margin-bottom: 16px; }
+/* Die Anmeldung liegt immer über offenen Fenstern */
+.kueche-overlay { z-index: 130; }
+/* Reklamationen */
+.rk-angaben { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0 0 16px; font-size: 16px; }
+.rk-angaben dt { color: var(--muted); }
+.rk-angaben dd { margin: 0; overflow-wrap: anywhere; }
+.rk-staende { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.rk-staende button {
+  min-height: 52px; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: transparent;
+  color: var(--text-2); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+}
+.rk-staende button[aria-pressed="true"] { border-color: var(--link); background: var(--primary-soft); color: var(--link); }
+#rk-text { line-height: 1.45; margin-bottom: 12px; }
+#rk-ls .button-secondary { width: 100%; }
+.posten { border-top: 1px solid var(--line); padding: 12px 0 4px; }
+.posten.rueckruf { border-left: 3px solid var(--warn-border); padding-left: 12px; }
+.posten-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0; font-size: 16px; }
+.posten-hinweis { margin: 6px 0 0; font-size: 15px; line-height: 1.45; }
+.posten-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.posten-knoepfe .button-secondary { width: 100%; margin: 0; }
+.erledigtes { margin-top: 8px; }
+.erledigt-zeile { margin: 0; padding: 10px 2px; border-top: 1px solid var(--line); }
+.erledigt-zeile small { display: block; font-size: 14px; color: var(--text-2); }
+/* Rückmeldung nach jedem Schritt mit "Rückgängig", bleibt unten im Bild */
+.letzter-schritt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 8px 2px 14px; border-radius: var(--radius); background: var(--text); color: var(--surface); font-size: 16px; }
+.letzter-schritt span { overflow-wrap: anywhere; }
+.letzter-schritt .kue-text-btn { color: inherit; text-decoration: underline; font-size: 16px; }
+.kue-unten .letzter-schritt { margin-bottom: 10px; }
+#view-products > .letzter-schritt { position: sticky; bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom)); z-index: 15; margin-top: 12px; }
+@media (min-width: 960px) {
+  #view-products > .letzter-schritt { bottom: 16px; }
+  .kue-unten { bottom: 0; }
+  .kue-seite.active { min-height: calc(100dvh / var(--zoom) - 100px); }
+  .nur-breit { display: flex; }
+}
+/* Mindestbestand */
+.mindest-zeile { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.45; }
+.artikel-mindest { margin: 0; font-size: 15px; color: var(--text-2); }
+.mindest-knopf { padding-left: 0; }
+#einkauf-text { line-height: 1.5; margin-bottom: 12px; }
+#zaehl-spaeter { width: 100%; margin-top: 10px; }

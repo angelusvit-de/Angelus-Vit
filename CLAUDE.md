@@ -1,4 +1,4 @@
-# Angelus Vit – verbindliche Design-Richtlinie
+# Angelus Vit – verbindliche Richtlinie für beide Apps
 
 Angelus Vit warnt Risikopatienten (Chemotherapie, nach Organtransplantation,
 Autoimmunerkrankungen) und pflegende Angehörige per Barcode-Scan vor
@@ -8,7 +8,35 @@ besorgt. Die App muss deshalb ruhig, klar und vertrauenswürdig wirken – weder
 wie eine Consumer-Spielerei noch wie eine Boulevard-Warn-App.
 
 Diese Richtlinie gilt für **jede** Änderung an der Oberfläche dieser Codebase
-(`public/*.html`, `public/*.js`, CSS), nicht nur für einzelne Aufgaben.
+(`apps/`, `kern/web/`), nicht nur für einzelne Aufgaben.
+
+## Aufbau: zwei Apps, ein Kern
+
+| Ordner | Inhalt |
+|---|---|
+| `apps/patient/` | Oberfläche der Patienten-App (`patient.js`, `patient-erfassen.js`) |
+| `apps/kueche/` | Oberfläche der Küchen-App (`kueche.js`, `lieferschein.js`, `kueche-app.js`, `kueche-erfassen.js`, `lager.js`, `kueche-daten.js`, `menge.js`, `annahme.js`, `reklamation.js`, `fotos.js`, `bilder.js`, `fenster.js`, `bestand.js`, `mindest.js`, `kueche.css`, `menge.css`) |
+| `kern/abgleich.js` | Rückruf-Abgleich (läuft nur auf dem Server) |
+| `kern/web/` | alles Gemeinsame im Browser: Schutzcheck, MHD-Regeln, Scanner, Texterkennung, Textgröße, Ablauf (`app-kern.js`, `erfassung.js`), Designsystem (`stil.css`), Team-Werkzeuge |
+| `server.js` | ein Server für beide Apps; `APP=patient` (Standard) oder `APP=kueche` |
+
+- **Logik gemeinsam, Oberfläche getrennt.** Sicherheitslogik wird niemals
+  kopiert. Eine Datei aus `kern/` darf in keiner App noch einmal vorkommen.
+- **Jede Änderung in `kern/` muss immer in beiden Apps geprüft werden**
+  (`npm run patient` und `npm run kueche`), nicht nur in der, für die sie
+  gedacht war.
+- Nirgends abfragen, welche App gerade läuft. Unterschiede liefert jede App
+  über ihr Objekt `App` (Beschreibung oben in `kern/web/app-kern.js`) bzw.
+  `ErfassungApp` (`kern/web/erfassung.js`).
+- Auf dem Gerät gespeichert wird nur über `kern/web/ablage.js`. Jedes
+  Speichern meldet, ob es geklappt hat. Schlägt es fehl, sagt die App das und
+  nimmt die Änderung zurück; nie so tun, als wäre gespeichert.
+- `server.js` und `package.json` bleiben im Hauptordner (Render startet dort).
+- Der Server liefert `apps/<APP>` und `kern/web` unter denselben Adressen aus
+  (`/safety/…`, `/ocr/…`, `/sw.js`). Diese Adressen nicht ändern: installierte
+  Apps verwenden sie.
+
+# Gemeinsame Regeln (beide Apps)
 
 ## Zielbild
 
@@ -96,16 +124,31 @@ verstreut im CSS.
 - Interne Seiten (`messung.html`, `cockpit9.12.html`) sind Werkzeuge für das
   Team, folgen aber denselben Farb-Tokens.
 
+## Keine Entwarnung ohne aktuelle Rückrufdaten
+
+- „Kein Rückruf“ nur mit geladenen Rückrufdaten, die höchstens 24 Stunden alt
+  sind. Sonst: „Rückrufe konnten noch nicht geprüft werden.“ Gilt für
+  Einzelprüfung, geführte Erfassung, erneutes Prüfen, Startseite, Rückrufseite
+  und Schutzcheck (Grün ist dann nicht möglich).
+- Die Regel steht nur in `kern/web/safety/rueckrufStand.js`; Server und Apps
+  verwenden sie gemeinsam. Jede unbekannte oder fehlerhafte Antwort gilt als
+  ungeprüft, nie als „kein Rückruf“.
+- Treffer aus älteren Daten werden weiter gezeigt. Ein erkannter Rückruf
+  (`warn`) fällt nie auf einen anderen Status zurück.
+- Betroffene Produkte haben den Status `ungeprueft` und werden automatisch
+  nachgeprüft. `geprueftMit` am Produkt nennt den Datenstand der Prüfung.
+- Eine leere Antwort der Rückrufquelle ist eine Störung, nicht „keine Rückrufe“.
+
 ## Schutzcheck (Ampel) – verbindliche Invarianten
 
 Die Ampel ROT / GELB / GRÜN ist ein sicherheitskritischer Teil der App.
-Für jede Änderung an `public/safety/`, `public/schutzcheck.js` oder der
+Für jede Änderung an `kern/web/safety/`, `kern/web/schutzcheck.js` oder der
 Anbindung gilt:
 
 **Architektur**
 
 - Die Ampel entsteht deterministisch aus Regelkatalog und Engine:
-  `public/safety/rulesCatalog.json` + `public/safety/safetyEngine.js`.
+  `kern/web/safety/rulesCatalog.json` + `kern/web/safety/safetyEngine.js`.
   Kein Sprachmodell, keine Heuristik außerhalb des Katalogs.
 - Der Katalog wird aus `tools/katalog_erzeugen.py` erzeugt, nie von Hand
   bearbeitet. Jede inhaltliche Änderung erhöht `catalogVersion`.
@@ -163,8 +206,8 @@ Anbindung gilt:
 
 ## Frühe MHD-Warnung („Bald verbrauchen“)
 
-- Logik in `public/safety/haltbarkeit.js` (rein, testbar), alle Zahlen und
-  Wortlisten in `public/safety/haltbarkeit.json`. Werte tragen den Status
+- Logik in `kern/web/safety/haltbarkeit.js` (rein, testbar), alle Zahlen und
+  Wortlisten in `kern/web/safety/haltbarkeit.json`. Werte tragen den Status
   „Platzhalter, fachlich ungeprüft“ bis zur fachlichen Freigabe. Keine
   weiteren Zahlen oder Quellen erfinden (BfR: „weit vor Ablauf“ ohne Zahl,
   geöffneter Aufschnitt 2 bis 3 Tage).
@@ -179,45 +222,6 @@ Anbindung gilt:
   gespeichert, damit ein späterer Rückruf weiter warnt.
 - Kein Rot, kein Alarmton, keine Mitteilung. MHD nur mit Monat gilt bis
   Monatsende; gerechnet wird mit dem lokalen Datum.
-
-## Küchen-Modus (Gemeinschaftsverpflegung)
-
-`public/kueche.js` – für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas.
-
-- Namen des Teams, PINs, Wareneingang und Küchenprotokoll bleiben
-  in `localStorage` des Geräts. An den Server gehen weiterhin nur Barcode,
-  Name, MHD, Charge und Status eines Produkts.
-- Die PIN (gehasht mit Salz) ist eine Bediensperre gegen Verwechslung, kein
-  Schutz gegen Angriffe. So auch gegenüber Nutzern formulieren.
-- Rückrufe gelten in der Küche erst als erledigt, wenn die Ware mit Person und
-  Uhrzeit als ausgesondert bestätigt ist. Entscheidungen trifft die
-  Küchenleitung.
-- Keine Temperaturkontrolle (Kühlgeräte, Temperatur bei Anlieferung): am
-  30.12.2026 entfernt. Nicht wieder einführen ohne neue Freigabe. Alte
-  Temperatur-Einträge bleiben im Protokoll und im CSV-Export lesbar; ein altes
-  Feld `geraete` in den Küchendaten wird ignoriert. Wareneingang erfasst nur
-  Lieferant, Art der Ware und „Verpackung unbeschädigt“.
-
-### Lieferscheine (`public/lieferschein.js`)
-
-- Nur im Küchen-Modus und nur für angemeldete Personen. Kamera oder
-  Bildauswahl öffnen sich erst nach ausdrücklichem Tippen.
-- Bilder liegen in IndexedDB (`angelusvit-lieferscheine`), nie in
-  `localStorage`, nie auf dem Server. Vor dem Speichern verkleinert (lange
-  Seite ≤ 2000 px, JPEG) und neu gezeichnet, damit keine Standortdaten im
-  Bild bleiben. Kein Upload, keine KI, keine Texterkennung ohne neue Freigabe.
-- Datenform pro Eintrag: `id, version, zeit, person, lieferant, lieferdatum,
-  notiz, seiten[{ blob, breite, hoehe, text: null }]`. Das Feld `text` ist für
-  eine spätere Texterkennung reserviert; Zugriff über `Lieferschein.alle()`.
-- Gespeichert gilt erst nach erfolgreichem Zurücklesen. Bei Fehler oder vollem
-  Speicher klare Meldung, nie so tun, als sei gespeichert.
-- Löschen nur durch die Küchenleitung mit Rückfrage. Speichern und Löschen
-  stehen im Küchenprotokoll. Küchen-Modus beenden löscht alle Lieferscheine,
-  die Rückfrage sagt das.
-- Hinweis sichtbar: „Bleibt nur auf diesem Gerät. Original bitte weiter
-  aufbewahren.“
-- Große Ansicht hat einen eigenen Zoom (zwei Finger, Doppeltipp, Knöpfe),
-  weil `basis.js` das Seiten-Zoomen sperrt.
 
 ## Review-Checkliste
 
@@ -238,5 +242,137 @@ Vor jedem Commit an UI-Code abhaken:
 - [ ] Texte sachlich, ohne Ausrufezeichen, Behandlungsteam bleibt im Loop.
 - [ ] Schutzcheck: `npm test` grün, GRÜN nur „Keine Warnzeichen erkannt“,
       keine Gruppen- oder Medikamentendaten im Netzwerk.
+- [ ] Änderung in `kern/`: in beiden Apps geprüft (Patient und Küche).
 - [ ] API-Routen, Datenmodelle und JS-Funktionssignaturen unverändert
       (sofern die Aufgabe nicht ausdrücklich anderes verlangt).
+
+# Patienten-App (`apps/patient/`)
+
+Für Risikopatientinnen und -patienten und pflegende Angehörige. Start mit
+`npm run patient` (Port 3001), auf Render mit `npm start`.
+
+- Einrichtung ohne Konto und ohne Gesundheitsfragen. Der Name ist freiwillig
+  und bleibt auf dem Gerät.
+- „Bald verbrauchen“ steht auf der Startseite, nur wenn es Einträge gibt.
+- Nach einem Rückruf fragt die App „Hast du davon gegessen?“ und gibt einen
+  Handlungsleitfaden; das Behandlungsteam bleibt im Loop.
+- Keine Küchen-Funktionen (Team, PIN, Wareneingang, Protokoll, Lieferscheine).
+
+# Küchen-App (`apps/kueche/`)
+
+Für Küchen in Senioren- und Pflegeheimen, Kliniken, Kitas. Start mit
+`npm run kueche` (Port 3002).
+
+**Bedienung:** Die zehn Regeln in `docs/bedienung-kueche.md` sind für jede
+Änderung an der Küchen-App verbindlich.
+
+- Startet direkt mit der Einrichtung oder der PIN-Anmeldung. Kein Ratgeber,
+  keine private Einrichtung.
+- Vier Bereiche: „Heute“ (Start: Rückrufe, dann „Zuerst verbrauchen“), „Annahme“
+  (Lieferung, einzelnes Produkt, Lieferschein fotografieren), „Bestand“, „Mehr“
+  (eigene Seiten: Nachbestellen, Reklamationen, Lieferscheine, Rückrufliste,
+  Protokoll, Team, Einstellungen).
+- Immer hell, auch wenn das Gerät dunkel eingestellt ist (`data-theme="light"`
+  am `html`-Element). Der Dunkelmodus gilt nur für die Patienten-App.
+- „Zuerst verbrauchen“ ist eine Liste nach Dringlichkeit (`Lager.zuerst`), mit
+  Abgelaufenem zuerst. Erledigt wird dort mit Person und Uhrzeit.
+- „Alles erledigt“ nur mit aktuellen Rückrufdaten, mit Verbindung und ohne
+  möglichen Rückruf.
+- Knöpfe heißen überall gleich: „Ist weg“, „Wegwerfen“ (abgelaufen), „Rest
+  angeben“, „Ware aussondern“.
+- „Küche zurücksetzen“ (nur Küchenleitung, mit Rückfrage) löscht Team, PINs,
+  Küchenprotokoll, Bestand, Mindestbestände, alle Lieferscheine, alle
+  Reklamationen mit Fotos und die Lieferantennamen. Zuerst vergisst der Server
+  die Artikel (`produkteVergessen`); ist er nicht erreichbar, wird nichts gelöscht.
+
+- Namen des Teams, PINs, Wareneingang und Küchenprotokoll bleiben
+  in `localStorage` des Geräts. An den Server gehen weiterhin nur Barcode,
+  Name, MHD, Charge und Status eines Produkts.
+- Die PIN (gehasht mit Salz) ist eine Bediensperre gegen Verwechslung, kein
+  Schutz gegen Angriffe. So auch gegenüber Nutzern formulieren.
+- Rückrufe gelten in der Küche erst als erledigt, wenn die Ware mit Person und
+  Uhrzeit als ausgesondert bestätigt ist. Entscheidungen trifft die
+  Küchenleitung. Ist die Ware schon verbraucht oder entsorgt, erscheint der
+  Rückruf trotzdem und bleibt offen, bis eine Person die Klärung bestätigt.
+- Keine Temperaturkontrolle (Kühlgeräte, Temperatur bei Anlieferung): am
+  30.12.2026 entfernt. Nicht wieder einführen ohne neue Freigabe. Alte
+  Temperatur-Einträge bleiben im Protokoll und im CSV-Export lesbar; ein altes
+  Feld `geraete` in den Küchendaten wird ignoriert.
+
+## Mengen (`lager.js`, `menge.js`, `kueche-daten.js`)
+
+- Rechenlogik nur in `lager.js` (rein, mit Tests), gespeicherte Küchendaten nur
+  über `kueche-daten.js`.
+- Am Produkt: `menge: { geliefert, angenommen, rest, einheit, bestaetigt }`.
+  Fehlt sie, ist die Menge unbekannt, nicht 0. Wird der Rest in einer anderen
+  Einheit gezählt, bleibt die Annahme in `menge.annahme` stehen.
+- Einheiten: Stück, Packung, Karton, kg, Liter. Komma-Werte nur bei kg und
+  Liter. Nie umrechnen, verschiedene Einheiten nie zusammenzählen.
+- Mengen und Lieferanten gehen nie an den Server.
+- Tempo zählt: kein zusätzlicher Schritt beim Erfassen, Lieferant einmal je
+  Lieferung.
+
+## Bestand (`bestand.js`, Rechnen in `lager.js`)
+
+- Eine Schätzung, und so heißt sie auch in der Oberfläche. Niemand muss jede
+  Entnahme buchen.
+- Gleicher Barcode ist ein Artikel, ohne Barcode der gleiche Name. Darunter jede
+  Lieferung, frühestes MHD zuerst.
+- „Ist weg“, „Wegwerfen“ und „Rest angeben“ mit 0 ergeben
+  denselben Stand (`Lager.verbrauchen`). Das Produkt bleibt gespeichert, damit
+  ein späterer Rückruf warnt.
+- Rest nie negativ. Mehr als angenommen: nachfragen, nicht ablehnen.
+- Nur der letzte Schritt des Tages lässt sich rückgängig machen, und nur, wenn
+  sich am Produkt seitdem nichts geändert hat.
+- Zurückgerufen, ausgesondert, abgelaufen: nicht verfügbar, aber sichtbar, bis es
+  erledigt ist. Suche und Filter dürfen einen Rückruf nicht still verbergen.
+- Ganz entfernen nur bei falscher Erfassung, mit Rückfrage und Protokoll.
+
+## Mindestbestand (`mindest.js`, Rechnen in `lager.js`)
+
+- Nur die Küchenleitung legt ihn fest. Ohne Auswahl keine Warnung.
+- Er bleibt gespeichert, auch wenn nichts mehr da ist; genau dann warnt er.
+- Andere Einheit oder unbekannte Menge: „Bitte nachzählen“, keine Rechnung.
+- Anzeige unter „Mehr“, „Nachbestellen“, mit ruhiger Zahl in der Leiste. Kein Rot,
+  kein Ton, keine Mitteilung.
+- „Kurz zählen“ speichert jeden Schritt sofort und lässt sich 24 Stunden lang
+  fortsetzen. Eine unbekannte Menge wird nie vorbelegt.
+- Einkaufsliste nur zum Teilen oder Kopieren, keine Bestellung.
+
+## Mängel und Reklamationen (`annahme.js`, `reklamation.js`, `fotos.js`)
+
+- „Stimmt nicht“ ist freiwillig; ohne Mangel kein zusätzlicher Handgriff.
+  `annahme.js` gilt für die einzelne Prüfung und die geführte Erfassung.
+- Nur angenommene Ware kommt in den Bestand. Ist nichts angenommen, entsteht
+  kein Produkt, nur eine Reklamation.
+- Beschädigt und trotzdem angenommen: geht als beschädigte Verpackung in den
+  Schutzcheck ein (immer Rot).
+- Stand: Offen, Gemeldet, Gutschrift oder Ersatz erhalten, Abgelehnt. Jede
+  Änderung mit Person und Uhrzeit ins Protokoll; Reklamation und Protokoll
+  gelten nur zusammen als gespeichert.
+- Die App verschickt nie selbst etwas. Der Text für den Lieferanten enthält
+  keine Namen aus dem Team und keine interne Notiz.
+- Fotos (höchstens drei je Mangel) in IndexedDB (`angelusvit-reklamationen`),
+  Verkleinern und Ablage nur über `bilder.js`.
+- Erinnerung als Zahl an „Mehr“ nach 7 Tagen, änderbar durch die Küchenleitung.
+
+## Lieferscheine (`apps/kueche/lieferschein.js`)
+
+- Nur in der Küchen-App und nur für angemeldete Personen. Kamera oder
+  Bildauswahl öffnen sich erst nach ausdrücklichem Tippen.
+- Bilder liegen in IndexedDB (`angelusvit-lieferscheine`), nie in
+  `localStorage`, nie auf dem Server. Vor dem Speichern verkleinert (lange
+  Seite ≤ 2000 px, JPEG) und neu gezeichnet, damit keine Standortdaten im
+  Bild bleiben. Kein Upload, keine KI, keine Texterkennung ohne neue Freigabe.
+- Datenform pro Eintrag: `id, version, zeit, person, lieferant, lieferdatum,
+  notiz, seiten[{ blob, breite, hoehe, text: null }]`. Das Feld `text` ist für
+  eine spätere Texterkennung reserviert; Zugriff über `Lieferschein.alle()`.
+- Gespeichert gilt erst nach erfolgreichem Zurücklesen. Bei Fehler oder vollem
+  Speicher klare Meldung, nie so tun, als sei gespeichert.
+- Löschen nur durch die Küchenleitung mit Rückfrage. Speichern und Löschen
+  stehen im Küchenprotokoll. „Küche zurücksetzen“ löscht alle Lieferscheine,
+  die Rückfrage sagt das.
+- Hinweis sichtbar: „Bleibt nur auf diesem Gerät. Original bitte weiter
+  aufbewahren.“
+- Große Ansicht hat einen eigenen Zoom (zwei Finger, Doppeltipp, Knöpfe),
+  weil `basis.js` das Seiten-Zoomen sperrt.

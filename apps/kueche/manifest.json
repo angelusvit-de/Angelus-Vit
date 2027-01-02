@@ -1,0 +1,23 @@
+{
+  "name": "Angelus Vit Küche",
+  "short_name": "Angelus Vit Küche",
+  "description": "Lebensmittel-Sicherheit für Küchen in Senioren- und Pflegeheimen, Kliniken und Kitas",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F7F5",
+  "theme_color": "#1F5C56",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

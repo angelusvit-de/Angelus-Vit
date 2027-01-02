@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<script src="basis.js"></script>
+<script src="ablage.js"></script>
+<title>Angelus Vit Küche</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Angelus Vit Küche">
+<meta name="theme-color" content="#F7F7F5">
+<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="kueche.css">
+<link rel="stylesheet" href="menge.css">
+</head>
+<body>
+
+<header class="appbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+    <span>Angelus Vit</span>
+  </div>
+</header>
+
+<div id="banner" role="status" aria-live="polite"></div>
+
+<!-- ABFRAGE NACH KLICK AUF DIE BENACHRICHTIGUNG -->
+<div class="modal-overlay" id="consumed-modal" role="dialog" aria-modal="true" aria-labelledby="consumed-title">
+  <div class="modal-box" id="verzehr-inhalt"></div>
+</div>
+
+<!-- SCANNER (Vollbild) -->
+<div class="scanner-overlay" id="scanner-overlay" role="dialog" aria-modal="true" aria-label="Barcode scannen">
+  <div class="scanner-header">
+    <span id="scanner-titel">Barcode scannen</span>
+    <button type="button" class="scanner-licht" id="scanner-licht" hidden aria-pressed="false" aria-label="Licht einschalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8v4l-2 4v11a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6z"/><path d="M8 6h8M12 13v2"/></svg><span data-licht-text>Licht an</span></button>
+    <button class="scanner-close" onclick="scannerSchliessen()" aria-label="Scanner schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="scanner-stage">
+    <div id="video-container"></div>
+    <div class="viewfinder" id="viewfinder" aria-hidden="true"><span class="scan-linie"></span></div>
+  </div>
+  <div class="scanner-panel-wrap">
+    <div class="scanner-panel">
+      <p class="scanner-hint" id="scanner-hint">Barcode in den Rahmen halten – er wird automatisch erkannt.</p>
+      <div id="scanner-error" class="scanner-error"></div>
+      <input type="file" id="photo-input" accept="image/*" capture="environment" hidden onchange="decodeFromPhoto(event)">
+      <div class="scanner-actions">
+        <button class="scanner-manual-btn wide" id="scanner-manuell" onclick="scannerManuell()">Barcode selbst eintippen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+  <!-- HEUTE: Was muss ich jetzt tun? Aufgaben baut kueche.js -->
+  <section class="view active kue-seite" id="view-kueche" aria-labelledby="heute-titel">
+    <h1 class="large-title" id="heute-titel" aria-live="polite">Heute</h1>
+    <div id="kueche-inhalt"></div>
+    <div class="kue-unten">
+      <div class="letzter-schritt" role="status" hidden></div>
+      <a class="btn btn-primary" href="erfassen.html">Ware annehmen</a>
+    </div>
+  </section>
+
+  <!-- ANNAHME: Was kommt rein? -->
+  <section class="view kue-seite" id="view-scan" aria-labelledby="annahme-titel">
+    <div class="annahme-start">
+      <h1 class="large-title" id="annahme-titel">Was kommt rein?</h1>
+      <div class="annahme-knoepfe">
+        <a class="annahme-haupt" href="erfassen.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/></svg>Lieferung erfassen</a>
+        <button type="button" class="button-secondary" onclick="openScanner()">Ein Produkt prüfen</button>
+        <button type="button" class="button-secondary" onclick="Lieferschein.erfassen()">Lieferschein fotografieren</button>
+      </div>
+    </div>
+
+    <!-- Angaben zum Produkt: erscheint erst nach dem Scannen oder wenn im
+         Scanner "selbst eintippen" gewählt wurde. -->
+    <div id="pruef-bereich" hidden>
+    <button type="button" class="kue-text-btn kue-zurueck" onclick="neuesProduktVorbereiten()">‹ Annahme</button>
+    <h1 class="large-title" id="angaben">Ein Produkt prüfen</h1>
+    <div class="card">
+      <div hidden>
+        <label for="input-backend">Backend-Adresse</label>
+        <input type="text" id="input-backend" value="http://localhost:3001" onchange="onBackendChange()">
+        <div id="backend-status" class="backend-status">wird geprüft …</div>
+      </div>
+
+      <label for="input-barcode">Barcode</label>
+      <div class="input-with-btn">
+        <input type="text" id="input-barcode" inputmode="numeric" autocomplete="off" placeholder="z. B. 4311501867658">
+        <button type="button" class="icon-btn" onclick="openScanner()" aria-label="Mit Kamera scannen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        </button>
+      </div>
+
+      <!-- MHD vor der Charge, weil es das häufigere und besser lesbare Merkmal
+           ist: In den 223 amtlichen Meldungen nennen 204 ein MHD, aber nur 155
+           eine Chargennummer. Nach § 2 Los-Kennzeichnungs-Verordnung darf das
+           MHD die Losnummer sogar ersetzen. -->
+      <!-- Schritt 2 (optional): Datum des konkreten Packungsexemplars.
+           Getrennte Felder statt Freitext; Tag ist optional, weil viele
+           Packungen nur Monat und Jahr tragen. Der gültige Wert steht im
+           versteckten #input-mhd (TT.MM.JJJJ oder MM.JJJJ) – so bleiben
+           Prüfung, Speicherung und Server-Abgleich unverändert. -->
+      <fieldset class="mhd-schritt" id="mhd-schritt">
+        <legend>Mindesthaltbarkeitsdatum <span class="opt">– optional</span></legend>
+        <p class="mhd-hinweis mhd-erklaerung">Macht den Abgleich genauer. Steht auf der Packung nur Monat und Jahr, den Tag leer lassen.</p>
+        <p class="mhd-status" id="mhd-status" aria-live="polite"></p>
+        <p class="fehlt-text" id="mhd-fehlt">Das Datum fehlt. Bitte von der Packung abtippen.</p>
+        <div class="mhd-felder">
+          <label>Tag
+            <input type="text" id="mhd-tag" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="TT"></label>
+          <label>Monat
+            <input type="text" id="mhd-monat" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="MM"></label>
+          <label>Jahr
+            <input type="text" id="mhd-jahr" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="JJJJ"></label>
+        </div>
+        <input type="hidden" id="input-mhd">
+        <p class="mhd-hinweis" id="mhd-hinweis" aria-live="polite"></p>
+        <button type="button" class="button-secondary" id="mhd-scan-btn" onclick="openScanner('mhd')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
+          MHD scannen
+        </button>
+      </fieldset>
+
+      <!-- Menge: auf derselben Ansicht wie Name und MHD (menge.js) -->
+      <div id="menge-feld"></div>
+      <!-- "Stimmt nicht": fehlende oder beschädigte Ware (annahme.js) -->
+      <div id="mangel-feld"></div>
+
+      <!-- Produktname: kommt normalerweise aus dem Barcode. Das Feld erscheint
+           nur, wenn der Barcode keinen Namen liefert oder er zu korrigieren ist. -->
+      <div class="name-feld" id="name-feld" hidden>
+        <label for="input-name">Produktname</label>
+        <p class="fehlt-text" id="name-fehlt">Zu diesem Barcode ist kein Name hinterlegt. Bitte von der Packung abschreiben.</p>
+        <input type="text" id="input-name" autocomplete="off" placeholder="z. B. Kölln Zauberfleks Schoko">
+      </div>
+
+      <details class="more" id="more-charge">
+        <summary>Chargennummer hinzufügen</summary>
+        <input type="text" id="input-charge" autocomplete="off" placeholder="z. B. L2456A">
+        <p class="field-hint">Steht meist neben dem Datum. Fehlt sie, genügt das Datum.</p>
+      </details>
+
+      <!-- Wareneingangskontrolle. Wird mit "Jetzt prüfen"
+           zusammen mit Person und Uhrzeit ins Küchenprotokoll geschrieben. -->
+      <fieldset class="wareneingang" id="wareneingang">
+        <legend>Wareneingang <span class="opt">– optional</span></legend>
+        <label for="we-lieferant">Lieferant</label>
+        <input type="text" id="we-lieferant" list="we-lieferanten" autocomplete="off" placeholder="z. B. Frischedienst Müller">
+        <datalist id="we-lieferanten"></datalist>
+        <div class="segmented we-art" role="radiogroup" aria-label="Art der Ware">
+          <label><input type="radio" name="we-art" value="kuehl" checked><span>Kühlware</span></label>
+          <label><input type="radio" name="we-art" value="tk"><span>Tiefkühl</span></label>
+          <label><input type="radio" name="we-art" value="trocken"><span>Ungekühlt</span></label>
+        </div>
+      </fieldset>
+
+      <button class="primary" id="btn-jetzt-pruefen" onclick="checkProduct()">Jetzt prüfen</button>
+    </div>
+
+    <div id="result-slot" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- BESTAND: Was haben wir da? Liste baut bestand.js -->
+  <section class="view" id="view-products">
+    <h1 class="large-title">Bestand</h1>
+    <p class="lead">Mengen sind geschätzt</p>
+    <div class="bestand-suche">
+      <div class="suche">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" id="bestand-suche" placeholder="Suchen" autocomplete="off" aria-label="Bestand durchsuchen">
+      </div>
+      <button type="button" class="button-secondary" id="bestand-filter-knopf" aria-expanded="false" aria-controls="bestand-filter">Filtern</button>
+    </div>
+    <div class="menge-einheiten bestand-filter" id="bestand-filter" role="radiogroup" aria-label="Filter" hidden>
+      <label><input type="radio" name="bestand-filter" value="alle" checked><span>Alle</span></label>
+      <label><input type="radio" name="bestand-filter" value="bald"><span>Bald verbrauchen</span></label>
+      <label><input type="radio" name="bestand-filter" value="unbekannt"><span>Menge unbekannt</span></label>
+      <label><input type="radio" name="bestand-filter" value="unklar"><span>Rückruf möglich</span></label>
+    </div>
+    <div id="products-list"></div>
+    <div class="letzter-schritt" role="status" hidden></div>
+  </section>
+
+  <!-- MEHR: Seltenes, jeweils als eigene Seite (Inhalte: kueche.js) -->
+  <section class="view" id="view-mehr">
+    <h1 class="large-title">Mehr</h1>
+    <button type="button" class="row-link" id="zu-nachbestellen" onclick="switchTab('nachbestellen')"><span class="row-text"><strong>Nachbestellen</strong></span><span class="kue-zahl" id="zahl-nachbestellen" hidden></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" class="row-link" id="zu-reklamationen" onclick="switchTab('reklamationen')"><span class="row-text"><strong>Reklamationen</strong></span><span class="kue-zahl" id="zahl-reklamationen" hidden></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" class="row-link" id="zu-lieferscheine" onclick="switchTab('lieferscheine')"><span class="row-text"><strong>Lieferscheine</strong></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" class="row-link" id="zu-recalls" onclick="switchTab('recalls')"><span class="row-text"><strong>Rückrufliste</strong></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" class="row-link" id="zu-protokoll" onclick="switchTab('protokoll')"><span class="row-text"><strong>Protokoll</strong></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" class="row-link" id="zu-team" onclick="switchTab('team')"><span class="row-text"><strong>Team</strong></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" class="row-link" id="zu-settings" onclick="switchTab('settings')"><span class="row-text"><strong>Einstellungen</strong></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <!-- Auf breiten Bildschirmen fehlt die Kopfzeile mit „Wechseln“ -->
+    <button type="button" class="row-link nur-breit" onclick="Kueche.abmelden()"><span class="row-text"><strong>Person wechseln</strong></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <p class="impressum" id="mehr-person"></p>
+  </section>
+
+  <section class="view" id="view-nachbestellen">
+    <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
+    <h1 class="large-title">Nachbestellen</h1>
+    <div id="nachbestellen-inhalt"></div>
+  </section>
+
+  <section class="view" id="view-reklamationen">
+    <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
+    <h1 class="large-title">Reklamationen</h1>
+    <div id="rk-bereich"></div>
+  </section>
+
+  <section class="view" id="view-lieferscheine">
+    <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
+    <h1 class="large-title">Lieferscheine</h1>
+    <div id="ls-bereich"></div>
+  </section>
+
+  <section class="view" id="view-protokoll">
+    <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
+    <h1 class="large-title">Protokoll</h1>
+    <div id="protokoll-inhalt"></div>
+  </section>
+
+  <section class="view" id="view-team">
+    <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
+    <h1 class="large-title">Team</h1>
+    <div id="team-inhalt"></div>
+  </section>
+
+  <!-- RÜCKRUFE -->
+  <section class="view" id="view-recalls">
+    <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
+    <h1 class="large-title">Rückrufliste</h1>
+    <p class="lead">Amtliche Meldungen von lebensmittelwarnung.de</p>
+    <div class="suche">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="recalls-suche" placeholder="Produkt oder Hersteller suchen" autocomplete="off" oninput="renderRecallsPage(1)" aria-label="Rückrufe durchsuchen">
+    </div>
+    <button type="button" class="button-secondary recalls-pruefen" onclick="recheckAllProducts()">Bestand auf Rückrufe prüfen</button>
+    <div id="recalls-updated" class="backend-status"></div>
+    <div id="recalls-list"></div>
+    <div class="pagination" id="recalls-pagination" style="display:none;">
+      <button class="page-btn" id="recalls-prev" onclick="goToRecallsPage(currentRecallsPage - 1)">‹ Zurück</button>
+      <span class="page-indicator" id="recalls-page-indicator">Seite 1 von 1</span>
+      <button class="page-btn" id="recalls-next" onclick="goToRecallsPage(currentRecallsPage + 1)">Weiter ›</button>
+    </div>
+  </section>
+
+  <!-- EINSTELLUNGEN -->
+  <section class="view" id="view-settings">
+    <button type="button" class="kue-text-btn kue-zurueck" onclick="switchTab('mehr')">‹ Mehr</button>
+    <h1 class="large-title">Einstellungen</h1>
+
+    <h2 class="group-title">Warnungen</h2>
+    <div class="card setting-card">
+      <h3>Mitteilungen bei Rückrufen</h3>
+      <p>Wird Ware aus dem Bestand zurückgerufen, kommt eine Mitteilung, auch wenn die App geschlossen ist.</p>
+      <button class="primary" id="btn-push" onclick="enablePush()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+        Warnungen aktivieren
+      </button>
+      <div id="push-status" class="backend-status" style="margin-top:12px;"></div>
+    </div>
+
+    <h2 class="group-title">Darstellung</h2>
+    <div class="card setting-card">
+      <h3>Textgröße</h3>
+      <p>Macht Schrift und Knöpfe in der ganzen App größer.</p>
+      <div class="segmented" role="radiogroup" aria-label="Textgröße">
+        <button role="radio" data-groesse="normal" onclick="textgroesseWaehlen('normal')"><span style="font-size:15px">A</span> Normal</button>
+        <button role="radio" data-groesse="gross" onclick="textgroesseWaehlen('gross')"><span style="font-size:18px">A</span> Groß</button>
+        <button role="radio" data-groesse="sehr-gross" onclick="textgroesseWaehlen('sehr-gross')"><span style="font-size:21px">A</span> Sehr groß</button>
+      </div>
+    </div>
+
+    <!-- Schutzcheck: Personengruppen.
+         Die Auswahl bleibt in localStorage und wird nie an den Server
+         geschickt – sie wäre ein Gesundheitsdatum. -->
+    <h2 class="group-title">Schutzcheck</h2>
+    <div class="card setting-card">
+      <h3>Wie streng soll bewertet werden?</h3>
+      <p>Die Ampel richtet sich nach der strengsten gewählten Gruppe. Besprich die Auswahl mit deinem Behandlungsteam.</p>
+      <div id="schutzcheck-einstellung"></div>
+    </div>
+
+    <!-- Was gespeichert wird, in Worten, die auch stimmen: Der Server muss die
+         Produkte kennen, sonst kann er bei einem Rückruf nicht warnen, während
+         die App geschlossen ist. Die Erkrankung erfährt er nie. -->
+    <h2 class="group-title">Datenschutz</h2>
+    <div class="card setting-card">
+      <h3>Deine Daten</h3>
+      <ul class="daten-liste">
+        <li class="ja">Erfasste Produkte (Barcode, Name, Datum, Charge) unter einer zufälligen Gerätekennung – nur so kann dich eine Warnung erreichen.</li>
+        <li class="nein">Kein Name, keine E-Mail, keine Adresse.</li>
+        <li class="nein">Keine Diagnose. Schutzcheck, Name und Textgröße bleiben auf diesem Gerät.</li>
+        <li class="ja">Einkäufe werden zwei Monate nach dem Mindesthaltbarkeitsdatum automatisch gelöscht.</li>
+      </ul>
+      <button class="btn btn-danger" id="btn-daten-loeschen" onclick="datenLoeschen()">Alle meine Daten löschen</button>
+      <div id="loesch-status" class="backend-status" style="margin-top:12px;" hidden></div>
+    </div>
+
+    <!-- Abmelden, Erinnerung, Zurücksetzen: nur Küchenleitung (kueche.js) -->
+    <div id="kue-einstellungen"></div>
+
+    <p class="impressum">Angelus Vit ersetzt keine ärztliche Beratung. Rückrufdaten: lebensmittelwarnung.de (Bund und Länder). Produktdaten: Open Food Facts.</p>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Hauptnavigation">
+  <div class="nav-brand brand">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+    <span>Angelus Vit<small>Lebensmittel-Sicherheit</small></span>
+  </div>
+  <button class="active" id="tab-kueche" onclick="switchTab('kueche')" aria-current="page">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l1.5 1.5L8 5M4 12.5L5.5 14 8 11.5M4 19l1.5 1.5L8 18M12 6h8M12 12.5h8M12 19h8"/></svg>
+      <span class="nav-badge" id="nav-badge" hidden></span>
+    </span>
+    <span class="nav-label">Heute</span>
+  </button>
+  <button id="tab-scan" onclick="switchTab('scan')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/></svg>
+    </span>
+    <span class="nav-label">Annahme</span>
+  </button>
+  <button id="tab-products" onclick="switchTab('products')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg>
+    </span>
+    <span class="nav-label">Bestand</span>
+  </button>
+  <button id="tab-mehr" onclick="switchTab('mehr')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <span class="nav-badge ruhig" id="nav-badge-mehr" hidden></span>
+    </span>
+    <span class="nav-label">Mehr</span>
+  </button>
+</nav>
+
+<!-- Schutzcheck: Ampel aus Sicherheitsengine und Regelkatalog (safety/).
+     Wird im Browser berechnet; Personengruppen verlassen das Gerät nicht.
+     Muss vor dem Hauptskript stehen, damit window.Schutzcheck verfügbar ist. -->
+<script src="gs1.js"></script>
+<script src="mhd-scan.js"></script>
+<script src="licht.js"></script>
+<script src="safety/rueckrufStand.js"></script>
+<script src="safety/safetyEngine.js"></script>
+<script src="safety/haltbarkeit.js"></script>
+<script src="schutzcheck.js"></script>
+<script src="bestaetigung.js"></script>
+
+<script type="module">
+  // Stärkere Erkennungs-Engine: ZXing-C++ als WebAssembly, eingebunden über
+  // die BarcodeDetector-Polyfill. Deutlich treffsicherer bei 1D-Barcodes (EAN)
+  // als die reine JavaScript-Portierung.
+  import { BarcodeDetector } from "https://fastly.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.min.js";
+  window.__BarcodeDetector = BarcodeDetector;
+  window.dispatchEvent(new Event('barcode-engine-ready'));
+</script>
+<script src="scanner.js"></script>
+<script src="app-kern.js"></script>
+<script src="verzehr.js"></script>
+<script src="lager.js"></script>
+<script src="kueche-daten.js"></script>
+<script src="menge.js"></script>
+<script src="bilder.js"></script>
+<script src="fenster.js"></script>
+<script src="fotos.js"></script>
+<script src="annahme.js"></script>
+<script src="lieferschein.js"></script>
+<script src="reklamation.js"></script>
+<script src="kueche.js"></script>
+<script src="mindest.js"></script>
+<script src="bestand.js"></script>
+<script src="kueche-app.js"></script>
+
+</body>
+</html>

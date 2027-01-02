@@ -1,273 +1,21 @@
-<!doctype html>
-<html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<script src="basis.js"></script>
-<title>Einkauf erfassen – Angelus Vit</title>
-<meta name="theme-color" content="#F7F7F5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121414" media="(prefers-color-scheme: dark)">
-<style>
-  /* Geführter Durchlauf: ein Schritt, eine Anweisung, ein Handgriff.
-     Trägt die Packung einen GS1-Code, entfällt der zweite Schritt – dann
-     stehen Charge und Haltbarkeitsdatum schon im Code. */
-  :root{
-    /* Farben wie index.html, siehe CLAUDE.md (Petrol, Off-White, Anthrazit) */
-    --grund:#F7F7F5; --karte:#FFFFFF; --tinte:#1C1E1F; --weich:#3F4446;
-    --leise:#5C6166; --linie:#E3E3DF; --linie-stark:#C4C6C2;
-    --gruen:#1F5C56; --gruen-tief:#174843; --gruen-zart:#E6EFEE; --link:#1F5C56;
-    --signal:#B3261E; --gelb:#9A6A0B;
-    --scan-linie:#8FD3FF;   /* nur auf dem dunklen Kamerabild */
-    --schatten:0 1px 2px rgba(28,30,31,.06);
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark){
-    :root:not([data-theme="light"]){
-      --grund:#121414; --karte:#1C1F1F; --tinte:#E8EAE8; --weich:#C4C9C7;
-      --leise:#A3A9A7; --linie:#2C3130; --linie-stark:#454B4A;
-      --gruen:#2E7A71; --gruen-tief:#276A62; --gruen-zart:#1D302E; --link:#8CCBC1;
-      --signal:#E5675E; --gelb:#D9A441;
-      --schatten:0 1px 2px rgba(0,0,0,.3);
-      color-scheme: dark;
-    }
-  }
-  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html{ -webkit-text-size-adjust:100%; touch-action:manipulation; }
-  html[data-textgroesse="gross"] body{ zoom:1.12; }
-  html[data-textgroesse="sehr-gross"] body{ zoom:1.25; }
-  body{
-    margin:0; background:var(--grund); color:var(--tinte);
-    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    font-size:17px; line-height:1.47; -webkit-font-smoothing:antialiased;
-  }
-  header{
-    position:sticky; top:0; z-index:5;
-    display:flex; align-items:center; gap:8px;
-    padding:calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
-    background:var(--grund); border-bottom:1px solid var(--linie);
-  }
-  header a{
-    display:inline-flex; align-items:center; gap:4px; min-height:44px; padding:0 8px;
-    color:var(--link); font-size:17px; text-decoration:none; font-weight:500;
-  }
-  header a svg{ width:22px; height:22px; }
-  h1{ font-size:32px; line-height:1.15; font-weight:750; letter-spacing:-.025em; margin:4px 4px 18px; }
-  @media (min-width:600px){ h1{ font-size:36px; } }
-
-  main{ max-width:640px; margin:0 auto;
-        padding:0 max(20px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
-  .karte{ background:var(--karte); border-radius:20px; padding:20px;
-          margin-bottom:14px; box-shadow:var(--schatten); }
-
-  .schritt{ display:flex; align-items:center; gap:11px; margin-bottom:12px; }
-  .schritt-nr{
-    width:36px; height:36px; flex:0 0 auto; border-radius:50%;
-    background:var(--gruen); color:#fff; display:flex; align-items:center;
-    justify-content:center; font-weight:700; font-size:17px;
-  }
-  .schritt-text{ font-size:28px; font-weight:750; letter-spacing:-.02em; line-height:1.2; }
-  .fortschritt{ font-size:15px; font-weight:600; color:var(--leise); margin:0 0 6px 47px; min-height:1.3em; }
-  .schritt-hilfe{ font-size:16px; color:var(--leise); margin:0 0 16px 47px; }
-
-  #buehne{ position:relative; border-radius:16px; overflow:hidden;
-           background:#000; display:none; }
-  /* Kleiner gehalten, damit Anweisung, Kamerabild und die Knöpfe darunter
-     zusammen auf den Bildschirm passen */
-  #buehne video{ width:100%; display:block; height:30vh; max-height:30vh; object-fit:cover; }
-  #arbeit{ scroll-margin-top:calc(64px + env(safe-area-inset-top)); }
-  #pruefen .reihe{ scroll-margin-bottom:20px; }
-  #rahmen{
-    position:absolute; left:10%; right:10%; top:32%; height:30%;
-    border:2.5px solid #fff; border-radius:7px; display:none;
-    box-shadow:0 0 0 9999px rgba(0,0,0,.42);
-  }
-  #rahmen span{
-    position:absolute; left:0; right:0; bottom:-27px; text-align:center;
-    color:#fff; font-size:12.5px; text-shadow:0 1px 3px #000;
-  }
-  /* forwards: sonst springt die Fläche nach der Animation auf volle
-     Deckkraft zurück und bleibt als weißer Schleier über dem Bild liegen. */
-  #buehne.blitz::after{ content:""; position:absolute; inset:0;
-    background:#fff; animation:blitz .22s ease-out forwards; }
-  @keyframes blitz{ from{opacity:.8} to{opacity:0} }
-
-  /* Feine Scan-Linie im Leseband; beim Datum nur innerhalb des Rahmens */
-  #scan-linie{ position:absolute; left:10%; right:10%; height:1px; top:22%;
-    background:var(--scan-linie); opacity:.9; pointer-events:none;
-    animation:scanlinie 2.2s ease-in-out infinite alternate; }
-  #buehne.datum #scan-linie{ animation-name:scanlinie-datum; }
-  @keyframes scanlinie{ from{top:22%} to{top:78%} }
-  @keyframes scanlinie-datum{ from{top:34%} to{top:60%} }
-  @media (prefers-reduced-motion: reduce){ #scan-linie{ animation:none; top:50%; } }
-
-  #licht{ position:absolute; top:10px; right:10px; width:auto; min-height:44px; padding:0 14px;
-    border-radius:22px; background:rgba(0,0,0,.55); border:1.5px solid rgba(255,255,255,.55);
-    color:#fff; font-size:15px; display:inline-flex; align-items:center; gap:6px; z-index:2; }
-  #licht[hidden]{ display:none; }
-  #licht svg{ width:20px; height:20px; }
-  #licht[aria-pressed="true"]{ background:#fff; color:var(--tinte); border-color:#fff; }
-
-  button{
-    font:inherit; font-size:17px; font-weight:600; cursor:pointer;
-    border-radius:14px; padding:14px 18px; min-height:52px;
-    border:1.5px solid var(--linie-stark); background:transparent; color:var(--link); width:100%;
-    transition:transform .08s ease;
-  }
-  button:active{ transform:scale(.98); }
-  button.haupt{ background:var(--gruen); border-color:var(--gruen); color:#fff; }
-  button.fertig{ margin-top:14px; min-height:60px; font-size:18px; color:var(--tinte); border-width:2px; }
-  button.fertig small{ display:block; font-size:14px; font-weight:500; color:var(--leise); }
-
-  /* Zusammenfassung am Ende */
-  .zus-kopf{ font-size:26px; font-weight:750; letter-spacing:-.02em; margin:0 0 6px; }
-  .zus-text{ font-size:17px; margin:0 0 16px; }
-  .zus-zahlen{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 0 16px; }
-  .zus-zahlen div{ border:1px solid var(--linie); border-radius:14px; padding:10px; }
-  .zus-zahlen b{ display:block; font-size:26px; line-height:1.1; }
-  .zus-zahlen span{ font-size:13px; color:var(--leise); }
-  #zus-liste{ max-height:none; }
-  #zus-liste li{ border-left:4px solid var(--linie-stark); }
-  #zus-liste li.ok{ border-left-color:var(--gruen); }
-  #zus-liste li.ask{ border-left-color:var(--gelb); }
-  #zus-liste li.warn{ border-left-color:var(--signal); }
-  #zus-liste .zeile{ display:block; color:var(--tinte); font-size:15px; margin-top:3px; }
-  #zus-liste .zeile.warn{ color:var(--signal); font-weight:600; }
-  .zus-fuss{ font-size:13px; color:var(--leise); margin:14px 0; }
-  .reihe{ display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
-  .reihe button{ flex:1 1 140px; }
-
-  label{ display:block; font-size:15px; font-weight:600; margin:0 0 8px 2px; }
-  input{
-    font:inherit; font-size:17px; width:100%; min-height:52px; padding:13px 16px; border-radius:14px;
-    border:1.5px solid var(--linie-stark); background:var(--karte);
-    color:var(--tinte); margin-bottom:18px;
-  }
-  input:focus{ outline:none; border-color:var(--link);
-    box-shadow:0 0 0 4px color-mix(in srgb, var(--link) 18%, transparent); }
-  input.gefunden{ border-color:var(--gruen); background:var(--gruen-zart); }
-
-  .herkunft{
-    display:none; font-size:15px; margin:0 0 16px; padding:12px 14px;
-    border-radius:14px; background:var(--gruen-zart); color:var(--link);
-  }
-  .status{ font-size:15px; color:var(--leise); margin:10px 0 0; min-height:1.4em; }
-  .status.arbeitet{ color:var(--gelb); }
-  .status.fehler{ color:var(--signal); }
-
-  .zaehler{ display:flex; gap:18px; align-items:baseline; }
-  .zahl{ font-size:34px; font-weight:750; color:var(--link); line-height:1; }
-  .zahl-label{ font-size:16px; color:var(--leise); }
-  ul{ list-style:none; margin:12px 0 0; padding:0; display:flex;
-      flex-direction:column; gap:7px; max-height:260px; overflow-y:auto; }
-  li{ border:1px solid var(--linie); border-radius:14px; padding:12px 14px;
-      font-size:15px; }
-  li b{ display:block; font-size:17px; font-weight:600; }
-  li span{ color:var(--leise); font-size:14px; }
-
-  .quote{ margin-top:12px; padding-top:11px; border-top:1px solid var(--linie);
-          font-size:14px; color:var(--leise); }
-  .quote b{ color:var(--tinte); }
-
-  @media (prefers-reduced-motion: reduce){ *{ animation:none !important; } }
-</style>
-</head>
-<body>
-
-<header>
-  <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</a>
-</header>
-
-<main>
-  <h1>Einkauf erfassen</h1>
-
-  <div class="karte" id="arbeit">
-    <p class="fortschritt" id="fortschritt"></p>
-    <div class="schritt">
-      <div class="schritt-nr" id="nr">1</div>
-      <div class="schritt-text" id="anweisung" aria-live="assertive">Bereit für deinen Einkauf</div>
-    </div>
-    <p class="schritt-hilfe" id="hilfe">
-      Nimm den Einkauf auf den Tisch. Du gehst Produkt für Produkt durch —
-      die App sagt dir jedes Mal, was als Nächstes dran ist.
-    </p>
-
-    <div id="buehne">
-      <div id="halter"></div>
-      <div id="rahmen"><span>Datum in den Rahmen halten</span></div>
-      <span id="scan-linie" aria-hidden="true"></span>
-      <button type="button" id="licht" hidden aria-pressed="false" aria-label="Licht einschalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8v4l-2 4v11a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6z"/><path d="M8 6h8M12 13v2"/></svg><span data-licht-text>Licht an</span></button>
-    </div>
-
-    <div id="pruefen" hidden>
-      <div class="herkunft" id="herkunft"></div>
-      <label for="feld-name">Produkt</label>
-      <input id="feld-name" placeholder="wird geladen …">
-      <label for="feld-mhd">Mindesthaltbarkeitsdatum</label>
-      <input id="feld-mhd" inputmode="numeric" placeholder="TT.MM.JJJJ">
-      <label for="feld-charge">Chargennummer, falls vorhanden</label>
-      <input id="feld-charge" placeholder="steht selten auf der Packung">
-      <div class="reihe">
-        <button class="haupt" id="btn-uebernehmen">Übernehmen</button>
-        <button id="btn-verwerfen">Verwerfen</button>
-      </div>
-    </div>
-
-    <div class="reihe" id="knoepfe">
-      <button class="haupt" id="btn-start">Kamera starten</button>
-      <button id="btn-ueberspringen" hidden>Datum eintippen</button>
-      <button id="btn-barcode-tippen" hidden>Barcode eintippen</button>
-    </div>
-    <!-- Ohne Kamera: Barcode von Hand, danach geht es normal weiter -->
-    <form id="manuell" hidden>
-      <label for="feld-barcode">Barcode von der Packung</label>
-      <input id="feld-barcode" inputmode="numeric" autocomplete="off" placeholder="z. B. 4311501867658">
-      <button type="submit">Weiter</button>
-    </form>
-    <!-- Immer erreichbar, sobald die Kamera läuft oder etwas erfasst ist:
-         beendet das Scannen und führt zu den Produkten. -->
-    <button id="btn-fertig" class="fertig" hidden>Einkauf vollständig gescannt</button>
-
-    <p class="status" id="status"></p>
-  </div>
-
-  <div class="karte">
-    <div class="zaehler">
-      <span class="zahl" id="anzahl">0</span>
-      <span class="zahl-label">Produkte erfasst</span>
-    </div>
-    <ul id="liste"></ul>
-  </div>
-
-  <!-- Zusammenfassung: erscheint, wenn der Einkauf vollständig gescannt ist -->
-  <div class="karte" id="zusammenfassung" hidden aria-live="polite">
-    <h2 class="zus-kopf" id="zus-kopf">Dein Einkauf ist erfasst</h2>
-    <p class="zus-text" id="zus-text"></p>
-    <div class="zus-zahlen" id="zus-zahlen"></div>
-    <ul id="zus-liste"></ul>
-    <p class="zus-fuss">Unterstützendes Sicherheitstool – ersetzt keine individuelle ärztliche, apothekerische oder ernährungstherapeutische Beratung. Bei Fragen sprich mit deinem Behandlungsteam.</p>
-    <div class="reihe">
-      <button class="haupt" id="btn-zu-produkten">Zu meinen Produkten</button>
-      <button id="btn-noch-einer">Weiteren Einkauf erfassen</button>
-    </div>
-  </div>
-
-</main>
-
-<script src="safety/safetyEngine.js"></script>
-<script src="safety/haltbarkeit.js"></script>
-<script src="gs1.js"></script>
-<script src="mhd-scan.js"></script>
-<script src="licht.js"></script>
-<script src="bestaetigung.js"></script>
-
-<!-- Code-Erkennung: dieselbe Engine wie in der App -->
-<script type="module">
-  import { BarcodeDetector } from "https://fastly.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.min.js";
-  window.__BarcodeDetector = BarcodeDetector;
-  window.dispatchEvent(new Event('barcode-bereit'));
-</script>
-
-<script>
+/* Angelus Vit – geführte Erfassung eines ganzen Einkaufs (beide Apps).
+ *
+ * Unterschiede liefert das Objekt "ErfassungApp", das jede App vorher lädt:
+ *   aufgenommenText          Bestätigung nach jedem Produkt
+ *   fertigText               Überschrift der Zusammenfassung
+ *   texte                    bereit, bereitHilfe, vollstaendig, wirdGeprueft
+ *   schrittGewechselt(s)     'aus' | 'barcode' | 'mhd' | 'pruefen'
+ *   schonErfasst(weiter)     Barcode ist in diesem Durchgang schon erfasst;
+ *                            weiter() nimmt ihn als eigenen Posten auf
+ *   felderZeigen(barcode)    die Angaben werden zur Bestätigung gezeigt
+ *   eingabenPruefen()        eigene Felder gültig? false hält "Übernehmen" an
+ *   ergaenzen(eintrag, mhd)  Eintrag ergänzen, bevor er gespeichert wird; false
+ *                            nimmt ihn nicht in die Produktliste auf.
+ *                            eintrag.verpackungBeschaedigt geht in den Schutzcheck
+ *   gespeichert(eintrag)     gespeichert; gibt '' zurück oder eine Meldung, dann
+ *                            wird der Eintrag wieder herausgenommen
+ *   zusatz(eintrag)          weitere Angabe für die Listen oder ''
+ */
 (function(){
   'use strict';
 
@@ -292,28 +40,6 @@
 
   var el = function(id){ return document.getElementById(id); };
 
-  // Küchen-Modus: nur mit gültiger Anmeldung (sonst zur Anmeldung in der App)
-  function kuechenPerson(){
-    try {
-      if (localStorage.getItem('angelusvit.modus') !== 'kueche') return null;
-      var d = JSON.parse(localStorage.getItem('angelusvit.kueche'));
-      var s = JSON.parse(sessionStorage.getItem('angelusvit.kueche.sitzung'));
-      if (!d || !s) return null;
-      if (Date.now() - (s.zuletzt || 0) > (d.abmeldenNachMin || 10) * 60000) return null;
-      var p = d.team.filter(function(t){ return t.id === s.personId; })[0];
-      return p ? p.name : null;
-    } catch (e) { return null; }
-  }
-  try {
-    if (localStorage.getItem('angelusvit.modus') === 'kueche' && !kuechenPerson()) location.replace('index.html');
-  } catch (e) {}
-  // Bedienung hier zählt als Aktivität, damit die Anmeldung nicht abläuft
-  document.addEventListener('pointerdown', function(){
-    try {
-      var s = JSON.parse(sessionStorage.getItem('angelusvit.kueche.sitzung'));
-      if (s) { s.zuletzt = Date.now(); sessionStorage.setItem('angelusvit.kueche.sitzung', JSON.stringify(s)); }
-    } catch (e) {}
-  }, { passive:true });
   var licht = window.KameraLicht ? KameraLicht.knopfVerbinden(el('licht'), function(){ return stream; }) : null;
 
   function lade(schluessel, standard){
@@ -341,8 +67,8 @@
   // Eine Anweisung pro Schritt, groß und eindeutig. Ruhig formuliert,
   // ohne Ausrufezeichen (CLAUDE.md).
   var TEXTE = {
-    aus:     { nr:'1', an:'Bereit für deinen Einkauf',
-               hilfe:'Leg den Einkauf auf den Tisch. Die App führt dich Produkt für Produkt: erst der Barcode, dann das Haltbarkeitsdatum. Tippe auf „Kamera starten“.' },
+    aus:     { nr:'1', an:ErfassungApp.texte.bereit,
+               hilfe:ErfassungApp.texte.bereitHilfe },
     barcode: { nr:'1', an:'Scanne jetzt den Barcode.',
                hilfe:'Halte den Strichcode des Produkts vor die Kamera. Er wird von selbst erkannt.' },
     mhd:     { nr:'2', an:'Scanne jetzt das Haltbarkeitsdatum (MHD).',
@@ -358,7 +84,7 @@
     var naechstes = s === 'barcode' && erfasst.length;
     el('anweisung').textContent = naechstes ? 'Scanne jetzt den Barcode des nächsten Produkts.' : t.an;
     el('hilfe').textContent = naechstes
-      ? 'Oder tippe unten auf „Einkauf vollständig gescannt“, wenn alles erfasst ist.'
+      ? 'Oder tippe unten auf „' + ErfassungApp.texte.vollstaendig + '“, wenn alles erfasst ist.'
       : t.hilfe;
     el('fortschritt').textContent = s === 'aus' ? ''
       : 'Produkt ' + (erfasst.length + 1) + ' · Schritt ' + t.nr + ' von 3';
@@ -380,6 +106,7 @@
     el('btn-barcode-tippen').hidden = !ohneProdukt;
     if (!ohneProdukt) el('manuell').hidden = true;
     if (s !== 'mhd') setStatus('');
+    ErfassungApp.schrittGewechselt(s);
   }
 
   // "Fertig" zeigt, solange die Kamera läuft oder schon etwas erfasst ist.
@@ -387,7 +114,7 @@
     var k = el('btn-fertig');
     k.hidden = (schritt === 'aus' && !erfasst.length);
     k.innerHTML = erfasst.length
-      ? 'Einkauf vollständig gescannt<small>' + erfasst.length + (erfasst.length === 1 ? ' Produkt' : ' Produkte') + ' erfasst – weiter zur Übersicht</small>'
+      ? ErfassungApp.texte.vollstaendig + '<small>' + erfasst.length + (erfasst.length === 1 ? ' Produkt' : ' Produkte') + ' erfasst – weiter zur Übersicht</small>'
       : 'Scannen beenden';
   }
 
@@ -511,14 +238,15 @@
   /* Der eine Ort, an dem sich entscheidet, wie viel Arbeit noch bleibt:
      Steckt im Code bereits das Haltbarkeitsdatum, ist das Produkt fertig
      erfasst. Sonst geht es wie bisher weiter zum Abscannen des Datums. */
-  function codeErkannt(roh){
+  function codeErkannt(roh, nochmal){
     var gs1 = (window.GS1 && window.GS1.lies) ? window.GS1.lies(roh) : null;
 
     var barcode = gs1 ? gs1.ean : roh.replace(/\D/g, '');
     if (!barcode || barcode.length < 8) return;
 
-    if (erfasst.some(function(p){ return p.barcode === barcode; })) {
+    if (!nochmal && erfasst.some(function(p){ return p.barcode === barcode; })) {
       setStatus('Dieses Produkt ist schon erfasst.', 'arbeitet');
+      ErfassungApp.schonErfasst(function(){ if (schritt === 'barcode' || schritt === 'aus') codeErkannt(roh, true); });
       return;
     }
 
@@ -616,6 +344,7 @@
     var text = HERKUNFT_TEXT[aktuell.herkunft] || '';
     hinweis.textContent = text;
     hinweis.style.display = text ? 'block' : 'none';
+    ErfassungApp.felderZeigen(aktuell.barcode);
 
     zeigeSchritt('pruefen');
     // Barcode und Datum sind da: Eingaben und "Übernehmen" ins Bild holen
@@ -652,10 +381,17 @@
   });
 
   el('btn-uebernehmen').addEventListener('click', function(){
-    if (!aktuell) return;
+    if (!aktuell || !ErfassungApp.eingabenPruefen()) return;
     var name   = el('feld-name').value.trim();
     var mhd    = el('feld-mhd').value.trim();
     var charge = el('feld-charge').value.trim();
+
+    // Zuerst auf dem Gerät speichern. Klappt das nicht, bleibt das Produkt
+    // stehen und gilt nicht als erfasst.
+    var eintrag = lokalAnlegen(aktuell.barcode, name, mhd, charge);
+    if (!eintrag) { setStatus(Ablage.FEHLER, 'fehler'); return; }
+    var hinweis = ErfassungApp.gespeichert(eintrag);
+    if (hinweis) { lokalEntfernen(eintrag.id); setStatus(hinweis, 'fehler'); return; }
 
     // Zählwerk: woher kam das Datum, und musste der Mensch nachbessern?
     messung.gesamt++;
@@ -669,19 +405,17 @@
     erfasst.unshift({
       barcode: aktuell.barcode,
       name: name || 'Unbekanntes Produkt',
-      mhd: mhd, charge: charge, herkunft: aktuell.herkunft
+      mhd: mhd, charge: charge, herkunft: aktuell.herkunft, zusatz: ErfassungApp.zusatz(eintrag)
     });
     zeichne();
     // Rückruf und Schutzcheck laufen im Hintergrund, während schon das
     // nächste Produkt gescannt wird. Die Zusammenfassung wartet darauf.
     var posten = erfasst[0];
-    posten.pruefung = speichern(aktuell.barcode, name, mhd, charge)
-      .then(function(eintrag){ return pruefen(posten, eintrag); });
+    posten.pruefung = (eintrag.id ? anServer(eintrag, aktuell.barcode, name, mhd, charge) : Promise.resolve())
+      .then(function(){ return pruefen(posten, eintrag); });
     if (window.Bestaetigung) {
-      var kueche = false;
-      try { kueche = localStorage.getItem('angelusvit.modus') === 'kueche'; } catch (e) {}
-      Bestaetigung.zeigen({ name: name || 'Unbekanntes Produkt', zeile: mhd ? 'MHD ' + mhd : '',
-                            ziel: kueche ? 'kueche' : 'privat', dauer: 2500 });
+      Bestaetigung.zeigen({ name: name || 'Unbekanntes Produkt', zeile: [mhd ? 'MHD ' + mhd : '', posten.zusatz].filter(Boolean).join(' · '),
+                            zielText: ErfassungApp.aufgenommenText, dauer: 2500 });
     }
     neuesProdukt();
     // Zurück zur ersten Ansicht: Schritt 1, Kamerabild, "Barcode eintippen"
@@ -690,17 +424,19 @@
 
   // In dieselbe Produktliste schreiben, die die App unter "Produkte" zeigt.
   function lokalMerken(eintrag){
-    try {
-      var liste = JSON.parse(localStorage.getItem('angelus-products')) || [];
-      if (!Array.isArray(liste)) liste = [];
-      var maxId = liste.reduce(function(m, p){ return Math.max(m, Number(p.id) || 0); }, 0);
-      eintrag.id = maxId + 1;
-      liste.unshift(eintrag);
-      localStorage.setItem('angelus-products', JSON.stringify(liste));
-    } catch (e) {}
+    var liste = Ablage.produkte();
+    eintrag.id = liste.reduce(function(m, p){ return Math.max(m, Number(p.id) || 0); }, 0) + 1;
+    liste.unshift(eintrag);
+    return Ablage.produkteSichern(liste);
   }
 
-  async function speichern(barcode, name, mhd, charge){
+  function lokalEntfernen(id){
+    if (id) Ablage.produkteSichern(Ablage.produkte().filter(function(p){ return p.id !== id; }));
+  }
+
+  // Gibt den gespeicherten Eintrag zurück oder null. Nicht aufgenommene
+  // Einträge (ergaenzen gibt false zurück) haben keine id.
+  function lokalAnlegen(barcode, name, mhd, charge){
     var eintrag = {
       barcode: barcode || '–', name: name || 'Unbekanntes Produkt',
       charge: charge || '–', mhd: mhd || '–', status: 'ungeprueft',
@@ -709,18 +445,11 @@
     };
     // Haltbarkeit: zunächst nach dem Namen, nach der Prüfung mit Kategorien
     if (window.Haltbarkeit) eintrag.gruppe = Haltbarkeit.ermitteln({ name: name }, Haltbarkeit.konfig());
-    var wer = kuechenPerson();
-    if (wer) {
-      eintrag.erfasstVon = wer;
-      // Ins Küchenprotokoll (bleibt auf dem Gerät)
-      try {
-        var prot = JSON.parse(localStorage.getItem('angelusvit.kueche.protokoll')) || [];
-        prot.unshift({ zeit: new Date().toISOString(), person: wer, rolle: '', typ: 'pruefung',
-                       text: eintrag.name + (mhd ? ', MHD ' + mhd : '') + ' – beim Einkauf erfassen aufgenommen' });
-        if (prot.length > 3000) prot.length = 3000;
-        localStorage.setItem('angelusvit.kueche.protokoll', JSON.stringify(prot));
-      } catch (e) {}
-    }
+    if (ErfassungApp.ergaenzen(eintrag, mhd) === false) return eintrag;
+    return lokalMerken(eintrag) ? eintrag : null;
+  }
+
+  async function anServer(eintrag, barcode, name, mhd, charge){
     try {
       var res = await fetch(API + '/api/purchases', {
         method:'POST', headers:{ 'Content-Type':'application/json' },
@@ -731,10 +460,11 @@
         })
       });
       var data = await res.json();
-      if (data && data.purchase) eintrag.serverId = data.purchase.id;
+      if (data && data.purchase) {
+        eintrag.serverId = data.purchase.id;
+        lokalAktualisieren(eintrag.id, { serverId: eintrag.serverId });
+      }
     } catch (e) { /* offline – der Eintrag bleibt wenigstens auf dem Gerät */ }
-    lokalMerken(eintrag);
-    return eintrag;
   }
 
   // ------------------------------------------------------- Prüfen im Hintergrund
@@ -752,21 +482,12 @@
     catch (e) { return []; }
   }
 
-  // Gleiche Zuordnung wie in der App (index.html)
-  function listenStatus(s){
-    return s === 'treffer_bestaetigt' ? 'warn'
-      : s === 'rueckfrage' || s === 'nur_charge_hinweis' ? 'unklar'
-      : s === 'name_noetig' ? 'unbekannt' : 'safe';
-  }
-
   function lokalAktualisieren(id, felder){
-    try {
-      var liste = JSON.parse(localStorage.getItem('angelus-products')) || [];
-      var p = liste.filter(function(x){ return x.id === id; })[0];
-      if (!p) return;
-      Object.assign(p, felder);
-      localStorage.setItem('angelus-products', JSON.stringify(liste));
-    } catch (e) {}
+    var liste = Ablage.produkte();
+    var p = liste.filter(function(x){ return x.id === id; })[0];
+    if (!p) return;
+    Object.assign(p, felder);
+    if (!Ablage.produkteSichern(liste)) setStatus(Ablage.FEHLER, 'fehler');
   }
 
   async function pruefen(posten, eintrag){
@@ -777,10 +498,13 @@
         body: JSON.stringify({ barcode: posten.barcode, bezeichnung: name, mhd: posten.mhd,
                                charge: posten.charge, deviceId: geraetId() })
       });
+      if (!res.ok) throw new Error('Status ' + res.status);
       var data = await res.json();
-      posten.status = listenStatus(data.status);
+      var ergebnis = RueckrufStand.auswerten(data);
+      posten.status = ergebnis.status;
       posten.treffer = data.treffer || null;
       var felder = { status: posten.status };
+      if (posten.status === 'safe') felder.geprueftMit = data.datenStand;
       if (window.Haltbarkeit) {
         var prd = data.produkt || {};
         felder.gruppe = Haltbarkeit.ermitteln({ name: name || prd.name || data.name || '', kategorien: prd.kategorien || [] },
@@ -794,13 +518,14 @@
         var pr = data.produkt || {};
         posten.bericht = SafetyEngine.evaluate({
           product: { name: name || pr.name || '', kategorien: pr.kategorien || [], labels: pr.labels || [], zutaten: pr.zutaten || '' },
-          recallStatus: data.status === 'treffer_bestaetigt' ? 'active'
-            : posten.status === 'unklar' ? 'unclear' : posten.status === 'unbekannt' ? 'unknown' : 'clear',
-          recallCurrent: true,
+          recallStatus: ergebnis.recallStatus,
+          recallCurrent: ergebnis.recallCurrent,
           cohorts: kohorten(),
-          expiryText: posten.mhd || ''
+          expiryText: posten.mhd || '',
+          packagingDamage: !!(eintrag && eintrag.verpackungBeschaedigt)
         }, k);
         felder.ampel = posten.bericht.ampel;
+        if (posten.status === 'ungeprueft') felder.ampelNachAbgleich = posten.bericht.ampelNachAbgleich;
       }
       if (eintrag && eintrag.id) lokalAktualisieren(eintrag.id, felder);
     } catch (e) {
@@ -816,6 +541,7 @@
     warn:      ['warn','Betroffen – nicht verwenden'],
     unklar:    ['ask', 'Ähnliche Meldung – bitte in der App vergleichen'],
     unbekannt: ['ask', 'Produkt unbekannt – Rückruf nicht geprüft'],
+    ungeprueft: ['ask', RueckrufStand.TEXT + ' Die App holt das nach.'],
     offen:     ['ask', 'Noch nicht geprüft (keine Verbindung) – die App holt das nach']
   };
   var AMPEL_ZEILE = { green:['ok','Grün – Keine Warnzeichen erkannt'], yellow:['ask','Gelb – Vorsicht, bitte prüfen'], red:['warn','Rot – Nicht essen'] };
@@ -825,7 +551,7 @@
     document.querySelectorAll('main > .karte').forEach(function(k){ k.hidden = true; });
     var box = el('zusammenfassung');
     box.hidden = false;
-    el('zus-kopf').textContent = 'Einen Moment, dein Einkauf wird geprüft …';
+    el('zus-kopf').textContent = ErfassungApp.texte.wirdGeprueft;
     el('zus-text').textContent = '';
     el('zus-zahlen').innerHTML = '';
     el('zus-liste').innerHTML = '';
@@ -846,13 +572,15 @@
 
     var rueckrufe = posten.filter(function(x){ return x.p.status === 'warn'; }).length;
     var ohne = posten.filter(function(x){ return x.p.status === 'safe'; }).length;
+    var ungeprueft = posten.filter(function(x){ return ['warn','safe','unklar'].indexOf(x.p.status) === -1; }).length;
     var ansehen = posten.filter(function(x){ return x.stufe !== 'ok'; }).length;
-    var kueche = false;
-    try { kueche = localStorage.getItem('angelusvit.modus') === 'kueche'; } catch (e) {}
 
-    el('zus-kopf').textContent = kueche ? 'Wareneingang erfasst' : 'Dein Einkauf ist erfasst';
+    el('zus-kopf').textContent = ErfassungApp.fertigText;
     el('zus-text').textContent = rueckrufe
-      ? (rueckrufe === 1 ? 'Ein Produkt ist' : rueckrufe + ' Produkte sind') + ' von einem Rückruf betroffen. Bitte nicht verwenden und zur Seite legen. Details stehen unten und in der App.'
+      ? (rueckrufe === 1 ? 'Ein Produkt ist' : rueckrufe + ' Produkte sind') + ' von einem Rückruf betroffen. Bitte nicht verwenden und zur Seite legen. Details stehen unten und in der App.' +
+        (ungeprueft ? ' Bei ' + ungeprueft + ' weiteren konnten Rückrufe noch nicht geprüft werden.' : '')
+      : ungeprueft
+        ? 'Bei ' + ungeprueft + (ungeprueft === 1 ? ' Produkt' : ' Produkten') + ' konnten Rückrufe noch nicht geprüft werden. Das ist keine Entwarnung. Einzelheiten stehen unten.'
       : ansehen
         ? 'Kein Produkt ist von einem Rückruf betroffen. Bei ' + ansehen + (ansehen === 1 ? ' Produkt' : ' Produkten') + ' gibt es einen Hinweis – sieh sie dir unten kurz an.'
         : 'Kein Produkt ist von einem Rückruf betroffen, und der Schutzcheck hat keine Warnzeichen erkannt.';
@@ -862,7 +590,7 @@
       '<div><b>' + ansehen + '</b><span>bitte ansehen</span></div>';
     el('zus-liste').innerHTML = posten.map(function(x){
       return '<li class="' + x.stufe + '"><b>' + schuetze(x.p.name) + '</b>' +
-        '<span>' + (x.p.mhd ? 'MHD ' + schuetze(x.p.mhd) : 'ohne Datum') + '</span>' +
+        '<span>' + (x.p.mhd ? 'MHD ' + schuetze(x.p.mhd) : 'ohne Datum') + (x.p.zusatz ? ' · ' + schuetze(x.p.zusatz) : '') + '</span>' +
         '<span class="zeile ' + x.r[0] + '">Rückruf: ' + schuetze(x.r[1]) + '</span>' +
         (x.a ? '<span class="zeile">Schutzcheck: ' + schuetze(x.a[1]) +
           (x.p.bericht.ampel !== 'green' && !/^nicht essen/i.test(x.p.bericht.actionDe) ? ' – ' + schuetze(x.p.bericht.actionDe) : '') + '</span>' : '') +
@@ -879,7 +607,7 @@
     el('anzahl').textContent = erfasst.length;
     fertigKnopf();
     el('liste').innerHTML = erfasst.map(function(p){
-      var zusatz = [p.mhd && 'MHD ' + p.mhd, p.charge && 'Charge ' + p.charge]
+      var zusatz = [p.zusatz, p.mhd && 'MHD ' + p.mhd, p.charge && 'Charge ' + p.charge]
         .filter(Boolean).join(' · ') || 'kein Datum';
       return '<li><b>' + schuetze(p.name) + '</b><span>' +
              schuetze(p.barcode) + ' · ' + schuetze(zusatz) +
@@ -913,7 +641,3 @@
   zeigeSchritt('aus');
   zeichne();
 })();
-</script>
-
-</body>
-</html>

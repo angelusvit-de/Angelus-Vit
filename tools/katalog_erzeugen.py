@@ -1,5 +1,5 @@
 # Quelle des Regelkatalogs. Nach Änderungen neu erzeugen, nie die JSON von Hand bearbeiten.
-"""Erzeugt public/safety/rulesCatalog.json aus der freigegebenen Matrix.
+"""Erzeugt kern/web/safety/rulesCatalog.json aus der freigegebenen Matrix.
 
 Stufen-Codes je Kohorte in der Reihenfolge
 chemo, transplant, biologics, hiv/pid, pregnancy, elderly:
@@ -282,4 +282,4 @@ KATALOG = {
 
 json.dump(KATALOG, open(sys.argv[1], 'w'), ensure_ascii=False, indent=1)
 print(len(R), 'Regeln')
-# Aufruf: python3 tools/katalog_erzeugen.py public/safety/rulesCatalog.json
+# Aufruf: python3 tools/katalog_erzeugen.py kern/web/safety/rulesCatalog.json
