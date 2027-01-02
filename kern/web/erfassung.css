@@ -1,0 +1,162 @@
+/* Angelus Vit – geführte Erfassung (beide Apps) */
+/* Geführter Durchlauf: ein Schritt, eine Anweisung, ein Handgriff.
+   Trägt die Packung einen GS1-Code, entfällt der zweite Schritt – dann
+   stehen Charge und Haltbarkeitsdatum schon im Code. */
+:root{
+  /* Farben wie index.html, siehe CLAUDE.md (Petrol, Off-White, Anthrazit) */
+  --grund:#F7F7F5; --karte:#FFFFFF; --tinte:#1C1E1F; --weich:#3F4446;
+  --leise:#5C6166; --linie:#E3E3DF; --linie-stark:#C4C6C2;
+  --gruen:#1F5C56; --gruen-tief:#174843; --gruen-zart:#E6EFEE; --link:#1F5C56;
+  --signal:#B3261E; --gelb:#9A6A0B;
+  --scan-linie:#8FD3FF;   /* nur auf dem dunklen Kamerabild */
+  --schatten:0 1px 2px rgba(28,30,31,.06);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --grund:#121414; --karte:#1C1F1F; --tinte:#E8EAE8; --weich:#C4C9C7;
+    --leise:#A3A9A7; --linie:#2C3130; --linie-stark:#454B4A;
+    --gruen:#2E7A71; --gruen-tief:#276A62; --gruen-zart:#1D302E; --link:#8CCBC1;
+    --signal:#E5675E; --gelb:#D9A441;
+    --schatten:0 1px 2px rgba(0,0,0,.3);
+    color-scheme: dark;
+  }
+}
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html{ -webkit-text-size-adjust:100%; touch-action:manipulation; }
+html[data-textgroesse="gross"] body{ zoom:1.12; }
+html[data-textgroesse="sehr-gross"] body{ zoom:1.25; }
+body{
+  margin:0; background:var(--grund); color:var(--tinte);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:17px; line-height:1.47; -webkit-font-smoothing:antialiased;
+}
+header{
+  position:sticky; top:0; z-index:5;
+  display:flex; align-items:center; gap:8px;
+  padding:calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  background:var(--grund); border-bottom:1px solid var(--linie);
+}
+header a{
+  display:inline-flex; align-items:center; gap:4px; min-height:44px; padding:0 8px;
+  color:var(--link); font-size:17px; text-decoration:none; font-weight:500;
+}
+header a svg{ width:22px; height:22px; }
+h1{ font-size:32px; line-height:1.15; font-weight:750; letter-spacing:-.025em; margin:4px 4px 18px; }
+@media (min-width:600px){ h1{ font-size:36px; } }
+
+main{ max-width:640px; margin:0 auto;
+      padding:0 max(20px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.karte{ background:var(--karte); border-radius:20px; padding:20px;
+        margin-bottom:14px; box-shadow:var(--schatten); }
+
+.schritt{ display:flex; align-items:center; gap:11px; margin-bottom:12px; }
+.schritt-nr{
+  width:36px; height:36px; flex:0 0 auto; border-radius:50%;
+  background:var(--gruen); color:#fff; display:flex; align-items:center;
+  justify-content:center; font-weight:700; font-size:17px;
+}
+.schritt-text{ font-size:28px; font-weight:750; letter-spacing:-.02em; line-height:1.2; }
+.fortschritt{ font-size:15px; font-weight:600; color:var(--leise); margin:0 0 6px 47px; min-height:1.3em; }
+.schritt-hilfe{ font-size:16px; color:var(--leise); margin:0 0 16px 47px; }
+
+#buehne{ position:relative; border-radius:16px; overflow:hidden;
+         background:#000; display:none; }
+/* Kleiner gehalten, damit Anweisung, Kamerabild und die Knöpfe darunter
+   zusammen auf den Bildschirm passen */
+#buehne video{ width:100%; display:block; height:30vh; max-height:30vh; object-fit:cover; }
+#arbeit{ scroll-margin-top:calc(64px + env(safe-area-inset-top)); }
+#pruefen .reihe{ scroll-margin-bottom:20px; }
+#rahmen{
+  position:absolute; left:10%; right:10%; top:32%; height:30%;
+  border:2.5px solid #fff; border-radius:7px; display:none;
+  box-shadow:0 0 0 9999px rgba(0,0,0,.42);
+}
+#rahmen span{
+  position:absolute; left:0; right:0; bottom:-27px; text-align:center;
+  color:#fff; font-size:12.5px; text-shadow:0 1px 3px #000;
+}
+/* forwards: sonst springt die Fläche nach der Animation auf volle
+   Deckkraft zurück und bleibt als weißer Schleier über dem Bild liegen. */
+#buehne.blitz::after{ content:""; position:absolute; inset:0;
+  background:#fff; animation:blitz .22s ease-out forwards; }
+@keyframes blitz{ from{opacity:.8} to{opacity:0} }
+
+/* Feine Scan-Linie im Leseband; beim Datum nur innerhalb des Rahmens */
+#scan-linie{ position:absolute; left:10%; right:10%; height:1px; top:22%;
+  background:var(--scan-linie); opacity:.9; pointer-events:none;
+  animation:scanlinie 2.2s ease-in-out infinite alternate; }
+#buehne.datum #scan-linie{ animation-name:scanlinie-datum; }
+@keyframes scanlinie{ from{top:22%} to{top:78%} }
+@keyframes scanlinie-datum{ from{top:34%} to{top:60%} }
+@media (prefers-reduced-motion: reduce){ #scan-linie{ animation:none; top:50%; } }
+
+#licht{ position:absolute; top:10px; right:10px; width:auto; min-height:44px; padding:0 14px;
+  border-radius:22px; background:rgba(0,0,0,.55); border:1.5px solid rgba(255,255,255,.55);
+  color:#fff; font-size:15px; display:inline-flex; align-items:center; gap:6px; z-index:2; }
+#licht[hidden]{ display:none; }
+#licht svg{ width:20px; height:20px; }
+#licht[aria-pressed="true"]{ background:#fff; color:var(--tinte); border-color:#fff; }
+
+button{
+  font:inherit; font-size:17px; font-weight:600; cursor:pointer;
+  border-radius:14px; padding:14px 18px; min-height:52px;
+  border:1.5px solid var(--linie-stark); background:transparent; color:var(--link); width:100%;
+  transition:transform .08s ease;
+}
+button:active{ transform:scale(.98); }
+button.haupt{ background:var(--gruen); border-color:var(--gruen); color:#fff; }
+button.fertig{ margin-top:14px; min-height:60px; font-size:18px; color:var(--tinte); border-width:2px; }
+button.fertig small{ display:block; font-size:14px; font-weight:500; color:var(--leise); }
+
+/* Zusammenfassung am Ende */
+.zus-kopf{ font-size:26px; font-weight:750; letter-spacing:-.02em; margin:0 0 6px; }
+.zus-text{ font-size:17px; margin:0 0 16px; }
+.zus-zahlen{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 0 16px; }
+.zus-zahlen div{ border:1px solid var(--linie); border-radius:14px; padding:10px; }
+.zus-zahlen b{ display:block; font-size:26px; line-height:1.1; }
+.zus-zahlen span{ font-size:13px; color:var(--leise); }
+#zus-liste{ max-height:none; }
+#zus-liste li{ border-left:4px solid var(--linie-stark); }
+#zus-liste li.ok{ border-left-color:var(--gruen); }
+#zus-liste li.ask{ border-left-color:var(--gelb); }
+#zus-liste li.warn{ border-left-color:var(--signal); }
+#zus-liste .zeile{ display:block; color:var(--tinte); font-size:15px; margin-top:3px; }
+#zus-liste .zeile.warn{ color:var(--signal); font-weight:600; }
+.zus-fuss{ font-size:13px; color:var(--leise); margin:14px 0; }
+.reihe{ display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+.reihe button{ flex:1 1 140px; }
+
+label{ display:block; font-size:15px; font-weight:600; margin:0 0 8px 2px; }
+input{
+  font:inherit; font-size:17px; width:100%; min-height:52px; padding:13px 16px; border-radius:14px;
+  border:1.5px solid var(--linie-stark); background:var(--karte);
+  color:var(--tinte); margin-bottom:18px;
+}
+input:focus{ outline:none; border-color:var(--link);
+  box-shadow:0 0 0 4px color-mix(in srgb, var(--link) 18%, transparent); }
+input.gefunden{ border-color:var(--gruen); background:var(--gruen-zart); }
+
+.herkunft{
+  display:none; font-size:15px; margin:0 0 16px; padding:12px 14px;
+  border-radius:14px; background:var(--gruen-zart); color:var(--link);
+}
+.status{ font-size:15px; color:var(--leise); margin:10px 0 0; min-height:1.4em; }
+.status.arbeitet{ color:var(--gelb); }
+.status.fehler{ color:var(--signal); }
+
+.zaehler{ display:flex; gap:18px; align-items:baseline; }
+.zahl{ font-size:34px; font-weight:750; color:var(--link); line-height:1; }
+.zahl-label{ font-size:16px; color:var(--leise); }
+ul{ list-style:none; margin:12px 0 0; padding:0; display:flex;
+    flex-direction:column; gap:7px; max-height:260px; overflow-y:auto; }
+li{ border:1px solid var(--linie); border-radius:14px; padding:12px 14px;
+    font-size:15px; }
+li b{ display:block; font-size:17px; font-weight:600; }
+li span{ color:var(--leise); font-size:14px; }
+
+.quote{ margin-top:12px; padding-top:11px; border-top:1px solid var(--linie);
+        font-size:14px; color:var(--leise); }
+.quote b{ color:var(--tinte); }
+
+@media (prefers-reduced-motion: reduce){ *{ animation:none !important; } }

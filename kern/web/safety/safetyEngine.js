@@ -321,11 +321,12 @@
         'Der Text vom Foto wurde nicht sicher erkannt. Es kann etwas übersehen worden sein.',
         'Zutaten selbst auf der Packung prüfen oder ein schärferes Foto machen.'));
     }
-    if (eingabe.recallStatus !== 'active' && (eingabe.recallStatus !== 'clear' || eingabe.recallCurrent === false)) {
+    if (eingabe.recallStatus !== 'active' && (eingabe.recallStatus !== 'clear' || eingabe.recallCurrent !== true)) {
       if (eingabe.recallStatus !== 'unclear') {
+        var ohneDaten = eingabe.recallCurrent !== true;
         signale.push(systemSignal('recall_not_checked', 'Q', 'yellow', 'Rückrufabgleich unvollständig',
           'Der Abgleich mit den amtlichen Rückrufen war nicht vollständig oder nicht aktuell möglich.',
-          'Produktnamen eintragen und erneut prüfen.'));
+          ohneDaten ? 'Rückrufe konnten noch nicht geprüft werden. Die App prüft nach, sobald aktuelle Daten da sind.' : 'Produktnamen eintragen und erneut prüfen.'));
       }
     }
 
@@ -333,7 +334,7 @@
     var hoechste = null;
     signale.forEach(function (s) { if (s.level !== 'info') hoechste = stufeMax(hoechste, s.level); });
     var gruenMoeglich = identifiziert && hatZutaten && eingabe.recallStatus === 'clear' &&
-      eingabe.recallCurrent !== false && datum && datumGueltig;
+      eingabe.recallCurrent === true && datum && datumGueltig;
     var ampel = hoechste === 'red' ? 'red' : (hoechste === 'yellow' || !gruenMoeglich ? 'yellow' : 'green');
 
     // Grün nicht möglich, aber kein Signal erklärt das: fehlendes Datum benennen
@@ -358,8 +359,14 @@
     };
     var ersteAktion = signale.filter(function (s) { return s.level === ampel; })[0];
 
+    // Fehlten nur aktuelle Rückrufdaten: die Stufe, die gilt, sobald der
+    // Abgleich nachgeholt ist und keinen Rückruf ergibt
+    var nachAbgleich = eingabe.recallStatus === 'unknown' && eingabe.recallCurrent !== true
+      ? evaluate(Object.assign({}, eingabe, { recallStatus: 'clear', recallCurrent: true }), katalog).ampel : null;
+
     return {
       ampel: ampel,
+      ampelNachAbgleich: nachAbgleich,
       headlineDe: KOPF[ampel][0],
       actionDe: ersteAktion ? ersteAktion.actionDe : KOPF[ampel][1],
       dataCompleteness: dataCompleteness,
@@ -371,7 +378,8 @@
       preparation: eingabe.preparation || 'unknown',
       extracted: { expiry: datumsInfo, lot: los ? los[1] : null },
       audit: {
-        recallChecked: eingabe.recallStatus === 'active' || eingabe.recallStatus === 'clear' || eingabe.recallStatus === 'unclear',
+        recallChecked: eingabe.recallStatus === 'active' ||
+          (eingabe.recallCurrent === true && (eingabe.recallStatus === 'clear' || eingabe.recallStatus === 'unclear')),
         ingredientsChecked: hatZutaten,
         expiryChecked: !!datum,
         tempChecked: !!(labelText.trim() || zutaten.trim()),

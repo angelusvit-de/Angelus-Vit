@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<script src="basis.js"></script>
+<script src="ablage.js"></script>
+<title>Angelus Vit</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Angelus Vit">
+<meta name="theme-color" content="#F7F7F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121414" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+
+<header class="appbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+    <span>Angelus Vit</span>
+  </div>
+  <button class="appbar-btn" id="tab-settings-mobil" onclick="switchTab('settings')" aria-label="Einstellungen">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+
+<div id="banner" role="status" aria-live="polite"></div>
+
+<!-- ERSTER START: kurz erklären, was die App tut und was mit den Daten passiert.
+     Bewusst ohne Registrierung und ohne Gesundheitsfragen. -->
+<div class="onboarding" id="onboarding" role="dialog" aria-modal="true" aria-labelledby="onb-titel" hidden>
+  <div class="onboarding-box">
+    <span class="onb-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+    <h1 id="onb-titel">Willkommen bei Angelus&nbsp;Vit</h1>
+    <p class="onb-lead">Dein Begleiter für sicheres Essen bei geschwächtem Immunsystem.</p>
+    <ul class="onb-liste">
+      <li><span class="onb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></span>
+        <span><strong>Scannen und prüfen</strong>Barcode scannen – du siehst sofort, ob es einen amtlichen Rückruf gibt.</span></li>
+      <li><span class="onb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>
+        <span><strong>Später gewarnt werden</strong>Wird ein Produkt nachträglich zurückgerufen, bekommst du eine Mitteilung.</span></li>
+      <li><span class="onb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+        <span><strong>Ohne Konto, ohne Diagnose</strong>Kein Konto, keine E-Mail, keine Gesundheitsfragen.</span></li>
+    </ul>
+    <label for="onb-name">Wie dürfen wir dich nennen? <span class="opt">– optional</span></label>
+    <input type="text" id="onb-name" autocomplete="given-name" placeholder="z. B. Anna">
+    <p class="field-hint">Nur für die Begrüßung. Bleibt auf diesem Gerät.</p>
+    <button class="primary" onclick="onboardingFertig()">Los geht's</button>
+    <p class="onb-fuss">Angelus Vit ersetzt keine ärztliche Beratung. Quelle der Rückrufe: lebensmittelwarnung.de</p>
+  </div>
+</div>
+
+<!-- ABFRAGE NACH KLICK AUF DIE BENACHRICHTIGUNG -->
+<div class="modal-overlay" id="consumed-modal" role="dialog" aria-modal="true" aria-labelledby="consumed-title">
+  <div class="modal-box" id="verzehr-inhalt"></div>
+</div>
+
+<!-- SCANNER (Vollbild) -->
+<div class="scanner-overlay" id="scanner-overlay" role="dialog" aria-modal="true" aria-label="Barcode scannen">
+  <div class="scanner-header">
+    <span id="scanner-titel">Barcode scannen</span>
+    <button type="button" class="scanner-licht" id="scanner-licht" hidden aria-pressed="false" aria-label="Licht einschalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8v4l-2 4v11a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6z"/><path d="M8 6h8M12 13v2"/></svg><span data-licht-text>Licht an</span></button>
+    <button class="scanner-close" onclick="scannerSchliessen()" aria-label="Scanner schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="scanner-stage">
+    <div id="video-container"></div>
+    <div class="viewfinder" id="viewfinder" aria-hidden="true"><span class="scan-linie"></span></div>
+  </div>
+  <div class="scanner-panel-wrap">
+    <div class="scanner-panel">
+      <p class="scanner-hint" id="scanner-hint">Barcode in den Rahmen halten – er wird automatisch erkannt.</p>
+      <div id="scanner-error" class="scanner-error"></div>
+      <input type="file" id="photo-input" accept="image/*" capture="environment" hidden onchange="decodeFromPhoto(event)">
+      <div class="scanner-actions">
+        <button class="scanner-manual-btn wide" id="scanner-manuell" onclick="scannerManuell()">Barcode selbst eintippen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+  <!-- START -->
+  <section class="view active" id="view-scan" aria-labelledby="gruss">
+    <h1 class="large-title" id="gruss">Hallo</h1>
+
+    <!-- Statuskarte: die eine Antwort, die man beim Öffnen sucht –
+         "Ist gerade etwas, worum ich mich kümmern muss?" -->
+    <button class="status-card" id="status-card" onclick="statusKarteTippen()" aria-live="polite">
+      <span class="status-icon" aria-hidden="true"></span>
+      <span class="status-body">
+        <span class="status-title" id="status-title">Rückrufe werden geprüft</span>
+        <span class="status-text" id="status-text">Einen Moment bitte.</span>
+      </span>
+    </button>
+
+    <div class="facts">
+      <button class="fact" onclick="switchTab('products')">
+        <span class="fact-zahl" id="fact-produkte">0</span>
+        <span class="fact-label">Produkte überwacht</span>
+      </button>
+      <button class="fact" onclick="switchTab('products')">
+        <span class="fact-zahl" id="fact-risiko">0</span>
+        <span class="fact-label">Produkte mit Risiko</span>
+      </button>
+      <button class="fact" onclick="switchTab('products')">
+        <span class="fact-zahl" id="fact-rueckruf">0</span>
+        <span class="fact-label">Produkte im Rückruf</span>
+      </button>
+    </div>
+
+    <!-- Zwei Wege nebeneinander: ein Produkt (Hauptaktion, gefüllt) oder der
+         ganze Einkauf (Outline). Eingabe von Hand gibt es in beiden Wegen. -->
+    <div class="start-aktionen">
+      <button type="button" class="start-kachel haupt" onclick="openScanner()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
+        <span>Produkt scannen</span>
+      </button>
+      <a class="start-kachel" href="erfassen.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14l-1.5 10.5a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg>
+        <span>Ganzen Einkauf erfassen</span>
+      </a>
+    </div>
+
+    <!-- Bald verbrauchen: leicht verderbliche Ware vor dem MHD (nur
+         wenn es Einträge gibt). Kein Rot, kein Ton, keine Mitteilung. -->
+    <section class="zuletzt" id="bald" hidden aria-labelledby="bald-titel">
+      <h2 class="group-title" id="bald-titel">Bald verbrauchen</h2>
+      <div class="zuletzt-liste" id="bald-liste"></div>
+    </section>
+
+    <!-- Zuletzt geprüft: die letzten drei Produkte, Tipp führt zu "Produkte" -->
+    <section class="zuletzt" id="zuletzt" hidden aria-labelledby="zuletzt-titel">
+      <h2 class="group-title" id="zuletzt-titel">Zuletzt geprüft</h2>
+      <div class="zuletzt-liste" id="zuletzt-liste"></div>
+    </section>
+
+    <!-- Angaben zum Produkt: erscheint erst nach dem Scannen oder wenn im
+         Scanner "selbst eintippen" gewählt wurde. -->
+    <div id="pruef-bereich" hidden>
+    <h2 class="group-title" id="angaben">Angaben zum Produkt</h2>
+    <div class="card">
+      <div hidden>
+        <label for="input-backend">Backend-Adresse</label>
+        <input type="text" id="input-backend" value="http://localhost:3001" onchange="onBackendChange()">
+        <div id="backend-status" class="backend-status">wird geprüft …</div>
+      </div>
+
+      <label for="input-barcode">Barcode</label>
+      <div class="input-with-btn">
+        <input type="text" id="input-barcode" inputmode="numeric" autocomplete="off" placeholder="z. B. 4311501867658">
+        <button type="button" class="icon-btn" onclick="openScanner()" aria-label="Mit Kamera scannen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        </button>
+      </div>
+
+      <!-- MHD vor der Charge, weil es das häufigere und besser lesbare Merkmal
+           ist: In den 223 amtlichen Meldungen nennen 204 ein MHD, aber nur 155
+           eine Chargennummer. Nach § 2 Los-Kennzeichnungs-Verordnung darf das
+           MHD die Losnummer sogar ersetzen. -->
+      <!-- Schritt 2 (optional): Datum des konkreten Packungsexemplars.
+           Getrennte Felder statt Freitext; Tag ist optional, weil viele
+           Packungen nur Monat und Jahr tragen. Der gültige Wert steht im
+           versteckten #input-mhd (TT.MM.JJJJ oder MM.JJJJ) – so bleiben
+           Prüfung, Speicherung und Server-Abgleich unverändert. -->
+      <fieldset class="mhd-schritt" id="mhd-schritt">
+        <legend>Mindesthaltbarkeitsdatum <span class="opt">– optional</span></legend>
+        <p class="mhd-hinweis mhd-erklaerung">Macht den Abgleich genauer. Steht auf der Packung nur Monat und Jahr, den Tag leer lassen.</p>
+        <p class="mhd-status" id="mhd-status" aria-live="polite"></p>
+        <p class="fehlt-text" id="mhd-fehlt">Das Datum fehlt. Bitte von der Packung abtippen.</p>
+        <div class="mhd-felder">
+          <label>Tag
+            <input type="text" id="mhd-tag" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="TT"></label>
+          <label>Monat
+            <input type="text" id="mhd-monat" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="MM"></label>
+          <label>Jahr
+            <input type="text" id="mhd-jahr" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="JJJJ"></label>
+        </div>
+        <input type="hidden" id="input-mhd">
+        <p class="mhd-hinweis" id="mhd-hinweis" aria-live="polite"></p>
+        <button type="button" class="button-secondary" id="mhd-scan-btn" onclick="openScanner('mhd')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
+          MHD scannen
+        </button>
+      </fieldset>
+
+      <!-- Produktname: kommt normalerweise aus dem Barcode. Das Feld erscheint
+           nur, wenn der Barcode keinen Namen liefert oder er zu korrigieren ist. -->
+      <div class="name-feld" id="name-feld" hidden>
+        <label for="input-name">Produktname</label>
+        <p class="fehlt-text" id="name-fehlt">Zu diesem Barcode ist kein Name hinterlegt. Bitte von der Packung abschreiben.</p>
+        <input type="text" id="input-name" autocomplete="off" placeholder="z. B. Kölln Zauberfleks Schoko">
+      </div>
+
+      <details class="more" id="more-charge">
+        <summary>Chargennummer hinzufügen</summary>
+        <input type="text" id="input-charge" autocomplete="off" placeholder="z. B. L2456A">
+        <p class="field-hint">Steht meist neben dem Datum. Fehlt sie, genügt das Datum.</p>
+      </details>
+
+      <button class="button-secondary" id="btn-jetzt-pruefen" onclick="checkProduct()">Jetzt prüfen</button>
+    </div>
+
+    <div id="result-slot" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- MEINE PRODUKTE -->
+  <section class="view" id="view-products">
+    <h1 class="large-title">Meine Produkte</h1>
+    <p class="lead">Alles, was du geprüft hast. Wird ein Produkt später zurückgerufen, warnen wir dich.</p>
+    <div class="btn-stack">
+      <button class="button-secondary" onclick="recheckAllProducts()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+        Alle erneut prüfen
+      </button>
+    </div>
+    <div id="products-list"></div>
+  </section>
+
+  <!-- RÜCKRUFE -->
+  <section class="view" id="view-recalls">
+    <h1 class="large-title">Rückrufe</h1>
+    <p class="lead">Aktuelle Lebensmittel-Rückrufe aus amtlicher Quelle (lebensmittelwarnung.de).</p>
+    <div class="suche">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="recalls-suche" placeholder="Produkt oder Hersteller suchen" autocomplete="off" oninput="renderRecallsPage(1)" aria-label="Rückrufe durchsuchen">
+    </div>
+    <div id="recalls-updated" class="backend-status"></div>
+    <div id="recalls-list"></div>
+    <div class="pagination" id="recalls-pagination" style="display:none;">
+      <button class="page-btn" id="recalls-prev" onclick="goToRecallsPage(currentRecallsPage - 1)">‹ Zurück</button>
+      <span class="page-indicator" id="recalls-page-indicator">Seite 1 von 1</span>
+      <button class="page-btn" id="recalls-next" onclick="goToRecallsPage(currentRecallsPage + 1)">Weiter ›</button>
+    </div>
+  </section>
+
+  <!-- RATGEBER -->
+  <section class="view" id="view-guide">
+    <h1 class="large-title">Ratgeber</h1>
+    <p class="lead">Sicher essen bei geschwächtem Immunsystem. Ersetzt nicht das Gespräch mit deinem Behandlungsteam.</p>
+
+    <details class="guide-section" open>
+      <summary>Warum gelten für dich andere Regeln?</summary>
+      <div class="guide-body">
+        <p>Eine Chemotherapie, eine Organtransplantation oder bestimmte Autoimmunerkrankungen können die Abwehrkräfte des Körpers deutlich schwächen. Keime, die für gesunde Menschen meist harmlos sind, können dann zu ernsthaften Infektionen führen. Die folgenden Empfehlungen senken dieses Risiko, ersetzen aber nicht das Gespräch mit deinem Behandlungsteam.</p>
+      </div>
+    </details>
+
+    <details class="guide-section">
+      <summary>Lebensmittel, die du meiden solltest</summary>
+      <div class="guide-body">
+        <ul>
+          <li>Rohes oder nicht durchgegartes Fleisch, Fisch und Meeresfrüchte (auch Sushi, Tatar, Carpaccio)</li>
+          <li>Rohmilch und Rohmilchprodukte, Weichkäse mit Schimmelrinde (z. B. Camembert, Brie)</li>
+          <li>Rohe oder weich gekochte Eier, hausgemachte Produkte mit rohem Ei (Tiramisu, manche Mayonnaisen)</li>
+          <li>Rohe Sprossen und Keimlinge (z. B. Alfalfa, Sojasprossen)</li>
+          <li>Aufgeschnittene Wurst- und Fleischwaren an der Kühltheke, wenn nicht frisch erhitzt</li>
+          <li>Speisen von Buffets, Salatbars oder Frischetheken mit langer Standzeit</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="guide-section">
+      <summary>Sichere Zubereitung zu Hause</summary>
+      <div class="guide-body">
+        <ul>
+          <li>Fleisch, Fisch und Geflügel vollständig durchgaren, Kerntemperatur beachten</li>
+          <li>Getrennte Schneidebretter und Messer für rohes Fleisch und für Gemüse verwenden</li>
+          <li>Obst und Gemüse auch bei Bio-Ware gründlich unter fließendem Wasser waschen</li>
+          <li>Hände vor dem Kochen und nach dem Kontakt mit rohem Fleisch gründlich waschen</li>
+          <li>Reste zügig kühlen und innerhalb von 24 Stunden aufbrauchen oder einfrieren</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="guide-section">
+      <summary>Einkaufen und Lagern</summary>
+      <div class="guide-body">
+        <ul>
+          <li>Mindesthaltbarkeits- und Verbrauchsdatum konsequent prüfen, auch bei bereits geöffneten Packungen</li>
+          <li>Kühlkette einhalten: gekühlte und tiefgekühlte Ware als Letztes einkaufen und zügig nach Hause bringen</li>
+          <li>Dosen mit Beulen, Rost oder aufgewölbtem Deckel nicht verwenden</li>
+          <li>Kühlschrank regelmäßig reinigen, Temperatur unter 5 °C halten</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="guide-section">
+      <summary>Wann du dich sofort melden solltest</summary>
+      <div class="guide-body">
+        <p>Kontaktiere dein Behandlungsteam zeitnah bei Fieber, Schüttelfrost, anhaltendem Durchfall, Erbrechen oder starkem Unwohlsein nach dem Essen – insbesondere, wenn ein verzehrtes Produkt in dieser App als zurückgerufen markiert wurde. Warte im Zweifel nicht ab.</p>
+        <a class="btn btn-notruf" href="tel:112">Notruf 112</a>
+      </div>
+    </details>
+  </section>
+
+  <!-- EINSTELLUNGEN -->
+  <section class="view" id="view-settings">
+    <h1 class="large-title">Einstellungen</h1>
+
+    <h2 class="group-title">Warnungen</h2>
+    <div class="card setting-card">
+      <h3>Mitteilungen bei Rückrufen</h3>
+      <p>Wird eines deiner Produkte zurückgerufen, bekommst du eine Mitteilung – auch wenn die App geschlossen ist.</p>
+      <button class="primary" id="btn-push" onclick="enablePush()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+        Warnungen aktivieren
+      </button>
+      <div id="push-status" class="backend-status" style="margin-top:12px;"></div>
+    </div>
+
+    <h2 class="group-title">Darstellung</h2>
+    <div class="card setting-card">
+      <h3>Textgröße</h3>
+      <p>Macht Schrift und Knöpfe in der ganzen App größer.</p>
+      <div class="segmented" role="radiogroup" aria-label="Textgröße">
+        <button role="radio" data-groesse="normal" onclick="textgroesseWaehlen('normal')"><span style="font-size:15px">A</span> Normal</button>
+        <button role="radio" data-groesse="gross" onclick="textgroesseWaehlen('gross')"><span style="font-size:18px">A</span> Groß</button>
+        <button role="radio" data-groesse="sehr-gross" onclick="textgroesseWaehlen('sehr-gross')"><span style="font-size:21px">A</span> Sehr groß</button>
+      </div>
+    </div>
+
+    <!-- Schutzcheck: Personengruppen.
+         Die Auswahl bleibt in localStorage und wird nie an den Server
+         geschickt – sie wäre ein Gesundheitsdatum. -->
+    <h2 class="group-title" id="name-titel">Dein Name</h2>
+    <div class="card setting-card" id="name-karte">
+      <label for="einst-name">So begrüßt dich die App <span class="opt">– bleibt auf diesem Gerät</span></label>
+      <input type="text" id="einst-name" autocomplete="given-name" placeholder="z. B. Anna" onchange="nameSpeichern(this.value)">
+    </div>
+
+    <h2 class="group-title">Schutzcheck</h2>
+    <div class="card setting-card">
+      <h3>Wie streng soll bewertet werden?</h3>
+      <p>Die Ampel richtet sich nach der strengsten gewählten Gruppe. Besprich die Auswahl mit deinem Behandlungsteam.</p>
+      <div id="schutzcheck-einstellung"></div>
+    </div>
+
+    <!-- Was gespeichert wird, in Worten, die auch stimmen: Der Server muss die
+         Produkte kennen, sonst kann er bei einem Rückruf nicht warnen, während
+         die App geschlossen ist. Die Erkrankung erfährt er nie. -->
+    <h2 class="group-title">Datenschutz</h2>
+    <div class="card setting-card">
+      <h3>Deine Daten</h3>
+      <ul class="daten-liste">
+        <li class="ja">Erfasste Produkte (Barcode, Name, Datum, Charge) unter einer zufälligen Gerätekennung – nur so kann dich eine Warnung erreichen.</li>
+        <li class="nein">Kein Name, keine E-Mail, keine Adresse.</li>
+        <li class="nein">Keine Diagnose. Schutzcheck, Name und Textgröße bleiben auf diesem Gerät.</li>
+        <li class="ja">Einkäufe werden zwei Monate nach dem Mindesthaltbarkeitsdatum automatisch gelöscht.</li>
+      </ul>
+      <button class="btn btn-danger" id="btn-daten-loeschen" onclick="datenLoeschen()">Alle meine Daten löschen</button>
+      <div id="loesch-status" class="backend-status" style="margin-top:12px;" hidden></div>
+    </div>
+
+    <p class="impressum">Angelus Vit ersetzt keine ärztliche Beratung. Rückrufdaten: lebensmittelwarnung.de (Bund und Länder). Produktdaten: Open Food Facts.</p>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Hauptnavigation">
+  <div class="nav-brand brand">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+    <span>Angelus Vit<small>Lebensmittel-Sicherheit</small></span>
+  </div>
+  <button class="active" id="tab-scan" onclick="switchTab('scan')" aria-current="page">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+    <span class="nav-label">Start</span>
+  </button>
+  <button id="tab-products" onclick="switchTab('products')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14l-1.5 10.5a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg>
+      <span class="nav-badge" id="nav-badge" hidden></span>
+    </span>
+    <span class="nav-label">Produkte</span>
+  </button>
+  <button id="tab-recalls" onclick="switchTab('recalls')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>
+    <span class="nav-label">Rückrufe</span>
+  </button>
+  <button id="tab-guide" onclick="switchTab('guide')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>
+    <span class="nav-label">Ratgeber</span>
+  </button>
+  <button id="tab-settings" class="nur-desktop" onclick="switchTab('settings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+    <span class="nav-label">Einstellungen</span>
+  </button>
+</nav>
+
+<!-- Schutzcheck: Ampel aus Sicherheitsengine und Regelkatalog (safety/).
+     Wird im Browser berechnet; Personengruppen verlassen das Gerät nicht.
+     Muss vor dem Hauptskript stehen, damit window.Schutzcheck verfügbar ist. -->
+<script src="gs1.js"></script>
+<script src="mhd-scan.js"></script>
+<script src="licht.js"></script>
+<script src="safety/rueckrufStand.js"></script>
+<script src="safety/safetyEngine.js"></script>
+<script src="safety/haltbarkeit.js"></script>
+<script src="schutzcheck.js"></script>
+<script src="bestaetigung.js"></script>
+
+<script type="module">
+  // Stärkere Erkennungs-Engine: ZXing-C++ als WebAssembly, eingebunden über
+  // die BarcodeDetector-Polyfill. Deutlich treffsicherer bei 1D-Barcodes (EAN)
+  // als die reine JavaScript-Portierung.
+  import { BarcodeDetector } from "https://fastly.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.min.js";
+  window.__BarcodeDetector = BarcodeDetector;
+  window.dispatchEvent(new Event('barcode-engine-ready'));
+</script>
+<script src="scanner.js"></script>
+<script src="app-kern.js"></script>
+<script src="verzehr.js"></script>
+<script src="patient.js"></script>
+
+</body>
+</html>

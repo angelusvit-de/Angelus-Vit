@@ -7,9 +7,9 @@ import vm from 'node:vm';
 
 const kontext = {};
 vm.createContext(kontext);
-vm.runInContext(readFileSync(new URL('../public/safety/safetyEngine.js', import.meta.url), 'utf8'), kontext);
+vm.runInContext(readFileSync(new URL('../kern/web/safety/safetyEngine.js', import.meta.url), 'utf8'), kontext);
 const Engine = kontext.SafetyEngine;
-const KATALOG = JSON.parse(readFileSync(new URL('../public/safety/rulesCatalog.json', import.meta.url), 'utf8'));
+const KATALOG = JSON.parse(readFileSync(new URL('../kern/web/safety/rulesCatalog.json', import.meta.url), 'utf8'));
 
 const JETZT = new Date(2026, 11, 27, 12, 0, 0);
 const ALLE = ['chemo_neutropenia', 'transplant_immunosupp', 'biologics_autoimmune',

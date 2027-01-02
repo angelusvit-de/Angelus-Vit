@@ -6,9 +6,9 @@ import vm from 'node:vm';
 
 const kontext = {};
 vm.createContext(kontext);
-vm.runInContext(readFileSync(new URL('../public/safety/haltbarkeit.js', import.meta.url), 'utf8'), kontext);
+vm.runInContext(readFileSync(new URL('../kern/web/safety/haltbarkeit.js', import.meta.url), 'utf8'), kontext);
 const H = kontext.Haltbarkeit;
-const K = JSON.parse(readFileSync(new URL('../public/safety/haltbarkeit.json', import.meta.url), 'utf8'));
+const K = JSON.parse(readFileSync(new URL('../kern/web/safety/haltbarkeit.json', import.meta.url), 'utf8'));
 
 // Lokales Datum, mittags (kein UTC-Versatz)
 const HEUTE = new Date(2027, 2, 10, 12, 0, 0);    // 10.03.2027
